@@ -1,6 +1,6 @@
 /**
  * Mesures sur un roman de 60 000 mots (20 chapitres), dans Chromium.
- * Sert à comparer deux versions de l'application : BOOKALVO_APP=/app/ ou /app2/.
+ * BOOKALVO_APP désigne une autre adresse, pour comparer deux versions de l'application.
  * Lancer : npm run test:performance
  */
 const { mkdirSync, writeFileSync } = require("node:fs");

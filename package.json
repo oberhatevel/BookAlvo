@@ -30,6 +30,7 @@
     "@types/node": "^22.20.8",
     "docx": "^9.19.0",
     "esbuild": "^0.28.2",
+    "jszip": "^3.10.2",
     "mammoth": "^1.13.1",
     "pdfjs-dist": "^6.5.438",
     "typescript": "^7.1.2"

@@ -16,8 +16,7 @@
 | Connexion à l'API Anthropic | Codée ; aucun appel réel effectué, qualité des réponses inconnue |
 | Comparatif des trois modèles | Prêt, à lancer après accord sur le budget |
 | Charte graphique (`charte/`) | Appliquée à tous les écrans, en clair uniquement |
-| Application (`/app/`) : plan, éditeur, sources, bible, vérification, historique, compte | Codée en React et testée dans Chromium |
-| Réécriture de l'application sans compilation (`appli/`, servie sous `/app2/`) | Tous les écrans sont réécrits : le parcours complet de l'application React réussit aussi sur `/app2/`. Reste à faire : remplacer `/app/`, retirer `web/`, ajouter la PWA |
+| Application (`/app/`) : plan, éditeur, sources, bible, vérification, historique, compte | Codée en JavaScript sans framework ni compilation (`appli/`) et testée dans Chromium |
 | Site public (`/`) : accueil commun aux deux cibles (livres professionnels, romans), cinq outils gratuits, générés par Python | Codé et testé dans Chromium ; mentions légales en attente de `site/config.json` |
 | Import PDF, Word et texte ; export Word avec notes de bas de page | Codé |
 | Export EPUB, couverture, traduction | À faire |
@@ -57,56 +56,29 @@ DB_PASSWORD=votre-mot-de-passe php artisan test
 PHP_CLI_SERVER_WORKERS=8 php artisan serve --no-reload
 ```
 
-### Interface
+### Application
 
 ```bash
-cd web && npm install && npm run build
+npm install && npm run appli
 ```
 
-La compilation va dans `api/public/app`, que Laravel sert à l'adresse <http://127.0.0.1:8000/app/>. Pour développer avec rechargement automatique, laisser l'API tourner et lancer `npm run dev` dans `web/`.
+`appli/` contient l'application en JavaScript, sans framework ni compilation. `appli/assembler.py` la copie dans `api/public/app`, avec le moteur (`src/`) et la charte : Laravel la sert à l'adresse <http://127.0.0.1:8000/app/>. Relancer `npm run appli` après chaque modification.
 
-Le parcours dans un vrai navigateur nécessite Playwright et `BOOKALVO_IA=simule` :
+Les bibliothèques (Tiptap, docx, Mammoth, PDF.js) sont des fichiers prêts à servir dans `appli/bibliotheques/`. `npm run bibliotheques` les reconstruit, seulement pour changer de version.
 
-```bash
-npm run test:interface
-```
-
-### Site public et outils gratuits
-
-```bash
-npm run site
-```
-
-Le site est généré dans `api/public` par `site/generer.py`, avec Python 3 seul. Une page est un fichier de `site/pages` ; les outils sont des modules JavaScript de `site/statique/outils`, servis tels quels. La génération échoue si un lien interne est cassé, ou si un titre ou une description manque.
-
-Les mentions légales et la page de confidentialité ne sont publiées qu'une fois `contact` et `editeur` renseignés dans `site/config.json`.
-
-```bash
-npm run test:site
-```
-
-### Réécriture de l'application, sans compilation
-
-```bash
-npm run appli
-```
-
-`appli/` contient la nouvelle application en JavaScript, sans framework ni compilation. `appli/assembler.py` la copie dans `api/public/app2`, avec le moteur et la charte : elle est servie sous <http://127.0.0.1:8000/app2/>, à côté de l'application React. Elle n'est pas mise en ligne tant qu'elle ne réussit pas le parcours complet de `tests/interface.e2e.cjs`.
+Les parcours dans un vrai navigateur nécessitent Playwright et `BOOKALVO_IA=simule` :
 
 ```bash
 npm run test:appli
+npm run test:interface
+npm run test:performance
 ```
 
-Le parcours complet et les mesures se lancent sur l'une ou l'autre application :
-
-```bash
-BOOKALVO_APP=/app2/ npm run test:interface
-BOOKALVO_APP=/app2/ npm run test:performance
-```
+L'application a d'abord été écrite en React, puis réécrite sans framework pour suivre le même modèle que le site public. La version React a été retirée le 23 décembre 2026 ; elle reste dans l'historique Git.
 
 Mesures du 23 décembre 2026 sur un roman de 60 000 mots (20 chapitres), dans Chromium, sur la machine de développement :
 
-| Mesure | React (`/app/`) | Sans compilation (`/app2/`) |
+| Mesure | Ancienne version React | Version actuelle |
 |---|---|---|
 | Poids transféré, livre ouvert | 1 160 Ko | 993 Ko |
 | Réouverture du livre sur un chapitre | 130 à 170 ms | 160 à 220 ms |
@@ -456,7 +428,7 @@ bookalvo.com/app/              Application
 bookalvo.com/api/              Serveur
 
 Navigateur (fichiers statiques)
-  Écrans React + éditeur Tiptap
+  Écrans en JavaScript sans framework + éditeur Tiptap
   Moteur BookAlvo
   Lecture DOCX et PDF, création Word et EPUB
         | HTTPS, JSON
@@ -473,7 +445,7 @@ Hébergement mutualisé OVH
 | Besoin | Où | Choix |
 |---|---|---|
 | Site public et outils gratuits | Navigateur | HTML généré par Python, JavaScript sans compilation |
-| Écrans et éditeur | Navigateur | React, Vite, Tiptap ; à terme JavaScript sans compilation |
+| Écrans et éditeur | Navigateur | JavaScript sans framework ni compilation, Tiptap |
 | Cohérence, citations, verdicts | Navigateur | Moteur existant |
 | Extraction DOCX et PDF | Navigateur | Mammoth, PDF.js |
 | Export Word et EPUB | Navigateur | Bibliothèques JavaScript |
@@ -543,12 +515,13 @@ Passer à un VPS si l'un de ces cas se présente : générations qui doivent con
 ### Modules
 
 ```text
-src/             # Moteur TypeScript, déjà codé
+src/             # Moteur en JavaScript typé (JSDoc), déjà codé
   moteur/        # Énoncés, liens, verdicts, invalidation
   documentaire/  # Sources, citations exactes
   fiction/       # Bible, moment du récit
 tests/
-web/             # Interface React : éditeur, imports, export Word
+appli/           # Application : écrans, éditeur, imports, export Word
+site/            # Site public et outils gratuits, générés par Python
 charte/          # Logos, couleurs et règles d'interface
 api/             # Laravel et MySQL, assistance IA ; Stripe à ajouter
 ```

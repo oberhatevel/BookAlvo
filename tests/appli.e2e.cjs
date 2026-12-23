@@ -4,7 +4,7 @@ const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 
 const BASE = process.env.BOOKALVO_URL ?? "http://127.0.0.1:8000";
-const APP = `${BASE}${process.env.BOOKALVO_APP ?? "/app2/"}`;
+const APP = `${BASE}${process.env.BOOKALVO_APP ?? "/app/"}`;
 
 (async () => {
   const navigateur = await chromium.launch();

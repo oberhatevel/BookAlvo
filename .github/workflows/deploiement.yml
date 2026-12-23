@@ -43,9 +43,8 @@ jobs:
         run: npm ci && npm run verifier
       - name: Générer le site public
         run: python3 site/generer.py
-      - name: Compiler l'application
-        run: npm ci && npm run build
-        working-directory: web
+      - name: Assembler l'application
+        run: python3 appli/assembler.py
       - name: Tester l'API
         working-directory: api
         run: |

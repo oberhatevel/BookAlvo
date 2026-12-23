@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { reconcilier } from "../web/src/editeur/reconcilier.ts";
+import { reconcilier } from "../appli/editeur/reconcilier.js";
 import { ModeDocumentaire, ModeFiction, Moteur } from "../src/index.js";
 
 function prepare(...textes: string[]) {

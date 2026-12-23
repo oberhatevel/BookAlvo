@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Assemble le site prêt pour OVH dans le dossier indiqué, vide ou non.
-# Utilise les fichiers suivis par Git, l'application déjà compilée, le site public généré ici
+# Utilise les fichiers suivis par Git, l'application déjà assemblée, le site public généré ici
 # et, si DB_* est défini, une base vide.
 set -euo pipefail
 sortie=$(realpath -m "$1")
 cd "$(dirname "$0")/../.."
-[ -f api/public/app/index.html ] || { echo "Compiler d'abord l'interface : cd web && npm run build" >&2; exit 1; }
+[ -f api/public/app/index.html ] || { echo "Assembler d'abord l'application : npm run appli" >&2; exit 1; }
 
 travail=$(mktemp -d)
 trap 'rm -rf "$travail"' EXIT
@@ -13,6 +13,7 @@ mkdir "$travail/application" "$travail/installation"
 git ls-files -z api | grep -zvE '^api/(tests/|phpunit\.xml|\.env|\.editorconfig|\.git(attributes|ignore)$|database/(factories|seeders)/)' \
   | tar --null -T - -c | tar -x -C "$travail/application" --strip-components=1
 cp -r api/public/app "$travail/application/public/app"
+rm -f "$travail/application/public/app/.appli-assemblee"
 python3 site/generer.py --sortie "$travail/application/public"
 rm "$travail/application/public/.site-genere.json"
 composer install --working-dir="$travail/application" --no-dev --no-scripts --optimize-autoloader --no-interaction --quiet

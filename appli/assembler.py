@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Assemble l'application sans compilation : les fichiers sont copiés tels quels, avec une empreinte de version.
 
-    python3 appli/assembler.py                       écrit dans api/public/app2 (adresse /app2/)
+    python3 appli/assembler.py                       écrit dans api/public/app (adresse /app/)
     python3 appli/assembler.py --sortie D --base /x/ écrit ailleurs, pour une autre adresse
 
 Le dossier de sortie reproduit le dépôt (appli/, src/, charte/) : les imports relatifs restent valables.
@@ -20,8 +20,6 @@ def fichiers() -> dict[str, Path]:
                 choisis[f.relative_to(RACINE).as_posix()] = f
     for nom in ('bookalvo.css', 'logo.svg', 'inverse.svg', 'icone.svg'):
         choisis[f'charte/{nom}'] = RACINE / 'charte' / nom
-    # Feuille de style partagée avec l'application précédente, le temps de la réécriture.
-    choisis['styles.css'] = RACINE / 'web' / 'src' / 'styles.css'
     return choisis
 
 
@@ -53,7 +51,7 @@ def assembler(sortie: Path, base: str) -> None:
 
 if __name__ == '__main__':
     arguments = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    arguments.add_argument('--sortie', type=Path, default=RACINE / 'api' / 'public' / 'app2')
-    arguments.add_argument('--base', default='/app2/')
+    arguments.add_argument('--sortie', type=Path, default=RACINE / 'api' / 'public' / 'app')
+    arguments.add_argument('--base', default='/app/')
     options = arguments.parse_args()
     assembler(options.sortie.resolve(), options.base)

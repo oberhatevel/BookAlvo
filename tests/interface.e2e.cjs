@@ -10,7 +10,7 @@ const { chromium } = require("playwright");
 const docx = require("docx");
 
 const BASE = process.env.BOOKALVO_URL ?? "http://127.0.0.1:8000";
-/** Adresse de l'application : « /app2/ » pour la version sans compilation. */
+/** Adresse de l'application, si elle est assemblée ailleurs que sous « /app/ ». */
 const APP = process.env.BOOKALVO_APP ?? "/app/";
 const DOSSIER = process.env.CAPTURES ?? join(tmpdir(), "bookalvo-captures");
 mkdirSync(DOSSIER, { recursive: true });
@@ -190,7 +190,7 @@ mkdirSync(DOSSIER, { recursive: true });
     const [fichier] = await Promise.all([page.waitForEvent("download"), bouton("Créer le document Word").click()]);
     const exporte = join(DOSSIER, "export.docx");
     await fichier.saveAs(exporte);
-    const zip = await require("../web/node_modules/jszip").loadAsync(readFileSync(exporte));
+    const zip = await require("jszip").loadAsync(readFileSync(exporte));
     assert.match(await zip.file("word/footnotes.xml").async("string"), /Enquete 2025, p\. 2\./);
     assert.match(await zip.file("word/document.xml").async("string"), /footnoteReference/);
 
