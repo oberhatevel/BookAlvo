@@ -465,15 +465,19 @@ Chaque étape a un identifiant unique et un verrou avec délai, pour éviter une
 
 ### Mise en ligne sur OVH
 
-1. Choisir PHP 8.3 ou plus récent dans l'espace client.
-2. Préparer le dossier en local avec `composer install --no-dev --optimize-autoloader`.
-3. Compiler l'interface (`cd web && npm run build`), puis envoyer `api/`, avec `public/app` mais sans `.env`, `tests/` ni journaux.
-4. Faire pointer le domaine vers **`api/public`**, jamais vers `api/`.
-5. Créer `.env` sur le serveur : `APP_ENV=production`, `APP_DEBUG=false`, une `APP_KEY` propre, `APP_URL` en HTTPS, `SESSION_SECURE_COOKIE=true`, base et courrier OVH.
-6. Lancer `php artisan migrate --force` et `php artisan config:cache` en SSH.
-7. Planifier `api/cron.php` toutes les heures.
+À chaque envoi sur `main`, `.github/workflows/deploiement.yml` lance les tests, compile l'interface, installe les dépendances et publie le résultat dans la branche `deploiement`. OVH récupère cette branche. **Ne jamais associer `main` au site, ni modifier `deploiement` à la main.**
 
-Cette procédure n'a pas encore été essayée sur un hébergement OVH réel.
+Dans cette branche, `application/` contient Laravel. Le `.htaccess` de la racine renvoie toute adresse vers `application/public` : le reste n'est pas accessible.
+
+Première installation, sans SSH :
+
+1. Choisir PHP 8.3 ou plus récent, créer une base MySQL 8.0 et activer le certificat SSL.
+2. Importer `installation/base.sql` avec phpMyAdmin, une seule fois, dans la base vide.
+3. Associer Git au dossier du site, vide : ce dépôt, branche `deploiement`. Ajouter l'URL de webhook dans GitHub.
+4. Copier `installation/env.exemple` sous le nom `application/.env` par FTP, puis le compléter. En garder une copie hors du serveur.
+5. Planifier `application/cron.php` toutes les heures, si l'offre le permet : il met la base à jour et fait le nettoyage.
+
+Sans tâche planifiée, une nouvelle migration doit être importée à la main avant de publier.
 
 ### Quand changer d'hébergement
 

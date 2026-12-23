@@ -1,0 +1,64 @@
+# Teste le code de « main », puis publie le site compilé dans la branche « deploiement », lue par OVH.
+name: Déploiement
+on:
+  push:
+    branches: [main]
+    paths-ignore: [README.md, CLAUDE.md, charte/CLAUDE.md]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploiement
+
+jobs:
+  publier:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: essai
+          MYSQL_DATABASE: bookalvo
+        ports: ["3307:3306"]
+        options: --health-cmd="mysqladmin ping -pessai" --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3307
+      DB_USERNAME: root
+      DB_PASSWORD: essai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tester le moteur
+        run: npm ci && npm run verifier
+      - name: Compiler l'interface
+        run: npm ci && npm run build
+        working-directory: web
+      - name: Tester l'API
+        working-directory: api
+        run: |
+          mysql -h 127.0.0.1 -P 3307 -u root -pessai -e "create database bookalvo_test"
+          composer install --no-interaction --quiet
+          cp .env.example .env
+          php artisan key:generate --quiet
+          php artisan test
+      - name: Assembler et publier
+        run: |
+          site="$RUNNER_TEMP/site"
+          if git ls-remote --exit-code --heads origin deploiement > /dev/null; then
+            git fetch --depth=1 origin deploiement
+            git worktree add -B deploiement "$site" FETCH_HEAD
+          else
+            git worktree add --orphan -b deploiement "$site"
+          fi
+          DB_DATABASE=bookalvo outils/deploiement/preparer.sh "$site"
+          cd "$site"
+          git add -A
+          if git diff --cached --quiet; then echo "Aucun changement à publier."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Site compilé depuis $GITHUB_SHA"
+          git push origin deploiement
