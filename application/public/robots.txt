@@ -1,2 +1,7 @@
+# Site public ouvert aux moteurs de recherche ; l'application et l'API ne sont pas à indexer.
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /api/
+Disallow: /app/
+
+Sitemap: https://bookalvo.com/sitemap.xml

@@ -1,6 +1,24 @@
+# Le site public (pages statiques), l'application (/app) et l'API (/api) partagent ce dossier.
+DirectoryIndex index.html index.php
+Options -Indexes
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+    # Fichiers dont l'adresse change avec le contenu : gardés un an par le navigateur.
+    <If "%{REQUEST_URI} =~ m#^/app/assets/# || %{QUERY_STRING} =~ /^v=[0-9a-f]+$/">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </If>
+    <ElseIf "%{REQUEST_URI} =~ m#(/|\.html)$#">
+        Header set Cache-Control "no-cache"
+    </ElseIf>
+</IfModule>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
-        Options -MultiViews -Indexes
+        Options -MultiViews
     </IfModule>
 
     RewriteEngine On

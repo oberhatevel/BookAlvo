@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compteur de mots, de signes et de feuillets | BookAlvo</title>
+<meta name="description" content="Comptez les mots, les signes et les feuillets de votre texte, estimez son temps de lecture et repérez les mots répétés. Rien n&#x27;est envoyé.">
+<link rel="canonical" href="https://bookalvo.com/outils-gratuits/compteur-de-mots/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BookAlvo">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Compteur de mots, de signes et de feuillets | BookAlvo">
+<meta property="og:description" content="Comptez les mots, les signes et les feuillets de votre texte, estimez son temps de lecture et repérez les mots répétés. Rien n&#x27;est envoyé.">
+<meta property="og:url" content="https://bookalvo.com/outils-gratuits/compteur-de-mots/">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#151F31">
+<link rel="icon" href="/site/icone.svg?v=7196d504bb" type="image/svg+xml">
+<link rel="stylesheet" href="/site/bookalvo.css?v=7196d504bb">
+<link rel="stylesheet" href="/site/site.css?v=7196d504bb">
+<script type="module" src="/site/outils/mots.js?v=7196d504bb"></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Compteur de mots et de feuillets", "url": "https://bookalvo.com/outils-gratuits/compteur-de-mots/", "description": "Comptez les mots, les signes et les feuillets de votre texte, estimez son temps de lecture et repérez les mots répétés. Rien n'est envoyé.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Tout navigateur récent", "inLanguage": "fr", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
+</head>
+<body class="ba">
+<a class="evitement" href="#contenu">Aller au contenu</a>
+<header class="entete">
+  <div class="largeur">
+    <a class="logo" href="/"><img src="/site/logo.svg?v=7196d504bb" alt="BookAlvo" width="148" height="36"></a>
+    <nav aria-label="Navigation principale">
+      <ul>
+        <li><a href="/outils-gratuits/" aria-current="page">Outils gratuits</a></li>
+        <li><a href="/app/">Se connecter</a></li>
+        <li><a class="ba-btn primary" href="/app/">Essayer</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="contenu">
+<div class="largeur section">
+<nav class="fil" aria-label="Fil d'Ariane"><a href="/outils-gratuits/">Outils gratuits</a> <span aria-hidden="true">›</span> <span>Compteur de mots et de feuillets</span></nav>
+<h1>Compteur de mots, de signes et de feuillets</h1>
+<p class="chapo">Collez votre texte : le décompte se met à jour pendant que vous écrivez. Le texte reste dans votre navigateur.</p>
+<div class="outil">
+  <div class="panneau">
+    <div class="champ"><label for="texte">Votre texte</label><textarea class="ba-input" id="texte" rows="12" spellcheck="false"></textarea></div>
+    <p class="boutons"><button class="ba-btn" type="button" id="effacer">Effacer le texte</button></p>
+  </div>
+  <section class="panneau" aria-labelledby="titre-decompte">
+    <h2 id="titre-decompte">Décompte</h2>
+    <dl class="mesures">
+      <div><dt>Mots</dt><dd id="mots"></dd></div>
+      <div><dt>Signes, espaces comprises</dt><dd id="signes"></dd></div>
+      <div><dt>Signes, sans les espaces</dt><dd id="sans-espaces"></dd></div>
+      <div><dt>Feuillets de 1 500 signes</dt><dd id="feuillets"></dd></div>
+      <div><dt>Phrases</dt><dd id="phrases"></dd></div>
+      <div><dt>Paragraphes</dt><dd id="paragraphes"></dd></div>
+      <div><dt>Lecture silencieuse</dt><dd id="lecture"></dd></div>
+      <div><dt>Lecture à voix haute</dt><dd id="voix-haute"></dd></div>
+    </dl>
+    <h2>Mots les plus répétés</h2>
+    <ul class="etiquettes" id="repetitions"></ul>
+    <p class="aide" id="aucune-repetition">Les mots de quatre lettres ou plus qui reviennent apparaîtront ici.</p>
+  </section>
+</div>
+<div class="texte">
+  <h2>Ce qui est compté</h2>
+  <dl>
+    <dt>Les mots</dt><dd>Comme dans un traitement de texte : chaque suite de caractères entre deux espaces. « L’auteur » compte pour un mot, un signe de ponctuation isolé pour aucun.</dd>
+    <dt>Les signes</dt><dd>Tous les caractères, ponctuation et espaces comprises. C’est l’unité des éditeurs et de la presse.</dd>
+    <dt>Le feuillet</dt><dd>1 500 signes, espaces comprises. Les traducteurs et les correcteurs s’en servent pour établir leurs tarifs.</dd>
+    <dt>Le temps de lecture</dt><dd>Environ 230 mots par minute en lecture silencieuse et 150 à voix haute. Votre rythme peut différer.</dd>
+  </dl>
+  <h2>Quelques repères de longueur</h2>
+  <ul>
+    <li>Une nouvelle : de 2 000 à 15 000 mots.</li>
+    <li>Un guide pratique ou un livre d’expert : de 25 000 à 50 000 mots.</li>
+    <li>Un roman : le plus souvent de 60 000 à 100 000 mots.</li>
+  </ul>
+  <p>Pour passer des mots aux pages imprimées, utilisez le <a href="/outils-gratuits/calculateur-pages-livre/">calculateur de pages</a>.</p>
+</div>
+</div>
+<section class="largeur section" aria-labelledby="autres-outils"><h2 id="autres-outils">Autres outils gratuits</h2><ul class="cartes"><li class="carte"><h3><a href="/outils-gratuits/verificateur-de-citations/">Vérificateur de citations</a></h3><p>Vérifiez qu&#x27;une citation figure mot pour mot dans le document que vous citez. Sans IA, donc sans invention.</p></li><li class="carte"><h3><a href="/outils-gratuits/calculateur-pages-livre/">Calculateur de pages et de dos</a></h3><p>Combien de pages fera votre manuscrit une fois imprimé, et quelle épaisseur prévoir pour le dos de la couverture.</p></li><li class="carte"><h3><a href="/outils-gratuits/generateur-plan-de-livre/">Générateur de plan de livre</a></h3><p>Un plan chapitre par chapitre, avec le rôle de chacun et un nombre de mots conseillé, à partir de six modèles.</p></li><li class="carte"><h3><a href="/outils-gratuits/generateur-bibliographie/">Générateur de bibliographie et de notes</a></h3><p>Vos références mises en forme selon ISO 690, APA ou en notes de bas de page, prêtes à coller dans votre manuscrit.</p></li></ul></section>
+<section class="appel"><div class="largeur"><h2>Un livre entier, et chaque affirmation reliée à sa source</h2><p>BookAlvo réunit le plan, l'écriture, vos sources et les contrôles dans un même atelier.</p><p class="actions"><a class="ba-btn primary" href="/app/">Essayer sur un chapitre</a></p></div></section>
+</main>
+<footer class="pied">
+  <div class="largeur">
+    <div>
+      <img src="/site/inverse.svg?v=7196d504bb" alt="" width="148" height="36">
+      <p class="signature">De l’idée au livre.</p>
+    </div>
+    <nav aria-label="Pied de page">
+      <ul>
+        <li><a href="/">Accueil</a></li>
+        <li><a href="/outils-gratuits/">Outils gratuits</a></li>
+        <li><a href="/app/">Ouvrir l’application</a></li>
+        
+      </ul>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

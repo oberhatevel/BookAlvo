@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculateur de pages et d&#x27;épaisseur du dos d&#x27;un livre | BookAlvo</title>
+<meta name="description" content="Estimez le nombre de pages de votre livre et l&#x27;épaisseur de son dos à partir du nombre de mots, du format, de la taille du texte et du papier.">
+<link rel="canonical" href="https://bookalvo.com/outils-gratuits/calculateur-pages-livre/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BookAlvo">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Calculateur de pages et d&#x27;épaisseur du dos d&#x27;un livre | BookAlvo">
+<meta property="og:description" content="Estimez le nombre de pages de votre livre et l&#x27;épaisseur de son dos à partir du nombre de mots, du format, de la taille du texte et du papier.">
+<meta property="og:url" content="https://bookalvo.com/outils-gratuits/calculateur-pages-livre/">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#151F31">
+<link rel="icon" href="/site/icone.svg?v=7196d504bb" type="image/svg+xml">
+<link rel="stylesheet" href="/site/bookalvo.css?v=7196d504bb">
+<link rel="stylesheet" href="/site/site.css?v=7196d504bb">
+<script type="module" src="/site/outils/pages.js?v=7196d504bb"></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Calculateur de pages et de dos", "url": "https://bookalvo.com/outils-gratuits/calculateur-pages-livre/", "description": "Estimez le nombre de pages de votre livre et l'épaisseur de son dos à partir du nombre de mots, du format, de la taille du texte et du papier.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Tout navigateur récent", "inLanguage": "fr", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
+</head>
+<body class="ba">
+<a class="evitement" href="#contenu">Aller au contenu</a>
+<header class="entete">
+  <div class="largeur">
+    <a class="logo" href="/"><img src="/site/logo.svg?v=7196d504bb" alt="BookAlvo" width="148" height="36"></a>
+    <nav aria-label="Navigation principale">
+      <ul>
+        <li><a href="/outils-gratuits/" aria-current="page">Outils gratuits</a></li>
+        <li><a href="/app/">Se connecter</a></li>
+        <li><a class="ba-btn primary" href="/app/">Essayer</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="contenu">
+<div class="largeur section">
+<nav class="fil" aria-label="Fil d'Ariane"><a href="/outils-gratuits/">Outils gratuits</a> <span aria-hidden="true">›</span> <span>Calculateur de pages et de dos</span></nav>
+<h1>Calculateur de pages et d’épaisseur du dos</h1>
+<p class="chapo">Indiquez la longueur de votre manuscrit et le format visé. Vous obtenez une estimation du nombre de pages imprimées et de l’épaisseur du dos, utile pour préparer la couverture.</p>
+<div class="outil">
+  <form class="panneau" id="formulaire">
+    <h2>Votre livre</h2>
+    <div class="champs">
+      <div class="champ"><label for="mots">Nombre de mots</label><input class="ba-input" id="mots" inputmode="numeric" value="60 000" autocomplete="off"></div>
+      <div class="champ"><label for="format">Format</label><select class="ba-input" id="format"></select></div>
+      <div class="champ"><label for="corps">Taille du texte</label><select class="ba-input" id="corps"><option value="9">9 points</option><option value="10">10 points</option><option value="11" selected>11 points</option><option value="12">12 points</option><option value="13">13 points</option></select></div>
+      <div class="champ"><label for="interligne">Interligne</label><select class="ba-input" id="interligne"><option value="1.2">Serré</option><option value="1.3" selected>Courant</option><option value="1.5">Aéré</option></select></div>
+      <div class="champ"><label for="densite">Type de texte</label><select class="ba-input" id="densite"><option value="0.92">Texte dense, peu de coupures</option><option value="0.85" selected>Texte courant</option><option value="0.75">Roman avec beaucoup de dialogues</option></select></div>
+      <div class="champ"><label for="liminaires">Pages hors texte</label><input class="ba-input" id="liminaires" inputmode="numeric" value="6" autocomplete="off" aria-describedby="aide-liminaires"><p class="aide" id="aide-liminaires">Titre, mentions, sommaire, remerciements.</p></div>
+      <div class="champ large"><label for="papier">Papier</label><select class="ba-input" id="papier"></select></div>
+    </div>
+  </form>
+  <section class="panneau" aria-labelledby="titre-estimation" aria-live="polite">
+    <h2 id="titre-estimation">Estimation</h2>
+    <p class="chiffre" id="resultat-pages"></p>
+    <dl class="mesures">
+      <div><dt>Épaisseur du dos</dt><dd id="resultat-dos"></dd></div>
+      <div><dt>Par page, en moyenne</dt><dd id="resultat-mots"></dd></div>
+      <div><dt>Texte seul</dt><dd id="resultat-texte"></dd></div>
+    </dl>
+    <p class="aide">Le total est arrondi au nombre pair supérieur. C’est un ordre de grandeur : la police, les marges et les images le font varier.</p>
+  </section>
+</div>
+<div class="texte">
+  <h2>Comment le calcul est fait</h2>
+  <p>Le calculateur estime d’abord le nombre de mots qui tiennent sur une page pleine : il part de la surface imprimée (le format moins les marges), de la taille du texte et de l’interligne, pour un caractère de labeur courant comme le Garamond. Il applique ensuite un taux de remplissage, car une page réelle contient des fins de paragraphe, des dialogues et des débuts de chapitre.</p>
+  <p>L’épaisseur du dos est le nombre de pages multiplié par l’épaisseur d’une page. Les valeurs proposées pour le blanc, le crème et la couleur sont celles que publie Amazon KDP ; celle du bouffant correspond à un papier de 80 g et de main 1,8.</p>
+  <h2>Avant de dessiner la couverture</h2>
+  <ul>
+    <li>Demandez à votre imprimeur l’épaisseur exacte de son papier : deux papiers de même grammage n’ont pas la même main.</li>
+    <li>Refaites le calcul une fois la mise en page terminée, avec le nombre de pages réel.</li>
+    <li>Un dos trop fin ne peut pas recevoir de titre : Amazon KDP, par exemple, n’en imprime pas en dessous de 79 pages.</li>
+  </ul>
+</div>
+</div>
+<section class="largeur section" aria-labelledby="autres-outils"><h2 id="autres-outils">Autres outils gratuits</h2><ul class="cartes"><li class="carte"><h3><a href="/outils-gratuits/verificateur-de-citations/">Vérificateur de citations</a></h3><p>Vérifiez qu&#x27;une citation figure mot pour mot dans le document que vous citez. Sans IA, donc sans invention.</p></li><li class="carte"><h3><a href="/outils-gratuits/compteur-de-mots/">Compteur de mots et de feuillets</a></h3><p>Mots, signes, feuillets, temps de lecture et mots les plus répétés, sans que votre texte quitte votre navigateur.</p></li><li class="carte"><h3><a href="/outils-gratuits/generateur-plan-de-livre/">Générateur de plan de livre</a></h3><p>Un plan chapitre par chapitre, avec le rôle de chacun et un nombre de mots conseillé, à partir de six modèles.</p></li><li class="carte"><h3><a href="/outils-gratuits/generateur-bibliographie/">Générateur de bibliographie et de notes</a></h3><p>Vos références mises en forme selon ISO 690, APA ou en notes de bas de page, prêtes à coller dans votre manuscrit.</p></li></ul></section>
+<section class="appel"><div class="largeur"><h2>Un livre entier, et chaque affirmation reliée à sa source</h2><p>BookAlvo réunit le plan, l'écriture, vos sources et les contrôles dans un même atelier.</p><p class="actions"><a class="ba-btn primary" href="/app/">Essayer sur un chapitre</a></p></div></section>
+</main>
+<footer class="pied">
+  <div class="largeur">
+    <div>
+      <img src="/site/inverse.svg?v=7196d504bb" alt="" width="148" height="36">
+      <p class="signature">De l’idée au livre.</p>
+    </div>
+    <nav aria-label="Pied de page">
+      <ul>
+        <li><a href="/">Accueil</a></li>
+        <li><a href="/outils-gratuits/">Outils gratuits</a></li>
+        <li><a href="/app/">Ouvrir l’application</a></li>
+        
+      </ul>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

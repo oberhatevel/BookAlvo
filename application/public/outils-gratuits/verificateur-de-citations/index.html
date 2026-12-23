@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vérificateur de citations : le texte cité est-il exact ? | BookAlvo</title>
+<meta name="description" content="Collez un document et vos citations : l&#x27;outil indique celles qui figurent mot pour mot dans la source et celles qui ont été déformées. Sans IA.">
+<link rel="canonical" href="https://bookalvo.com/outils-gratuits/verificateur-de-citations/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BookAlvo">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Vérificateur de citations : le texte cité est-il exact ? | BookAlvo">
+<meta property="og:description" content="Collez un document et vos citations : l&#x27;outil indique celles qui figurent mot pour mot dans la source et celles qui ont été déformées. Sans IA.">
+<meta property="og:url" content="https://bookalvo.com/outils-gratuits/verificateur-de-citations/">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#151F31">
+<link rel="icon" href="/site/icone.svg?v=7196d504bb" type="image/svg+xml">
+<link rel="stylesheet" href="/site/bookalvo.css?v=7196d504bb">
+<link rel="stylesheet" href="/site/site.css?v=7196d504bb">
+<script type="module" src="/site/outils/citations.js?v=7196d504bb"></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Vérificateur de citations", "url": "https://bookalvo.com/outils-gratuits/verificateur-de-citations/", "description": "Collez un document et vos citations : l'outil indique celles qui figurent mot pour mot dans la source et celles qui ont été déformées. Sans IA.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Tout navigateur récent", "inLanguage": "fr", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
+</head>
+<body class="ba">
+<a class="evitement" href="#contenu">Aller au contenu</a>
+<header class="entete">
+  <div class="largeur">
+    <a class="logo" href="/"><img src="/site/logo.svg?v=7196d504bb" alt="BookAlvo" width="148" height="36"></a>
+    <nav aria-label="Navigation principale">
+      <ul>
+        <li><a href="/outils-gratuits/" aria-current="page">Outils gratuits</a></li>
+        <li><a href="/app/">Se connecter</a></li>
+        <li><a class="ba-btn primary" href="/app/">Essayer</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="contenu">
+<div class="largeur section">
+<nav class="fil" aria-label="Fil d'Ariane"><a href="/outils-gratuits/">Outils gratuits</a> <span aria-hidden="true">›</span> <span>Vérificateur de citations</span></nav>
+<h1>Vérificateur de citations</h1>
+<p class="chapo">Collez le texte de votre source, puis vos citations. L’outil indique lesquelles figurent mot pour mot dans la source. C’est un programme qui cherche, pas une IA : il ne peut rien inventer.</p>
+<div class="outil empile">
+  <div class="panneau">
+    <div class="champs">
+      <div class="champ"><label for="source">Texte de la source</label><textarea class="ba-input" id="source" rows="10" spellcheck="false" aria-describedby="aide-source"></textarea><p class="aide" id="aide-source">Le passage du document, de l’étude ou de l’article que vous citez.</p></div>
+      <div class="champ"><label for="citations">Votre texte ou vos citations</label><textarea class="ba-input" id="citations" rows="10" spellcheck="false" aria-describedby="aide-citations"></textarea><p class="aide" id="aide-citations">Les passages entre guillemets sont vérifiés. Sans guillemets, chaque ligne est une citation.</p></div>
+    </div>
+    <p class="boutons"><button class="ba-btn" type="button" id="exemple">Essayer avec un exemple</button></p>
+  </div>
+  <section class="panneau" aria-labelledby="titre-resultats" aria-live="polite">
+    <h2 id="titre-resultats">Résultat</h2>
+    <p id="bilan"></p>
+    <p class="aide" id="attente">Le résultat s’affiche dès que la source et au moins une citation sont renseignées.</p>
+    <ul class="resultats" id="resultats"></ul>
+  </section>
+</div>
+<div class="texte">
+  <h2>Ce qui est toléré, ce qui ne l’est pas</h2>
+  <p>Une citation est acceptée si ses mots, ses chiffres et ses majuscules sont identiques à ceux de la source. Seules les différences de mise en forme sont ignorées :</p>
+  <ul>
+    <li>les espaces et les retours à la ligne, y compris devant « % », « : » ou « ? » ;</li>
+    <li>les mots coupés en fin de ligne dans un PDF ;</li>
+    <li>les apostrophes et les guillemets, droits ou typographiques.</li>
+  </ul>
+  <p>Un chiffre tronqué est refusé : « 62 % » n’est pas retrouvé dans « 162 % », ni « 200 » dans « 1 200 ».</p>
+  <h2>Pourquoi vérifier ses citations</h2>
+  <p>Une citation recopiée de mémoire ou reformulée par une IA change souvent un chiffre ou un mot. Entre guillemets, c’est une erreur que le lecteur attribue à l’auteur cité. Vérifiez vos citations avant de publier, et gardez la référence précise de chacune avec le <a href="/outils-gratuits/generateur-bibliographie/">générateur de bibliographie</a>.</p>
+  <h2>Pour un livre entier</h2>
+  <p>Ce vérificateur utilise le même programme que BookAlvo. Dans l’application, il s’applique à tous vos documents importés, PDF et Word compris, et chaque affirmation reste reliée à son extrait pendant que vous écrivez.</p>
+</div>
+</div>
+<section class="largeur section" aria-labelledby="autres-outils"><h2 id="autres-outils">Autres outils gratuits</h2><ul class="cartes"><li class="carte"><h3><a href="/outils-gratuits/calculateur-pages-livre/">Calculateur de pages et de dos</a></h3><p>Combien de pages fera votre manuscrit une fois imprimé, et quelle épaisseur prévoir pour le dos de la couverture.</p></li><li class="carte"><h3><a href="/outils-gratuits/compteur-de-mots/">Compteur de mots et de feuillets</a></h3><p>Mots, signes, feuillets, temps de lecture et mots les plus répétés, sans que votre texte quitte votre navigateur.</p></li><li class="carte"><h3><a href="/outils-gratuits/generateur-plan-de-livre/">Générateur de plan de livre</a></h3><p>Un plan chapitre par chapitre, avec le rôle de chacun et un nombre de mots conseillé, à partir de six modèles.</p></li><li class="carte"><h3><a href="/outils-gratuits/generateur-bibliographie/">Générateur de bibliographie et de notes</a></h3><p>Vos références mises en forme selon ISO 690, APA ou en notes de bas de page, prêtes à coller dans votre manuscrit.</p></li></ul></section>
+<section class="appel"><div class="largeur"><h2>Un livre entier, et chaque affirmation reliée à sa source</h2><p>BookAlvo réunit le plan, l'écriture, vos sources et les contrôles dans un même atelier.</p><p class="actions"><a class="ba-btn primary" href="/app/">Essayer sur un chapitre</a></p></div></section>
+</main>
+<footer class="pied">
+  <div class="largeur">
+    <div>
+      <img src="/site/inverse.svg?v=7196d504bb" alt="" width="148" height="36">
+      <p class="signature">De l’idée au livre.</p>
+    </div>
+    <nav aria-label="Pied de page">
+      <ul>
+        <li><a href="/">Accueil</a></li>
+        <li><a href="/outils-gratuits/">Outils gratuits</a></li>
+        <li><a href="/app/">Ouvrir l’application</a></li>
+        
+      </ul>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

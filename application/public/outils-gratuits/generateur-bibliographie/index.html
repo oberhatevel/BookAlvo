@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Générateur de bibliographie et de notes de bas de page | BookAlvo</title>
+<meta name="description" content="Mettez en forme vos références de livres, d&#x27;articles et de pages web selon la norme ISO 690, le style APA ou en notes de bas de page à la française.">
+<link rel="canonical" href="https://bookalvo.com/outils-gratuits/generateur-bibliographie/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BookAlvo">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Générateur de bibliographie et de notes de bas de page | BookAlvo">
+<meta property="og:description" content="Mettez en forme vos références de livres, d&#x27;articles et de pages web selon la norme ISO 690, le style APA ou en notes de bas de page à la française.">
+<meta property="og:url" content="https://bookalvo.com/outils-gratuits/generateur-bibliographie/">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#151F31">
+<link rel="icon" href="/site/icone.svg?v=7196d504bb" type="image/svg+xml">
+<link rel="stylesheet" href="/site/bookalvo.css?v=7196d504bb">
+<link rel="stylesheet" href="/site/site.css?v=7196d504bb">
+<script type="module" src="/site/outils/bibliographie.js?v=7196d504bb"></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Générateur de bibliographie et de notes", "url": "https://bookalvo.com/outils-gratuits/generateur-bibliographie/", "description": "Mettez en forme vos références de livres, d'articles et de pages web selon la norme ISO 690, le style APA ou en notes de bas de page à la française.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Tout navigateur récent", "inLanguage": "fr", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
+</head>
+<body class="ba">
+<a class="evitement" href="#contenu">Aller au contenu</a>
+<header class="entete">
+  <div class="largeur">
+    <a class="logo" href="/"><img src="/site/logo.svg?v=7196d504bb" alt="BookAlvo" width="148" height="36"></a>
+    <nav aria-label="Navigation principale">
+      <ul>
+        <li><a href="/outils-gratuits/" aria-current="page">Outils gratuits</a></li>
+        <li><a href="/app/">Se connecter</a></li>
+        <li><a class="ba-btn primary" href="/app/">Essayer</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="contenu">
+<div class="largeur section">
+<nav class="fil" aria-label="Fil d'Ariane"><a href="/outils-gratuits/">Outils gratuits</a> <span aria-hidden="true">›</span> <span>Générateur de bibliographie et de notes</span></nav>
+<h1>Générateur de bibliographie et de notes de bas de page</h1>
+<p class="chapo">Saisissez un livre, un article ou une page web. La référence se met en forme pendant la saisie ; ajoutez-la à votre liste, puis copiez le tout dans votre manuscrit.</p>
+<div class="outil">
+  <form class="panneau" id="formulaire">
+    <h2>Nouvelle référence</h2>
+    <div class="champs">
+      <div class="champ"><label for="type">Type de document</label><select class="ba-input" id="type"><option value="livre">Livre</option><option value="chapitre">Chapitre d’un ouvrage collectif</option><option value="article">Article de revue</option><option value="web">Page web</option></select></div>
+      <div class="champ"><label for="style">Présentation</label><select class="ba-input" id="style"><option value="iso690">Bibliographie · ISO 690</option><option value="apa">Bibliographie · APA 7e édition</option><option value="note">Note de bas de page</option></select></div>
+      <div class="champ large"><label for="auteurs">Auteurs</label><textarea class="ba-input" id="auteurs" rows="2" aria-describedby="aide-auteurs"></textarea><p class="aide" id="aide-auteurs">Un par ligne, le nom d’abord : Durand, Marie</p></div>
+      <div class="champ large"><label for="titre">Titre</label><input class="ba-input" id="titre" autocomplete="off" required></div>
+      <div class="champ large" data-types="chapitre article web"><label for="conteneur" id="libelle-conteneur">Titre de la revue</label><input class="ba-input" id="conteneur" autocomplete="off"></div>
+      <div class="champ large" data-types="chapitre"><label for="directeurs">Direction de l’ouvrage</label><input class="ba-input" id="directeurs" autocomplete="off" aria-describedby="aide-directeurs"><p class="aide" id="aide-directeurs">Nom, Prénom ; séparez plusieurs noms par un point-virgule.</p></div>
+      <div class="champ" data-types="livre chapitre article web"><label for="annee">Année</label><input class="ba-input" id="annee" inputmode="numeric" autocomplete="off"></div>
+      <div class="champ" data-types="livre"><label for="edition">Numéro d’édition</label><input class="ba-input" id="edition" inputmode="numeric" autocomplete="off" aria-describedby="aide-edition"><p class="aide" id="aide-edition">À partir de la deuxième.</p></div>
+      <div class="champ" data-types="livre chapitre"><label for="lieu">Lieu d’édition</label><input class="ba-input" id="lieu" autocomplete="off"></div>
+      <div class="champ" data-types="livre chapitre"><label for="editeur">Éditeur</label><input class="ba-input" id="editeur" autocomplete="off"></div>
+      <div class="champ" data-types="article"><label for="volume">Volume</label><input class="ba-input" id="volume" autocomplete="off"></div>
+      <div class="champ" data-types="article"><label for="numero">Numéro</label><input class="ba-input" id="numero" autocomplete="off"></div>
+      <div class="champ" data-types="chapitre article"><label for="pages">Pages</label><input class="ba-input" id="pages" autocomplete="off" placeholder="45-67"></div>
+      <div class="champ large" data-types="article web"><label for="url">Adresse web</label><input class="ba-input" id="url" type="url" autocomplete="off"></div>
+      <div class="champ" data-types="web"><label for="consulte">Date de consultation</label><input class="ba-input" id="consulte" autocomplete="off" placeholder="3 mars 2026"></div>
+      <div class="champ" data-types="livre chapitre article" data-style="note"><label for="page">Page citée</label><input class="ba-input" id="page" autocomplete="off"></div>
+    </div>
+    <div class="champ"><p class="ba-meta">Aperçu</p><p class="reference" id="apercu" aria-live="polite"></p></div>
+    <p class="boutons"><button class="ba-btn primary" type="submit" id="ajouter">Ajouter à la liste</button></p>
+  </form>
+  <section class="panneau" aria-labelledby="titre-liste">
+    <h2 id="titre-liste">Votre liste</h2>
+    <p class="ba-meta" id="compte"></p>
+    <ul class="resultats" id="liste"></ul>
+    <p class="aide" id="liste-vide">Les références ajoutées apparaîtront ici, classées par auteur.</p>
+    <p class="boutons" id="actions-liste"><button class="ba-btn primary" type="button" id="copier">Copier la liste</button><button class="ba-btn" type="button" id="vider">Vider la liste</button></p>
+    <p class="aide" id="annonce" role="status"></p>
+  </section>
+</div>
+<div class="texte">
+  <h2>Quelle présentation choisir ?</h2>
+  <dl>
+    <dt>ISO 690</dt><dd>La norme internationale, courante dans l’édition et les universités françaises. Le nom de l’auteur est en capitales et le titre en italique.</dd>
+    <dt>APA, 7e édition</dt><dd>Le style des sciences humaines et sociales. La date suit l’auteur ; cet outil applique l’adaptation française, avec « et » entre les auteurs.</dd>
+    <dt>Note de bas de page</dt><dd>La présentation traditionnelle des essais et des livres d’histoire : prénom avant le nom, éléments séparés par des virgules, page citée à la fin.</dd>
+  </dl>
+  <h2>Trois vérifications avant de publier</h2>
+  <ul>
+    <li>Recopiez le titre tel qu’il figure sur la page de titre, pas sur la couverture.</li>
+    <li>Gardez la même présentation dans tout le livre.</li>
+    <li>Vérifiez que chaque citation figure bien dans l’ouvrage cité, avec le <a href="/outils-gratuits/verificateur-de-citations/">vérificateur de citations</a>.</li>
+  </ul>
+  <p>Cet outil couvre les cas les plus courants. Si votre éditeur ou votre université impose une feuille de style, elle prime.</p>
+</div>
+</div>
+<section class="largeur section" aria-labelledby="autres-outils"><h2 id="autres-outils">Autres outils gratuits</h2><ul class="cartes"><li class="carte"><h3><a href="/outils-gratuits/verificateur-de-citations/">Vérificateur de citations</a></h3><p>Vérifiez qu&#x27;une citation figure mot pour mot dans le document que vous citez. Sans IA, donc sans invention.</p></li><li class="carte"><h3><a href="/outils-gratuits/calculateur-pages-livre/">Calculateur de pages et de dos</a></h3><p>Combien de pages fera votre manuscrit une fois imprimé, et quelle épaisseur prévoir pour le dos de la couverture.</p></li><li class="carte"><h3><a href="/outils-gratuits/compteur-de-mots/">Compteur de mots et de feuillets</a></h3><p>Mots, signes, feuillets, temps de lecture et mots les plus répétés, sans que votre texte quitte votre navigateur.</p></li><li class="carte"><h3><a href="/outils-gratuits/generateur-plan-de-livre/">Générateur de plan de livre</a></h3><p>Un plan chapitre par chapitre, avec le rôle de chacun et un nombre de mots conseillé, à partir de six modèles.</p></li></ul></section>
+<section class="appel"><div class="largeur"><h2>Un livre entier, et chaque affirmation reliée à sa source</h2><p>BookAlvo réunit le plan, l'écriture, vos sources et les contrôles dans un même atelier.</p><p class="actions"><a class="ba-btn primary" href="/app/">Essayer sur un chapitre</a></p></div></section>
+</main>
+<footer class="pied">
+  <div class="largeur">
+    <div>
+      <img src="/site/inverse.svg?v=7196d504bb" alt="" width="148" height="36">
+      <p class="signature">De l’idée au livre.</p>
+    </div>
+    <nav aria-label="Pied de page">
+      <ul>
+        <li><a href="/">Accueil</a></li>
+        <li><a href="/outils-gratuits/">Outils gratuits</a></li>
+        <li><a href="/app/">Ouvrir l’application</a></li>
+        
+      </ul>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
