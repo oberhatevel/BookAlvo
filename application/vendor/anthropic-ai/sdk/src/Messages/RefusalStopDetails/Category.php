@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Anthropic\Messages\RefusalStopDetails;
+
+/**
+ * The policy category that triggered the refusal.
+ *
+ * `null` when the refusal doesn't map to a named category.
+ */
+enum Category: string
+{
+    /**
+     * The request could enable cyber harm, such as malware or exploit development. Benign cybersecurity work can also trigger this category.
+     */
+    case CYBER = 'cyber';
+
+    /**
+     * The request could enable biological harm, such as dangerous lab methods. Beneficial life sciences work can also trigger this category.
+     */
+    case BIO = 'bio';
+
+    /**
+     * The request may involve work that could speed up frontier AI development. Adjacent AI research work can also trigger this category.
+     */
+    case FRONTIER_LLM = 'frontier_llm';
+
+    /**
+     * The request asks the model to reproduce its internal reasoning in the response text. To get reasoning in a structured form instead, use [adaptive thinking](https://platform.claude.com/docs/en/build-with-claude/adaptive-thinking).
+     */
+    case REASONING_EXTRACTION = 'reasoning_extraction';
+
+    /**
+     * The request could be related to an area that was determined as harmful. Benign work might sometimes trigger this category.
+     */
+    case GENERAL_HARMS = 'general_harms';
+
+    /**
+     * The request could help with research aimed at breaking widely used cryptography deployed in real-world systems, including legacy or deprecated schemes, or at solving the math problems that this cryptography relies on. Benign math and cybersecurity work can also trigger this category.
+     */
+    case CRYPTANALYSIS = 'cryptanalysis';
+}

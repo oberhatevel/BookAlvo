@@ -1,0 +1,135 @@
+<?php
+
+/*
+ * Tous les modèles, tarifs et plafonds de l'IA. Aucun n'est écrit ailleurs dans le code.
+ * Coûts et plafonds en micro-euros (1 000 000 = 1 €). Tarifs en dollars par million de tokens.
+ */
+
+return [
+    // absent | simule (développement seulement) | anthropic
+    'fournisseur' => env('BOOKALVO_IA', 'absent'),
+
+    // Tarifs relevés à la main : à comparer régulièrement à la page officielle.
+    'tarifs_verifies_le' => '2026-12-23',
+    'tarifs_source' => 'https://platform.claude.com/docs/en/about-claude/pricing',
+
+    // Prudent : l'euro valait environ 1,07 $ le 21 décembre 2026, soit 0,935 € pour 1 $.
+    'euros_par_dollar' => (float) env('BOOKALVO_EUROS_PAR_DOLLAR', 0.95),
+    // Part du tarif normal facturée pour un traitement différé.
+    'part_differe' => (float) env('BOOKALVO_PART_DIFFERE', 0.5),
+
+    'plafonds' => [
+        'projet' => (int) env('BOOKALVO_PLAFOND_PROJET', 15_000_000),
+        'decouverte' => (int) env('BOOKALVO_PLAFOND_DECOUVERTE', 1_000_000),
+        // Objectif de coût d'un livre, sans blocage.
+        'cible' => (int) env('BOOKALVO_CIBLE_PROJET', 10_000_000),
+        'alerte' => (float) env('BOOKALVO_ALERTE', 0.8),
+    ],
+
+    'appels_simultanes_max' => (int) env('BOOKALVO_APPELS_SIMULTANES', 6),
+    'tentatives_max' => 3,
+    'delai_secondes' => (int) env('BOOKALVO_IA_DELAI', 120),
+    // Au-delà, une étape interrompue peut être reprise. Doit dépasser delai_secondes.
+    'verrou_secondes' => (int) env('BOOKALVO_IA_DELAI', 120) + 60,
+
+    /*
+     * Estimation des tokens sans appel. La réservation compte un token pour 2 octets,
+     * au-dessus de ce que donne le français ; l'estimation affichée utilise 3,2.
+     * Avant un appel direct, le fournisseur compte les tokens exacts et refuse tout dépassement.
+     */
+    'octets_par_token' => ['reserve' => 2.0, 'probable' => 3.2],
+    'compter_avant_appel' => (bool) env('BOOKALVO_COMPTER_TOKENS', true),
+
+    'fournisseurs' => [
+        'anthropic' => [
+            'cle' => env('ANTHROPIC_API_KEY'),
+            'adresse' => env('ANTHROPIC_BASE_URL'),
+        ],
+    ],
+
+    /*
+     * Trois profils. Les paliers s'appliquent selon la longueur totale de la demande,
+     * cache compris ; le dernier n'a pas de limite.
+     * entree_max refuse une demande trop longue avant tout appel.
+     */
+    'profils' => [
+        'economique' => [
+            'modele' => env('BOOKALVO_MODELE_ECONOMIQUE', 'claude-haiku-5-5'),
+            'nom' => env('BOOKALVO_NOM_ECONOMIQUE', 'Claude Haiku 5.5'),
+            // Égal au seuil tarifaire : au-delà, chaque token coûte cinq fois plus.
+            'entree_max' => (int) env('BOOKALVO_ENTREE_MAX_ECONOMIQUE', 100_000),
+            'cache_minimum' => 512,
+            'paliers' => [
+                ['jusqua' => 100_000, 'entree' => 0.10, 'ecriture_5m' => 0.125, 'ecriture_1h' => 0.20, 'lecture' => 0.01, 'sortie' => 0.50],
+                ['jusqua' => null, 'entree' => 0.50, 'ecriture_5m' => 0.625, 'ecriture_1h' => 1.00, 'lecture' => 0.05, 'sortie' => 2.50],
+            ],
+        ],
+        'courant' => [
+            'modele' => env('BOOKALVO_MODELE_COURANT', 'claude-sonnet-5-6'),
+            'nom' => env('BOOKALVO_NOM_COURANT', 'Claude Sonnet 5.6'),
+            'entree_max' => (int) env('BOOKALVO_ENTREE_MAX_COURANT', 400_000),
+            'cache_minimum' => 512,
+            'paliers' => [
+                ['jusqua' => null, 'entree' => 2.0, 'ecriture_5m' => 2.5, 'ecriture_1h' => 4.0, 'lecture' => 0.10, 'sortie' => 10.0],
+            ],
+        ],
+        'avance' => [
+            'modele' => env('BOOKALVO_MODELE_AVANCE', 'claude-opus-5-6'),
+            'nom' => env('BOOKALVO_NOM_AVANCE', 'Claude Opus 5.6'),
+            'entree_max' => (int) env('BOOKALVO_ENTREE_MAX_AVANCE', 120_000),
+            'cache_minimum' => 512,
+            'paliers' => [
+                ['jusqua' => null, 'entree' => 4.0, 'ecriture_5m' => 5.0, 'ecriture_1h' => 8.0, 'lecture' => 0.20, 'sortie' => 20.0],
+            ],
+        ],
+    ],
+
+    /*
+     * nature : extraction (recopie contrôlée par le code), interpretation (avis du modèle)
+     *          ou redaction (texte proposé). La validation revient toujours à l'auteur.
+     * sortie_max : limite stricte envoyée au modèle, raisonnement compris.
+     * sortie_probable : sert seulement à l'estimation affichée.
+     * differe : traitement par lot autorisé.
+     */
+    'fonctions' => [
+        // Extraction
+        'faits' => ['profil' => 'economique', 'effort' => 'low', 'nature' => 'extraction', 'sortie_max' => 12_000, 'sortie_probable' => 2_500, 'differe' => true],
+        'citations' => ['profil' => 'economique', 'effort' => 'low', 'nature' => 'extraction', 'sortie_max' => 12_000, 'sortie_probable' => 3_000, 'differe' => true],
+        'bible' => ['profil' => 'economique', 'effort' => 'low', 'nature' => 'extraction', 'sortie_max' => 12_000, 'sortie_probable' => 3_000, 'differe' => true],
+        'resume' => ['profil' => 'economique', 'effort' => 'low', 'nature' => 'interpretation', 'sortie_max' => 3_000, 'sortie_probable' => 700, 'differe' => true],
+        // Analyse
+        'plan' => ['profil' => 'courant', 'effort' => 'medium', 'nature' => 'redaction', 'sortie_max' => 10_000, 'sortie_probable' => 3_500, 'differe' => false],
+        'verification' => ['profil' => 'courant', 'effort' => 'medium', 'nature' => 'interpretation', 'sortie_max' => 5_000, 'sortie_probable' => 1_200, 'differe' => true],
+        'coherence' => ['profil' => 'courant', 'effort' => 'medium', 'nature' => 'interpretation', 'sortie_max' => 16_000, 'sortie_probable' => 6_000, 'differe' => true],
+        'correction' => ['profil' => 'courant', 'effort' => 'low', 'nature' => 'redaction', 'sortie_max' => 10_000, 'sortie_probable' => 2_500, 'differe' => true],
+        'reformulation' => ['profil' => 'courant', 'effort' => 'low', 'nature' => 'redaction', 'sortie_max' => 6_000, 'sortie_probable' => 1_200, 'differe' => false],
+        // Rédaction
+        'extrait' => ['profil' => 'avance', 'effort' => 'medium', 'nature' => 'redaction', 'sortie_max' => 8_000, 'sortie_probable' => 3_500, 'differe' => false],
+        'chapitre' => ['profil' => 'avance', 'effort' => 'medium', 'nature' => 'redaction', 'sortie_max' => 8_000, 'sortie_probable' => 3_500, 'differe' => false],
+        'revision' => ['profil' => 'avance', 'effort' => 'high', 'nature' => 'interpretation', 'sortie_max' => 16_000, 'sortie_probable' => 7_000, 'differe' => true],
+    ],
+
+    // Volumes transmis, en caractères.
+    'volumes' => [
+        'partie_source' => 40_000,
+        'groupe_passages' => 6_000,
+        'sources_du_plan' => 120_000,
+        'style' => 6_000,
+    ],
+
+    /*
+     * Texte présenté à l'auteur avant sa première utilisation. Changer la version redemande son accord.
+     * N'annoncer aucun hébergement européen sans garantie contractuelle vérifiée.
+     */
+    'conditions' => [
+        'version' => '2026-12-23',
+        'points' => [
+            "Les textes nécessaires à la demande (paragraphes, extraits, sources, plan, intention) sont envoyés à notre fournisseur d'IA, Anthropic. Rien n'est envoyé sans une action de votre part.",
+            "Le traitement peut avoir lieu hors de l'Union européenne, notamment aux États-Unis. Nous ne garantissons pas un traitement en Europe.",
+            "Anthropic indique supprimer les textes reçus et produits sous 30 jours, sauf obligation légale ou contrôle d'un abus, et ne pas entraîner ses modèles avec, sauf accord explicite.",
+            "BookAlvo n'inscrit aucun texte de votre livre dans ses journaux techniques. Les propositions de l'IA sont conservées avec votre livre et supprimées avec lui.",
+            "N'envoyez pas de données personnelles sensibles ni de documents que vous n'avez pas le droit d'utiliser.",
+            "L'IA peut se tromper. Ses propositions n'ont aucun effet sur votre livre avant votre validation.",
+        ],
+    ],
+];
