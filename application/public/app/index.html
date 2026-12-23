@@ -1,19 +1,21 @@
 <!doctype html>
 <html lang="fr">
-  <head>
-    <meta http-equiv="Content-Security-Policy" content="default-src &#39;self&#39;; style-src &#39;self&#39; &#39;unsafe-inline&#39;; img-src &#39;self&#39; data: blob:; font-src &#39;self&#39; data:; worker-src &#39;self&#39; blob:; object-src &#39;none&#39;; base-uri &#39;self&#39;; form-action &#39;self&#39;">
-
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#151F31" />
-    <title>BookAlvo</title>
-    <link rel="icon" href="/app/icone.svg" type="image/svg+xml" />
-    <script type="module" crossorigin src="/app/assets/index-BCB3tNr1.js"></script>
-    <link rel="stylesheet" crossorigin href="/app/assets/index-CJsduSwL.css">
-    <meta name="referrer" content="no-referrer">
-    <meta name="robots" content="noindex">
-  </head>
-  <body class="ba">
-    <div id="racine"></div>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#151F31">
+<base href="/app/">
+<title>BookAlvo</title>
+<link rel="icon" href="charte/icone.svg?v=a54e930d63" type="image/svg+xml">
+<link rel="stylesheet" href="charte/bookalvo.css?v=a54e930d63">
+<link rel="stylesheet" href="appli/styles.css?v=a54e930d63">
+<script type="module" src="appli/app.js?v=a54e930d63"></script>
+</head>
+<body class="ba">
+<div id="racine"><p class="attente">Ouverture…</p></div>
+<div class="messages" role="status" id="messages"></div>
+</body>
 </html>

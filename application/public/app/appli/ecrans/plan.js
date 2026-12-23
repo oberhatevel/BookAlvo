@@ -1,0 +1,104 @@
+// Plan : chapitres, import d'un manuscrit, intention du livre.
+/** @import { Chapitre, Vue } from "../types.d.ts" */
+/** @import { Livre } from "../livre/livre.js?v=a54e930d63" */
+import { lireManuscrit } from "../livre/importer.js?v=a54e930d63";
+import { champ, dire, fichier, formulaire, h, ouvrirDialogue, pluriel, signaler, zone } from "../noyau/dom.js?v=a54e930d63";
+import { lien } from "../noyau/routeur.js?v=a54e930d63";
+import { lancerIa } from "./assistance.js?v=a54e930d63";
+
+/** @type {Record<Chapitre["etat"], string>} */
+export const ETATS = { a_rediger: "À rédiger", brouillon: "Brouillon", en_revision: "En révision", valide: "Validé" };
+
+/** @param {Livre} livre @returns {Vue} */
+export function plan(livre) {
+  /** @param {File} f */
+  const importer = async (f) => {
+    const chapitres = await lireManuscrit(f);
+    for (const c of chapitres) {
+      const cree = livre.ajouterChapitre(c.titre);
+      if (c.blocs.length) livre.ajouterBlocs(cree.id, c.blocs);
+    }
+    dire(`${pluriel(chapitres.length, "chapitre importé", "chapitres importés")}.`);
+  };
+
+  /** @param {Chapitre} [edite] */
+  const editer = (edite) => ouvrirDialogue({ titre: edite ? "Modifier le chapitre" : "Nouveau chapitre" }, (fermer) => [
+    formulaire({
+      libelle: "Enregistrer",
+      annuler: fermer,
+      envoyer: ({ titre = "", objectif, etat }) => {
+        if (edite) livre.modifierChapitre(edite.id, { titre: titre.trim(), objectif: objectif?.trim() || null, etat: /** @type {Chapitre["etat"]} */ (etat) });
+        else livre.ajouterChapitre(titre.trim(), objectif?.trim() || null);
+        fermer();
+      },
+    },
+      champ({ libelle: "Titre", nom: "titre", requis: true, max: 255, valeur: edite?.titre ?? "" }),
+      champ({ libelle: "Ce que le chapitre doit accomplir", nom: "objectif", lignes: 4, max: 10000, valeur: edite?.objectif ?? "" }),
+      edite && h("div", { class: "champ" },
+        h("label", { for: "etat-chapitre" }, "Avancement"),
+        h("select", { id: "etat-chapitre", name: "etat" }, Object.entries(ETATS).map(([v, l]) => h("option", { value: v, selected: v === edite.etat }, l))),
+      ),
+    ),
+    edite && (livre.chapitreVide(edite.id)
+      ? h("button", { class: "lien danger", onclick: () => { livre.supprimerChapitre(edite.id); fermer(); } }, "Supprimer ce chapitre")
+      : h("p", { class: "note" }, "Un chapitre qui contient ou a contenu du texte ne peut pas être supprimé, pour préserver son historique.")),
+  ]);
+
+  const basculer = async () => {
+    await livre.enregistrer();
+    await livre.modifierProjet({ planValide: !livre.projet.planValideLe });
+  };
+
+  const section = h("section");
+  const actualiser = zone(section, () => {
+    const total = livre.chapitres.reduce((n, c) => n + livre.mots(c.id), 0);
+    const valide = !!livre.projet.planValideLe;
+    return [
+      h("div", { class: "entete" }, h("h1", null, "Plan"), h("p", { class: "compte" }, pluriel(total, "mot"))),
+      !livre.chapitres.length && h("div", { class: "vide" },
+        h("p", null, "Commencez par un premier chapitre, importez un manuscrit, ou complétez l'intention puis demandez une proposition de plan.")),
+      h("ol", { class: "chapitres" }, livre.chapitres.map((c, i) =>
+        h("li", null,
+          h("div", null,
+            lien(`/livre/${livre.id}/ecrire/${c.id}`, null, c.titre),
+            c.objectif && h("p", null, c.objectif),
+            h("small", null, `${ETATS[c.etat]}, ${pluriel(livre.mots(c.id), "mot")}`),
+          ),
+          h("div", { class: "actions" },
+            h("button", { class: "lien", disabled: i === 0, "aria-label": `Monter ${c.titre}`, onclick: () => livre.deplacerChapitre(c.id, -1) }, "Monter"),
+            h("button", { class: "lien", disabled: i === livre.chapitres.length - 1, "aria-label": `Descendre ${c.titre}`, onclick: () => livre.deplacerChapitre(c.id, 1) }, "Descendre"),
+            h("button", { class: "lien", "aria-label": `Modifier ${c.titre}`, onclick: () => editer(c) }, "Modifier"),
+          ),
+        ))),
+      h("div", { class: "actions" },
+        h("button", { class: "discret", onclick: () => editer() }, "Ajouter un chapitre"),
+        fichier({ libelle: "Importer un manuscrit", accepte: ".docx,.txt,.md", choisir: importer }),
+        h("button", { class: "discret", onclick: () => lancerIa(livre, { type: "plan" }) }, "Proposer un plan avec l'IA"),
+      ),
+      livre.chapitres.length > 0 && h("div", { class: "validation" },
+        h("p", null, valide ? "Plan validé : l'IA peut rédiger des chapitres. Vous pouvez encore le modifier." : "Validez le plan pour permettre à l'IA de rédiger des chapitres."),
+        h("button", { class: valide && "discret", onclick: () => void basculer().catch(signaler) }, valide ? "Rouvrir le plan" : "Valider le plan"),
+      ),
+    ];
+  });
+
+  const b = livre.projet.brief ?? {};
+  const intention = h("aside", { class: "intention" },
+    h("h2", null, "Intention"),
+    formulaire({
+      secondaire: true,
+      libelle: "Enregistrer l'intention",
+      envoyer: async ({ titre, ...brief }) => {
+        await livre.modifierProjet({ titre, brief });
+        dire("Intention enregistrée.");
+      },
+    },
+      champ({ libelle: "Titre", nom: "titre", requis: true, max: 255, valeur: livre.projet.titre }),
+      champ({ libelle: livre.fiction ? "Synopsis" : "Sujet", nom: "sujet", lignes: livre.fiction ? 6 : 3, max: 10000, valeur: b.sujet }),
+      champ({ libelle: "Lecteurs visés", nom: "public", max: 1000, valeur: b.public }),
+      !livre.fiction && champ({ libelle: "Ce que le lecteur doit en retirer", nom: "objectif", lignes: 2, max: 2000, valeur: b.objectif }),
+      champ({ libelle: livre.fiction ? "Point de vue, temps et style" : "Ton", nom: "ton", lignes: 2, max: 2000, valeur: b.ton }),
+    ),
+  );
+  return { element: h("main", { class: "page deux-colonnes" }, section, intention), actualiser: (contenu) => contenu && actualiser() };
+}

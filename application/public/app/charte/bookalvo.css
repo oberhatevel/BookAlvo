@@ -1,0 +1,50 @@
+:root {
+  --ba-ink: #151F31;
+  --ba-mint: #92EAC5;
+  --ba-action: #006851;
+  --ba-hover: #005140;
+  --ba-pressed: #003D31;
+  --ba-paper: #FAF9F5;
+  --ba-surface: #FFFFFF;
+  --ba-muted: #526073;
+  --ba-line: #DADFD9;
+  --ba-edge: #768277;
+  --ba-soft: #E1F5EC;
+  --ba-warn: #854B07;
+  --ba-amber: #FFF0CF;
+  --ba-danger: #A42D39;
+  --ba-rose: #FDEBED;
+  --ba-info: #345694;
+  --ba-sky: #EAF0FF;
+  --ba-ui: system-ui, sans-serif;
+  --ba-serif: Georgia, "Liberation Serif", serif;
+  --ba-measure: 65ch;
+  --ba-radius: 8px;
+  --ba-gap: 16px;
+  --ba-target: 44px;
+}
+
+.ba {font: 1rem/1.5 var(--ba-ui);color:var(--ba-ink);background:var(--ba-paper);overflow-wrap:anywhere}
+.ba * {box-sizing:border-box}
+.ba :focus-visible {outline:3px solid var(--ba-info);outline-offset:3px;box-shadow:0 0 0 3px var(--ba-surface)}
+.ba-copy {font:1.25rem/1.7 var(--ba-serif);max-width:var(--ba-measure);margin-inline:auto}
+.ba-title {font:400 clamp(2rem,4vw,3rem)/1.12 var(--ba-serif);letter-spacing:-.025em;margin:.4em 0}
+.ba-meta {font:500 .875rem/1.5 var(--ba-ui);color:var(--ba-muted)}
+.ba-btn,.ba-input {min-height:var(--ba-target);padding:10px 16px;font:600 1rem/1.4 var(--ba-ui);border-radius:var(--ba-radius);border:1px solid var(--ba-edge);background:var(--ba-surface);color:var(--ba-ink);max-width:100%}
+.ba-input {font-weight:400;width:100%}
+.ba-input[aria-invalid=true]{border:2px solid var(--ba-danger)}
+.ba-btn {cursor:pointer}
+.ba-btn:hover {background:var(--ba-soft)}
+.ba-btn:active {border-color:var(--ba-action)}
+.ba-btn[aria-pressed=true],.ba-btn.primary {background:var(--ba-action);color:var(--ba-surface);border-color:transparent}
+.ba-btn.primary:hover {background:var(--ba-hover)}
+.ba-btn.primary:active {background:var(--ba-pressed)}
+.ba-btn:disabled {background:var(--ba-line);color:var(--ba-ink);cursor:not-allowed}
+.ba-status {font:600 .875rem/1.5 var(--ba-ui);padding:4px 8px;border-radius:4px;display:inline-block}
+.ba [data-tone=ok] {background:var(--ba-soft);color:var(--ba-action)}
+.ba [data-tone=warn] {background:var(--ba-amber);color:var(--ba-warn)}
+.ba [data-tone=error] {background:var(--ba-rose);color:var(--ba-danger)}
+.ba [data-tone=info] {background:var(--ba-sky);color:var(--ba-info)}
+.ba [data-tone=neutral] {background:var(--ba-paper);color:var(--ba-muted)}
+.ba mark {background:var(--ba-amber);color:inherit;border-bottom:2px dotted var(--ba-warn)}
+@media(max-width:759px){.ba-copy{font-size:1.125rem}}

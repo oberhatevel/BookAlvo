@@ -20,11 +20,10 @@ Route::fallback(function (Request $request) {
     abort_if(str_starts_with($chemin, 'api/'), 404);
 
     // L'application gère elle-même ses adresses ; un fichier manquant reste une erreur 404.
-    // « app2 » est sa réécriture sans compilation, servie à côté le temps de la transition.
     $dossier = explode('/', $chemin)[0];
-    if (in_array($dossier, ['app', 'app2'], true) && ! preg_match('/\.\w+$/', $chemin)) {
+    if ($dossier === 'app' && ! preg_match('/\.\w+$/', $chemin)) {
         $page = public_path("$dossier/index.html");
-        abort_unless(is_file($page), $dossier === 'app' ? 503 : 404, "L'application n'est pas compilée.");
+        abort_unless(is_file($page), 503, "L'application n'est pas assemblée : npm run appli.");
 
         return response(file_get_contents($page))->withHeaders([
             'Cache-Control' => 'no-cache',
