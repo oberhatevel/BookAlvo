@@ -13,6 +13,8 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        // Hors des sessions et du cache : appelée avant que leurs tables existent.
+        then: fn () => require __DIR__.'/../routes/entretien.php',
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Le texte d'un livre est enregistré tel quel : retirer un espace fausserait les positions.
