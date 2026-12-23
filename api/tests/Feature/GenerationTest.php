@@ -207,6 +207,17 @@ class GenerationTest extends TestCase
             ->assertJsonPath('etapes.0.resultat.ecartes', 1);
     }
 
+    public function test_un_chiffre_present_dans_un_identifiant_reste_signale(): void
+    {
+        $this->preparer();
+        // Un identifiant contient presque toujours des chiffres : aucun ne doit rendre « connu » un chiffre inventé.
+        preg_match('/\d+/', $this->livre['chapitres'][0]['id'].$this->livre['references'][0]['id'], $m);
+        $invente = $m[0] === '62' || $m[0] === '100' ? '87' : $m[0];
+        $this->fournisseur(fn () => new ReponseIa(['paragraphes' => [['texte' => "Soit $invente % ailleurs.", 'references' => [1]]], 'manques' => []], new Consommation, 'm'));
+        $this->suivante($this->demarrer('extrait')->json('id'))
+            ->assertJsonPath('etapes.0.resultat.paragraphes.0.chiffresAjoutes', [$invente]);
+    }
+
     public function test_une_etape_ne_s_execute_pas_deux_fois_en_meme_temps(): void
     {
         $this->preparer();

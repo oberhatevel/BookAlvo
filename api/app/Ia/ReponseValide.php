@@ -129,6 +129,22 @@ class ReponseValide
         return $resultat + ['ecartes' => $this->ecartes];
     }
 
+    /** Retire les identifiants techniques d'un contexte, à tous les niveaux. */
+    private static function sansIdentifiants(mixed $valeur): mixed
+    {
+        if (! is_array($valeur)) {
+            return $valeur;
+        }
+        $garde = [];
+        foreach ($valeur as $cle => $v) {
+            if (! is_string($cle) || ! preg_match('/^id$|Id$|_id$/', $cle)) {
+                $garde[$cle] = self::sansIdentifiants($v);
+            }
+        }
+
+        return $garde;
+    }
+
     /**
      * @param  array<string, mixed>  $r
      * @return array<string, mixed>
@@ -136,7 +152,8 @@ class ReponseValide
     private function redaction(array $r): array
     {
         $c = $this->demande->contexte;
-        $origine = json_encode([$c['titre'], $c['brief'], $c['chapitre'], $c['section'], $c['references'], $c['precedent']], JSON_UNESCAPED_UNICODE);
+        // Sans les identifiants : un chiffre inventé ne doit pas passer pour connu parce qu'il figure dans l'un d'eux.
+        $origine = json_encode(self::sansIdentifiants([$c['titre'], $c['brief'], $c['chapitre'], $c['section'], $c['references'], $c['precedent']]), JSON_UNESCAPED_UNICODE);
         $paragraphes = [];
         foreach ($r['paragraphes'] as $p) {
             // Le modèle peut se tromper de numéro : la référence inconnue est retirée, le texte reste à relire.
