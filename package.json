@@ -14,7 +14,9 @@
     "types": "tsc --noEmit",
     "verifier": "npm run types && npm test",
     "site": "python3 site/generer.py",
-    "test:site": "node tests/site.e2e.cjs"
+    "test:site": "node tests/site.e2e.cjs",
+    "appli": "python3 appli/assembler.py",
+    "test:appli": "node tests/appli.e2e.cjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

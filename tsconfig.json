@@ -21,6 +21,7 @@
   "include": [
     "src",
     "tests/**/*.ts",
-    "site/statique"
+    "site/statique",
+    "appli"
   ]
 }

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#151F31">
+<base href="{{base}}">
+<title>BookAlvo</title>
+<link rel="icon" href="charte/icone.svg?v={{v}}" type="image/svg+xml">
+<link rel="stylesheet" href="charte/bookalvo.css?v={{v}}">
+<link rel="stylesheet" href="styles.css?v={{v}}">
+<script type="module" src="appli/app.js?v={{v}}"></script>
+</head>
+<body class="ba">
+<div id="racine"><p class="attente">Ouverture…</p></div>
+<div class="messages" role="status" id="messages"></div>
+</body>
+</html>

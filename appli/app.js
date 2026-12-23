@@ -1,0 +1,55 @@
+// Point d'entrée : session, puis écran correspondant à l'adresse.
+/** @import { Profil } from "./types.d.ts" */
+import { api, ErreurApi } from "./api.js";
+import { acces, reinitialisation } from "./ecrans/acces.js";
+import { bibliotheque } from "./ecrans/bibliotheque.js";
+import { compte } from "./ecrans/compte.js";
+import { h, remplir } from "./noyau/dom.js";
+import { chemin, naviguer, surNavigation } from "./noyau/routeur.js";
+
+const racine = document.getElementById("racine") ?? document.body;
+/** @type {Profil | null | undefined} undefined tant que la session n'est pas connue */
+let profil;
+/** Écran affiché : il n'est reconstruit que si son adresse change. */
+let affiche = "";
+
+/** @param {Profil | null} nouveau */
+function entrer(nouveau) {
+  profil = nouveau;
+  affiche = "";
+  afficher();
+}
+
+const actualiser = () =>
+  api("GET", "moi").then((/** @type {Profil} */ p) => (profil = p), (/** @type {ErreurApi} */ e) => {
+    if (e.statut === 401) profil = null;
+    else throw e;
+  });
+
+function afficher() {
+  if (profil === undefined) return;
+  const ou = chemin();
+  const cle = `${profil ? "session" : "hors"} ${ou}`;
+  if (cle === affiche) return;
+  affiche = cle;
+  document.querySelectorAll("dialog").forEach((d) => d.remove());
+
+  if (ou === "/reinitialisation") return remplir(racine, reinitialisation());
+  if (!profil) return remplir(racine, acces({ entrer }));
+  if (ou === "/") return remplir(racine, bibliotheque({ profil }));
+  if (ou === "/compte") {
+    // Les crédits ont pu changer depuis l'ouverture.
+    void actualiser().then(() => chemin() === "/compte" && profil && remplir(racine, compte({ profil, quitter })), () => {});
+    return remplir(racine, compte({ profil, quitter }));
+  }
+  naviguer("/", { remplacer: true });
+}
+
+function quitter() {
+  profil = null;
+  affiche = "";
+  naviguer("/");
+}
+
+surNavigation(afficher);
+actualiser().then(afficher, (/** @type {Error} */ e) => remplir(racine, h("p", { class: "attente" }, e.message)));

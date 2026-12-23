@@ -16,7 +16,8 @@
 | Connexion à l'API Anthropic | Codée ; aucun appel réel effectué, qualité des réponses inconnue |
 | Comparatif des trois modèles | Prêt, à lancer après accord sur le budget |
 | Charte graphique (`charte/`) | Appliquée à tous les écrans, en clair uniquement |
-| Application (`/app/`) : plan, éditeur, sources, bible, vérification, historique, compte | Codée en React et testée dans Chromium ; réécriture en JavaScript sans compilation prévue, écran par écran |
+| Application (`/app/`) : plan, éditeur, sources, bible, vérification, historique, compte | Codée en React et testée dans Chromium |
+| Réécriture de l'application sans compilation (`appli/`, servie sous `/app2/`) | En cours : accès, liste des livres et compte réécrits et testés ; écran du livre à faire |
 | Site public (`/`) : accueil et cinq outils gratuits, générés par Python | Codé et testé dans Chromium ; mentions légales en attente de `site/config.json` |
 | Import PDF, Word et texte ; export Word avec notes de bas de page | Codé |
 | Export EPUB, couverture, traduction | À faire |
@@ -82,6 +83,18 @@ Les mentions légales et la page de confidentialité ne sont publiées qu'une fo
 
 ```bash
 npm run test:site
+```
+
+### Réécriture de l'application, sans compilation
+
+```bash
+npm run appli
+```
+
+`appli/` contient la nouvelle application en JavaScript, sans framework ni compilation. `appli/assembler.py` la copie dans `api/public/app2`, avec le moteur et la charte : elle est servie sous <http://127.0.0.1:8000/app2/>, à côté de l'application React. Elle n'est pas mise en ligne tant qu'elle ne réussit pas le parcours complet de `tests/interface.e2e.cjs`.
+
+```bash
+npm run test:appli
 ```
 
 ### Parcours moteur, API et MySQL
