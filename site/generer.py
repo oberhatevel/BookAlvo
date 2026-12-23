@@ -165,7 +165,7 @@ def generer(sortie: Path) -> None:
 def valeurs_appel() -> str:
     return ('<section class="appel"><div class="largeur"><h2>Un livre entier, et chaque affirmation reliée à sa source</h2>'
             '<p>BookAlvo réunit le plan, l\'écriture, vos sources et les contrôles dans un même atelier.</p>'
-            '<p class="actions"><a class="ba-btn primary" href="/app/">Essayer sur un chapitre</a></p></div></section>')
+            '<p class="actions"><a class="ba-btn primary" href="/app/">Créer mon livre</a></p></div></section>')
 
 
 def controler(pages: list, fichiers: dict) -> None:

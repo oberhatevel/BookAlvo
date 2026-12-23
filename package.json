@@ -16,10 +16,21 @@
     "site": "python3 site/generer.py",
     "test:site": "node tests/site.e2e.cjs",
     "appli": "python3 appli/assembler.py",
-    "test:appli": "node tests/appli.e2e.cjs"
+    "test:appli": "node tests/appli.e2e.cjs",
+    "bibliotheques": "node outils/bibliotheques.mjs"
   },
   "devDependencies": {
+    "@tiptap/core": "^3.35.3",
+    "@tiptap/extension-bold": "^3.35.3",
+    "@tiptap/extension-italic": "^3.35.3",
+    "@tiptap/extension-text": "^3.35.3",
+    "@tiptap/extensions": "^3.35.3",
+    "@tiptap/pm": "^3.35.3",
     "@types/node": "^22.20.8",
+    "docx": "^9.19.0",
+    "esbuild": "^0.28.2",
+    "mammoth": "^1.13.1",
+    "pdfjs-dist": "^6.5.438",
     "typescript": "^7.1.2"
   }
 }

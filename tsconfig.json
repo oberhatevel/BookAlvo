@@ -23,5 +23,8 @@
     "tests/**/*.ts",
     "site/statique",
     "appli"
+  ],
+  "exclude": [
+    "appli/bibliotheques/*.js"
   ]
 }

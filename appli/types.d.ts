@@ -85,3 +85,78 @@ export interface Conditions {
   points: string[];
   acceptees: boolean;
 }
+
+// --- Livre ouvert ----------------------------------------------------------
+
+import type { EtatLivre, Forme, Source } from "../src/index.js";
+
+export interface Chapitre {
+  id: string;
+  position: number;
+  titre: string;
+  objectif: string | null;
+  resume: string | null;
+  etat: "a_rediger" | "brouillon" | "en_revision" | "valide";
+}
+
+export interface SourceLivre extends Source {
+  statut: "exploitable" | "partielle" | "non_exploitable" | "retiree";
+  publique: boolean;
+}
+
+export interface Bloc {
+  texte: string;
+  forme?: Forme;
+}
+
+export interface EtatServeur extends EtatLivre {
+  projet: ResumeProjet;
+  chapitres: Chapitre[];
+  sources: SourceLivre[];
+}
+
+export type Sauvegarde =
+  | { etat: "enregistre" | "en_attente" | "en_cours" }
+  | { etat: "hors_ligne" | "session" | "conflit" | "refuse"; message: string };
+
+export type TypeObjet = "chapitres" | "sources" | "references" | "passages" | "enonces" | "verdicts";
+
+export interface Lot {
+  corps: Record<string, unknown>;
+  envoyes: [TypeObjet, string, string][];
+  supprimes: [TypeObjet, string][];
+}
+
+export interface EtatEnonce {
+  ton: "bon" | "doute" | "mauvais" | "neutre" | "info";
+  libelle: string;
+}
+
+export interface ChapitreImporte {
+  titre: string;
+  blocs: Bloc[];
+}
+
+// --- Éditeur ---------------------------------------------------------------
+
+/** Paragraphe affiché dans l'éditeur. `id` est nul tant que le moteur ne le connaît pas. */
+export interface Paragraphe {
+  id: string | null;
+  texte: string;
+  forme?: Forme;
+}
+
+/** Soulignement d'une affirmation dans le texte. */
+export interface Marque {
+  passageId: string;
+  debut: number;
+  fin: number;
+  ton: string;
+}
+
+export interface Selection {
+  passageId: string | null;
+  /** Texte sélectionné, s'il tient dans un seul paragraphe. */
+  texte: string;
+  debut: number;
+}

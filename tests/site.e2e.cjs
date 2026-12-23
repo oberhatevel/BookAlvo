@@ -37,7 +37,7 @@ const PAGES = ["/", OUTILS, `${OUTILS}verificateur-de-citations/`, `${OUTILS}cal
           deborde: document.documentElement.scrollWidth > window.innerWidth,
           petites: [...document.querySelectorAll("a, button, input, select, textarea")]
             .filter((e) => {
-              if (!(e instanceof HTMLElement) || !e.offsetParent || e.closest(".texte, .evitement, .carte")) return false;
+              if (!(e instanceof HTMLElement) || !e.offsetParent || e.closest(".texte, .evitement, .carte, .faq p")) return false;
               const r = e.getBoundingClientRect();
               return r.height < 44 || r.width < 44;
             })
@@ -57,12 +57,33 @@ const PAGES = ["/", OUTILS, `${OUTILS}verificateur-de-citations/`, `${OUTILS}cal
     console.log(`- ${PAGES.length} pages, de 320 à 1440 px : ni débordement ni petite cible`);
     await page.setViewportSize({ width: 1280, height: 900 });
 
-    // --- Accueil : l'action principale mène à l'application ---
+    // --- Accueil : deux parcours, puis l'application ---
     await page.goto(BASE);
-    await page.getByRole("link", { name: "Essayer sur un chapitre" }).first().click();
+    const visible = (/** @type {string} */ t) => page.getByText(t, { exact: true }).first().isVisible();
+    assert.equal(await visible("Enquête 2025.pdf · page 4"), true, "la démonstration montre le livre professionnel par défaut");
+    assert.equal(await visible("Affirmation partiellement étayée") || await page.getByText("Affirmation partiellement étayée").isVisible(), true);
+    assert.equal(await page.getByText("Incohérence narrative potentielle").isVisible(), true, "sans choix, les deux preuves sont visibles");
+    await page.getByRole("button", { name: "Roman et fiction" }).click();
+    assert.equal(await page.getByText("Léa Morel · 32 ans à cette date").isVisible(), true);
+    assert.equal(await page.getByText("Enquête 2025.pdf · page 4").isVisible(), false);
+    assert.equal(await page.getByText("Affirmation partiellement étayée").isVisible(), false, "la page s'adapte au roman");
+    assert.equal(await page.getByRole("heading", { name: "Donnez vie à votre histoire" }).isVisible(), true);
+    assert.equal(await page.getByText("Comment les sources sont-elles vérifiées ?").isVisible(), false);
+    assert.equal(await page.getByText("Mon style sera-t-il uniformisé ?").isVisible(), true);
+    await page.reload();
+    assert.equal(await page.getByText("Léa Morel · 32 ans à cette date").isVisible(), true, "le choix est retenu");
+    await page.getByRole("button", { name: "Tout afficher" }).click();
+    assert.equal(await page.getByText("Affirmation partiellement étayée").isVisible(), true);
+    await page.getByRole("button", { name: "Adapter la page à ce projet" }).first().click();
+    assert.equal(await page.getByRole("heading", { name: "Transformez votre expertise en livre", exact: true }).isVisible(), true);
+    await page.getByText("BookAlvo écrit-il le livre à ma place ?").click();
+    await page.getByText("Vous pouvez écrire sans aucune IA.").waitFor();
+    await page.getByRole("link", { name: "Commencer mon roman" }).first().click();
     await page.getByRole("button", { name: "Essayer sur un chapitre" }).waitFor();
     assert.ok(new URL(page.url()).pathname.startsWith("/app"));
-    console.log("- accueil : « Essayer sur un chapitre » ouvre l'application");
+    assert.equal(await page.evaluate(() => localStorage.getItem("bookalvo.parcours")), "fiction");
+    await page.evaluate(() => localStorage.clear());
+    console.log("- accueil : démonstration à onglets, page adaptée au parcours, choix retenu jusqu'à l'application");
 
     // --- Vérificateur de citations ---
     await page.goto(`${BASE}${OUTILS}verificateur-de-citations/`);

@@ -4,6 +4,15 @@ import { api } from "../api.js";
 import { champ, date, formulaire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js";
 import { accueil, lien, naviguer } from "../noyau/routeur.js";
 
+/** Choix fait sur la page d'accueil du site. */
+function romanChoisi() {
+  try {
+    return localStorage.getItem("bookalvo.parcours") === "fiction";
+  } catch {
+    return false;
+  }
+}
+
 /** @param {{ profil: Profil }} o */
 export function bibliotheque({ profil }) {
   /** @type {ResumeProjet[] | undefined} */
@@ -26,9 +35,9 @@ export function bibliotheque({ profil }) {
       champ({ libelle: "Titre provisoire", nom: "titre", requis: true, max: 255 }),
       h("fieldset", { class: "choix" },
         h("legend", null, "Type de livre"),
-        h("label", null, h("input", { type: "radio", name: "type", value: "documentaire", checked: true }),
+        h("label", null, h("input", { type: "radio", name: "type", value: "documentaire", checked: !romanChoisi() }),
           h("span", null, h("strong", null, "Documentaire"), "Guide, essai, livre d'expert. Vos affirmations sont reliées à des sources.")),
-        h("label", null, h("input", { type: "radio", name: "type", value: "fiction" }),
+        h("label", null, h("input", { type: "radio", name: "type", value: "fiction", checked: romanChoisi() }),
           h("span", null, h("strong", null, "Fiction"), "Roman, nouvelle. Votre récit est comparé à une bible des personnages et des lieux.")),
       ),
     ));

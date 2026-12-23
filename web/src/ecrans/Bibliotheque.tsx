@@ -3,6 +3,15 @@ import { Link, useNavigate } from "react-router";
 import { api, type Profil, type ResumeProjet } from "../api.ts";
 import { Accueil, Champ, date, Dialogue, Formulaire, pluriel, signaler } from "../composants.tsx";
 
+/** Choix fait sur la page d'accueil du site. */
+function romanChoisi(): boolean {
+  try {
+    return localStorage.getItem("bookalvo.parcours") === "fiction";
+  } catch {
+    return false;
+  }
+}
+
 export function Bibliotheque({ profil }: { profil: Profil }) {
   const [projets, setProjets] = useState<ResumeProjet[]>();
   const [creation, setCreation] = useState(false);
@@ -61,8 +70,8 @@ export function Bibliotheque({ profil }: { profil: Profil }) {
             <Champ libelle="Titre provisoire" nom="titre" requis max={255} />
             <fieldset className="choix">
               <legend>Type de livre</legend>
-              <label><input type="radio" name="type" value="documentaire" defaultChecked /><span><strong>Documentaire</strong>Guide, essai, livre d'expert. Vos affirmations sont reliées à des sources.</span></label>
-              <label><input type="radio" name="type" value="fiction" /><span><strong>Fiction</strong>Roman, nouvelle. Votre récit est comparé à une bible des personnages et des lieux.</span></label>
+              <label><input type="radio" name="type" value="documentaire" defaultChecked={!romanChoisi()} /><span><strong>Documentaire</strong>Guide, essai, livre d'expert. Vos affirmations sont reliées à des sources.</span></label>
+              <label><input type="radio" name="type" value="fiction" defaultChecked={romanChoisi()} /><span><strong>Fiction</strong>Roman, nouvelle. Votre récit est comparé à une bible des personnages et des lieux.</span></label>
             </fieldset>
           </Formulaire>
         </Dialogue>

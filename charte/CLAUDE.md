@@ -54,7 +54,7 @@ Utiliser des espacements de 4, 8, 12, 16, 24, 32, 48 ou 64 px. Rayons de 4 px po
 
 | Écran | Hiérarchie et action |
 |---|---|
-| Accueil | Titre « Transformez vos documents en livre sourcé ». Montrer un passage et sa preuve. Action « Essayer sur un chapitre ». Accès fiction secondaire. |
+| Accueil | Titre « Votre prochain livre commence ici. ». Promesse commune, puis deux parcours : livres professionnels (accent `--ba-info` sur `--ba-sky`) et romans (accent `--ba-warn` sur `--ba-amber`). Montrer un passage et sa preuve pour chacun. Action « Créer mon livre ». |
 | Connexion | Formulaire centré de 420 px maximum. Libellés persistants, récupération d’accès visible. |
 | Projets | Titre, mode écrit en clair, dernière modification et étape. « Reprendre » sur le projet récent. « Créer un livre » en tête. |
 | Brief | Choix explicite du mode, puis champs utiles à celui-ci. « Préparer le plan ». |
