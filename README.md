@@ -1,0 +1,745 @@
+# BookAlvo
+
+> **Spécification v0.3 · 23 décembre 2026**
+> Web app de création de livres documentaires et de romans, construite sur un moteur de cohérence commun.
+> Développement solo, 30 h par semaine.
+
+## État du code
+
+| Élément | État |
+|---|---|
+| Moteur commun : versions, énoncés, liens, verdicts, invalidation, décisions | Codé et testé, en mémoire |
+| Citations exactes (R1), sources, remplacement et retrait | Codé et testé |
+| Règles de fiction : âge, moment du récit, périodes de validité | Codé et testé |
+| Assistance IA : 12 fonctions, trois modèles réglables, budget, suivi des coûts, différé | Codée et testée **en simulation seulement** |
+| API Laravel : comptes, livres, versions, générations par étapes, crédits | Codé et testé sur MySQL 8.0 |
+| Connexion à l'API Anthropic | Codée ; aucun appel réel effectué, qualité des réponses inconnue |
+| Comparatif des trois modèles | Prêt, à lancer après accord sur le budget |
+| Charte graphique (`charte/`) | Appliquée à tous les écrans, en clair uniquement |
+| Interface : plan, éditeur, sources, bible, vérification, historique, compte | Codée et testée dans Chromium |
+| Import PDF, Word et texte ; export Word avec notes de bas de page | Codé |
+| Export EPUB, couverture, traduction | À faire |
+| Paiement Stripe | À faire : crédits ouverts à la main en attendant |
+
+Le développement nécessite Node.js 22.18 ou plus récent. L'hébergement n'en a pas besoin.
+
+```bash
+npm install
+```
+
+```bash
+npm run verifier
+```
+
+La seconde commande contrôle les types et lance les tests du moteur.
+
+### API
+
+Nécessite PHP 8.3 ou plus récent, Composer et MySQL 8.0, avec deux bases vides : `bookalvo` et `bookalvo_test`.
+
+```bash
+cd api && composer install && cp .env.example .env && php artisan key:generate
+```
+
+Renseignez ensuite `DB_PASSWORD` dans `api/.env`, et mettez `BOOKALVO_IA=simule`.
+
+```bash
+php artisan migrate
+```
+
+```bash
+DB_PASSWORD=votre-mot-de-passe php artisan test
+```
+
+```bash
+PHP_CLI_SERVER_WORKERS=8 php artisan serve --no-reload
+```
+
+### Interface
+
+```bash
+cd web && npm install && npm run build
+```
+
+La compilation va dans `api/public/app`, que Laravel sert à l'adresse de l'API : <http://127.0.0.1:8000>. Pour développer avec rechargement automatique, laisser l'API tourner et lancer `npm run dev` dans `web/`.
+
+Le parcours dans un vrai navigateur nécessite Playwright et `BOOKALVO_IA=simule` :
+
+```bash
+npm run test:interface
+```
+
+### Parcours moteur, API et MySQL
+
+Depuis la racine du projet :
+
+```bash
+npm run test:api
+```
+
+Ouvrir des crédits après un paiement vérifié (adresse, nombre, montant HT en centimes, référence unique) :
+
+```bash
+php artisan bookalvo:credits client@exemple.fr 10 99000 facture-001
+```
+
+### Assistance IA
+
+Trois réglages de `BOOKALVO_IA` dans `api/.env` : `absent` (par défaut), `simule` (textes fictifs, aucun appel payant, refusé en production) et `anthropic`, qui exige `ANTHROPIC_API_KEY`. La clé reste sur le serveur.
+
+Coûts réels des 30 derniers jours, par utilisateur, projet, chapitre, fonction ou modèle :
+
+```bash
+php artisan bookalvo:consommation --par=modele --jours=30
+```
+
+Comparatif des modèles, en simulation :
+
+```bash
+php artisan bookalvo:banc-essai
+```
+
+La même commande avec `--reel --budget=5` lance de **vrais appels payants**. Elle demande la clé si `.env` n'en contient pas (saisie masquée, non enregistrée), puis une confirmation, et refuse de partir si le coût maximal dépasse le budget. Avec `--sans-base`, ni MySQL ni `.env` ne sont nécessaires. Les 17 cas sont fictifs (`api/resources/banc-essai/cas.json`). Estimation du 23 décembre 2026 : environ 1,42 €, 4,52 € au maximum.
+
+**Sommaire :** [1. Vision](#1-vision) · [2. Cible et périmètre](#2-cible-et-périmètre) · [3. Moteur de cohérence](#3-moteur-de-cohérence) · [4. Modèle de données](#4-modèle-de-données) · [5. Fonctionnalités](#5-fonctionnalités) · [6. Architecture](#6-architecture) · [7. Feuille de route](#7-feuille-de-route) · [8. Tests et recette](#8-tests-et-recette) · [9. Offres](#9-offres) · [10. Conformité](#10-conformité-et-confidentialité) · [11. Indicateurs](#11-indicateurs) · [12. Risques et hypothèses](#12-risques-et-hypothèses)
+
+## Changements depuis la v0.2
+
+- Le périmètre fonctionnel est conservé, fiction comprise, mais livré en quatre étapes.
+- La traçabilité documentaire et la continuité narrative partagent un seul moteur.
+- Les citations sont vérifiées par le code, plus seulement par l'IA.
+- Les tests mesurent aussi les erreurs que l'outil n'a pas signalées.
+- L'accès à un projet payé a une durée définie.
+- Chaque étape a un budget d'heures, des dates et une condition de sortie.
+
+---
+
+## 1. Vision
+
+### Promesse
+
+**Écrire un livre entier qui reste cohérent, même quand l'auteur le modifie.**
+
+- **Documentaire :** de vos documents à un livre sourcé, prêt à relire et à publier.
+- **Fiction :** de votre synopsis à un roman cohérent, qui garde en mémoire personnages, intrigue et univers.
+
+### Différenciation à démontrer
+
+| Alternative | Ce qu'elle fait déjà | Ce que BookAlvo doit faire mieux |
+|---|---|---|
+| ChatGPT, Claude, Gemini | Rédiger et reformuler | Suivre un livre entier, avec des preuves conservées |
+| NotebookLM | Répondre à partir de documents, avec citations | Produire un livre éditable dont les preuves survivent aux modifications |
+| Sudowrite, Novelcrafter | Assister la fiction avec une bible narrative | Signaler ce qui est à revoir quand la bible ou le texte change |
+| Générateurs de livres | Produire vite un livre bon marché | Rendre chaque affirmation vérifiable |
+
+Cette différence est une hypothèse. Elle est testée dès la semaine 3.
+
+### Principes
+
+1. L'auteur décide. L'IA propose, l'auteur accepte ou refuse.
+2. Rien n'est inventé en silence : ni source, ni page, ni citation, ni élément du récit.
+3. Une incertitude est affichée, jamais masquée.
+4. Aucun texte sauvegardé n'est perdu.
+5. « Étayé » signifie « soutenu par le corpus », pas « vrai dans le monde ».
+
+## 2. Cible et périmètre
+
+### Cibles
+
+| Priorité | Profil | Usage |
+|---|---|---|
+| 1 | Consultants, experts, formateurs disposant de documents | Guide, manuel, livre d'expertise |
+| 2 | Agences de contenu et cabinets de conseil | Livres clients, achats répétés |
+| 3 | Romanciers et auteurs indépendants | Roman, novella |
+
+La vente vise les priorités 1 et 2 jusqu'à la livraison du mode fiction.
+
+### Ouvrages pris en charge
+
+| | Documentaire | Fiction |
+|---|---|---|
+| Longueur visée (à valider) | 5 000 à 20 000 mots | 15 000 à 60 000 mots |
+| Point de départ | Documents et brief | Idée, synopsis ou manuscrit existant |
+| Sources obligatoires | Oui, pour le parcours sourcé | Non |
+
+Interface et ouvrages en français. Un auteur par projet, plusieurs projets par compte.
+
+### Hors périmètre
+
+OCR, transcription audio, recherche web automatique, collaboration en temps réel, cartes et généalogies, sagas interconnectées, illustrations générées, mise en page complexe, traduction, livre audio, impression, distribution, API, marque blanche, application mobile native.
+
+---
+
+## 3. Moteur de cohérence
+
+C'est le cœur du produit. Les deux modes posent la même question : **ce passage est-il compatible avec une référence établie ?**
+
+| Notion | Documentaire | Fiction |
+|---|---|---|
+| Référence | Extrait exact d'une source | Fiche, événement, règle de l'univers |
+| Énoncé contrôlé | Affirmation factuelle | Fait du récit |
+| Contexte | Population, date, unité, périmètre | Moment du récit, point de vue |
+| Décision finale | Auteur | Auteur |
+
+### Verdicts
+
+| Verdict commun | Affichage documentaire | Affichage fiction |
+|---|---|---|
+| `compatible` | Étayé | Cohérent |
+| `incertain` | Partiel ou ambigu | À confirmer |
+| `sans_reference` | Non étayé | Nouvel élément |
+| `contradictoire` | Contredit par une source | Contradiction potentielle |
+| `non_applicable` | Opinion, transition, exemple | Description sans enjeu |
+
+Un marqueur séparé, `a_reexaminer`, s'ajoute à tout verdict devenu périmé.
+
+### Fonctionnement
+
+1. **Repérer** les énoncés contrôlables dans chaque passage.
+2. **Chercher** les références candidates du projet.
+3. **Vérifier par le code** que chaque extrait cité existe dans la source.
+4. **Comparer** : le code compare les faits structurés (valeur, population, moment). L'IA extrait ces faits et, plus tard, évalue les cas que le code ne sait pas comparer.
+5. **Afficher** le verdict, la référence et l'explication.
+6. **Enregistrer** la décision de l'auteur.
+7. **Invalider** les verdicts concernés dès qu'un texte ou une référence change.
+
+### Règles non négociables
+
+- **R1. Citation exacte.** Un extrait introuvable dans la source est rejeté, quel que soit l'avis de l'IA. La comparaison tolère seulement les espaces, césures, ligatures et variantes d'apostrophes ou de guillemets.
+- **R2. Localisation honnête.** Si la page est inconnue, l'interface l'indique.
+- **R3. Invalidation.** Un verdict est lié à une version précise du passage et de la référence. Si l'une change, il passe à réexaminer.
+- **R4. Pas de résolution silencieuse.** Une contradiction montre les deux éléments en cause.
+- **R5. Pas d'ajout automatique.** Une proposition de l'IA n'entre dans la bible qu'après accord de l'auteur.
+- **R6. Écart volontaire.** L'auteur peut accepter un écart avec un motif : narrateur non fiable, ellipse, évolution, choix éditorial.
+- **R7. Contenu importé = données.** Une instruction présente dans un document n'est jamais exécutée.
+
+### Deux cas de référence
+
+**Documentaire.** La source indique « 62 % des 100 répondants ». Le texte affirme « 62 % des entreprises françaises ».
+Attendu : `incertain` ou `sans_reference`, car la population a changé.
+
+**Fiction.** La fiche indique que Léa a 32 ans en 2020. Une scène de 2020 lui donne 28 ans.
+Attendu : `contradictoire`. La même phrase dans un flashback situé en 2016 doit être `compatible`.
+
+**Le modèle de données est validé quand ces deux cas passent avec le même code de base.**
+
+---
+
+## 4. Modèle de données
+
+Un énoncé et une référence portent des **faits** : sujet, attribut, valeur et contexte. C'est ce format commun qui permet de traiter « 62 % des répondants » et « Léa a 32 ans » avec le même moteur.
+
+### Objets centraux
+
+| Objet | Rôle | Champs essentiels |
+|---|---|---|
+| `Projet` | Un livre | `type` (documentaire, fiction), brief, état, propriétaire |
+| `Passage` | Paragraphe à identifiant stable | `chapitre_id`, position, texte, version, moment du récit |
+| `Reference` | Élément faisant autorité | type, contenu, version, statut, localisation, période de validité |
+| `Enonce` | Affirmation ou fait à contrôler | `passage_id`, version du passage, début, fin, texte |
+| `Lien` | Relation entre énoncé et référence | `enonce_id`, `reference_id`, relation, origine (IA, auteur) |
+| `Verdict` | Résultat du contrôle | `enonce_id`, valeur, versions utilisées, périmé, décision et motif de l'auteur |
+
+L'objet `Enonce` est nécessaire : une affirmation non étayée n'a aucun lien, mais doit rester visible.
+
+### Objets de support
+
+| Objet | Rôle |
+|---|---|
+| `Source` | Fichier importé, texte extrait, statut, métadonnées, publique ou interne |
+| `Chapitre` | Titre, objectif, ordre, état, résumé |
+| `VersionPassage`, `VersionReference` | Historique non modifiable |
+| `Proposition` | Texte ou élément de bible suggéré par l'IA, en attente de décision |
+| `Tache` | Génération, analyse ou export : état, progression, erreur, coût |
+| `Export` | Fichier lié à une version précise du livre |
+| `Credit` | Disponible, réservé, utilisé ou rétabli |
+
+### Identité des passages
+
+- Modifier un paragraphe conserve son identifiant et crée une version.
+- Le diviser : la première partie garde l'identifiant, la seconde en reçoit un nouveau.
+- En fusionner deux : le premier identifiant est conservé, l'autre est archivé.
+- Le déplacer conserve son identifiant et ses liens.
+- Après une division ou une fusion, les énoncés concernés sont à réexaminer.
+
+### États
+
+| Objet | Cycle |
+|---|---|
+| Projet | Brouillon → plan validé → rédaction → révision → prêt → exporté ; archivé possible |
+| Source | Import → exploitable, partielle ou non exploitable → remplacée ou retirée |
+| Chapitre | À rédiger → brouillon → en révision → validé |
+| Élément de bible | Proposé → confirmé → modifié ou retiré |
+| Export | En préparation → réussi, avec avertissements ou échec |
+| Crédit | Disponible → réservé → utilisé, ou rétabli après incident |
+
+---
+
+## 5. Fonctionnalités
+
+Les étapes **E1 à E4** renvoient à la [feuille de route](#7-feuille-de-route).
+
+### F01. Compte et projets (E2, version locale en E1)
+
+- Inscription, connexion, récupération d'accès.
+- Créer, renommer, archiver et supprimer un projet.
+- Choisir le mode à la création. Il est modifiable jusqu'à la première rédaction.
+- Afficher la progression, les crédits et la prochaine action.
+
+**Accepté si :** un compte n'accède jamais aux données d'un autre ; la suppression annonce ses conséquences.
+
+### F02. Brief (E1 documentaire, E3 fiction)
+
+- **Documentaire :** sujet, lecteur, objectif, angle, ton, longueur, limites.
+- **Fiction :** genre, synopsis, point de vue, temps du récit, ambiance, éléments à éviter, longueur.
+- Glossaire facultatif.
+
+**Accepté si :** une information manquante provoque une question, pas une invention ; un changement tardif signale les chapitres concernés.
+
+### F03. Sources (E1, compléments en E2)
+
+- Import DOCX, PDF avec texte, TXT, Markdown et texte collé.
+- Statut, aperçu, métadonnées connues, localisation des extraits.
+- Marquage public ou interne.
+- Remplacement et retrait d'une source.
+- Confirmation des droits d'utilisation.
+
+**Accepté si :** un PDF image est déclaré non exploitable ; retirer une source rend ses preuves à réexaminer ; une source interne n'apparaît jamais dans le livre sans accord.
+
+### F04. Plan (E1 documentaire, E3 fiction)
+
+- Proposer des chapitres avec objectif, longueur et références candidates.
+- Signaler les lacunes documentaires ou les points narratifs à décider.
+- Réordonner, ajouter, fusionner, supprimer, régénérer un chapitre.
+- Valider explicitement le plan.
+
+**Accepté si :** modifier le plan ne supprime aucun texte déjà écrit.
+
+### F05. Rédaction assistée (E1 un chapitre, E2 livre complet, E3 fiction)
+
+- Écrire à la main ou générer un chapitre.
+- Reformuler, développer, raccourcir ou créer une transition sur une sélection.
+- Reprendre une génération interrompue.
+- Utiliser le brief, le plan, les références et les résumés validés.
+- Présenter chaque réécriture comme une proposition.
+
+**Accepté si :** une erreur de génération ne détruit rien ; une réécriture ne touche pas aux autres passages.
+
+### F06. Traçabilité documentaire (E1, interface complète en E2, contradictions entre sources en E4)
+
+- Afficher le verdict de chaque affirmation repérée.
+- Ouvrir la preuve dans son contexte.
+- Associer, remplacer, retirer ou valider une preuve.
+- Signaler manuellement une affirmation oubliée par l'outil.
+- Lister les affirmations à traiter.
+- Montrer les sources qui se contredisent, sans calculer de moyenne.
+
+**Accepté si :** les règles R1 à R4 sont respectées ; changer un chiffre annule la validation précédente.
+
+### F07. Bible narrative et continuité (E3)
+
+- Synopsis, personnages, lieux, règles et relations essentielles.
+- Chronologie simple, distincte de l'ordre des chapitres.
+- Résumé modifiable de chaque chapitre et intrigues ouvertes.
+- Propositions d'ajout à la bible depuis le texte.
+- Alertes sur noms, âges, lieux, événements, relations, règles, point de vue et temps du récit.
+
+**Accepté si :** les flashbacks cohérents ne déclenchent pas d'alerte ; refuser une proposition ne modifie pas la bible ; un roman peut commencer sans document.
+
+### F08. Éditeur (E2)
+
+- Chapitres, sections, titres, gras, italique, listes, citations, notes.
+- Panneau latéral : preuves ou bible, selon le mode.
+- Sauvegarde automatique avec état visible.
+- Annulation, recherche, compteur de mots.
+- Restauration d'une version précédente.
+
+**Accepté si :** fermer puis rouvrir retrouve le dernier état sauvegardé ; copier, couper et déplacer un paragraphe respectent les règles d'identité.
+
+### F09. Contrôle éditorial (E4, liste simple dès E2)
+
+- Vue unique des alertes, chapitres manquants et éléments à réexaminer.
+- Répétitions, terminologie, dates et chiffres incohérents.
+- Validation finale par l'auteur.
+
+**Accepté si :** aucune alerte ne disparaît sans décision ; les compteurs ne sont jamais présentés comme un taux de vérité.
+
+### F10. Exports (E1 Word, E2 EPUB, E3 roman, E4 compléments)
+
+- Word structuré : titres, notes, table des matières.
+- EPUB : contrôle de structure en ligne ; EPUBCheck sur les gabarits et livres de test (voir section 6).
+- Gabarits documentaire et roman, couverture simple.
+- Bibliographie, relevé des preuves et bible exportables séparément.
+
+**Accepté si :** les EPUB de test passent EPUBCheck sans erreur bloquante et s'ouvrent dans deux lecteurs ; aucun contenu interne n'est inclus par défaut ; le brouillon Word reste toujours disponible.
+
+### F11. Paiement et crédits (E2 simple, E4 automatisé)
+
+- **E2 :** lien de paiement et activation manuelle.
+- **E4 :** achat, solde, historique, justificatif et expiration automatisés.
+- Crédit réservé au premier chapitre payant, après validation du plan.
+
+**Accepté si :** un paiement réussi crée un seul droit ; une panne ne consomme aucun crédit ; un export ne consomme rien.
+
+### F12. Confidentialité et assistance (E2)
+
+- Explication claire du traitement des documents avant l'import.
+- Export complet et suppression du compte ou d'un projet.
+- Historique distinguant texte manuel, proposition IA et validation.
+- Aucun accès du support au manuscrit sans autorisation.
+
+**Accepté si :** un incident de paiement se traite sans ouvrir le livre.
+
+---
+
+## 6. Architecture
+
+Contrainte retenue : **un hébergement web mutualisé OVH, avec PHP et MySQL**. Pas de serveur Node.js, pas de processus permanent, pas de Java.
+
+Le moteur TypeScript s'exécute donc **dans le navigateur**. Le serveur PHP protège les accès, les données, les crédits et la clé d'IA.
+
+```text
+Navigateur (fichiers statiques)
+  Écrans React + éditeur Tiptap
+  Moteur BookAlvo
+  Lecture DOCX et PDF, création Word et EPUB
+        | HTTPS, JSON
+        v
+Hébergement mutualisé OVH
+  API Laravel (PHP) ------> Fournisseur d'IA
+        |          \------> Stripe
+        |-- MySQL : livres, versions, verdicts, étapes, crédits
+        `-- Tâche planifiée horaire : nettoyage et relances
+```
+
+### Répartition
+
+| Besoin | Où | Choix |
+|---|---|---|
+| Écrans et éditeur | Navigateur | React, Vite, Tiptap |
+| Cohérence, citations, verdicts | Navigateur | Moteur existant |
+| Extraction DOCX et PDF | Navigateur | Mammoth, PDF.js |
+| Export Word et EPUB | Navigateur | Bibliothèques JavaScript |
+| Compte, droits, sauvegarde | Serveur | Laravel |
+| Appels à l'IA et plafond de coût | Serveur | Laravel, clé jamais envoyée au navigateur |
+| Paiement et crédits | Serveur | Stripe et notifications signées |
+
+### Tables MySQL
+
+| Domaine | Tables |
+|---|---|
+| Compte | `users`, `sessions`, `credits`, `paiements` |
+| Livre | `projets`, `chapitres`, `passages`, `versions_passages` |
+| Cohérence | `sources`, `references_livre`, `versions_references`, `enonces`, `verdicts`, `verdict_references`, `liens` |
+| Travail | `generations`, `etapes_ia`, `appels_ia`, `operations` |
+
+- InnoDB, clés étrangères, `utf8mb4`.
+- Les faits structurés sont stockés en JSON.
+- Chaque table de contenu porte `projet_id`. Des clés étrangères composées interdisent tout lien entre deux livres.
+- Chaque livre a un numéro de révision. S'il ne correspond pas à celui en base, l'enregistrement est refusé (409) et l'auteur choisit.
+- Un enregistrement est complet ou nul, et peut être renvoyé sans risque grâce à son `operationId`.
+
+### Tâches longues
+
+Un chapitre est généré par étapes courtes, une section à la fois :
+
+1. Le serveur enregistre la liste des étapes et réserve le crédit.
+2. Le navigateur demande l'exécution de l'étape suivante.
+3. Le serveur appelle l'IA et enregistre le résultat **avant** de répondre.
+4. Si l'onglet est fermé, la génération reprend à la première étape inachevée.
+
+Chaque étape a un identifiant unique et un verrou avec délai, pour éviter une double exécution. Objectif : moins de 60 secondes par étape. La génération n'avance pas quand l'onglet est fermé.
+
+### Règles de sécurité
+
+- L'appartenance du projet est vérifiée à chaque requête.
+- Un verdict calculé dans le navigateur reste une aide à l'auteur : il n'ouvre aucun droit et ne modifie aucun crédit.
+- Les fichiers d'origine ne sont pas envoyés au serveur : seul leur texte extrait est enregistré, et il est effacé quand la source est retirée.
+- Aucun contenu de livre dans les journaux techniques.
+
+### Limites acceptées
+
+- **EPUBCheck** nécessite Java. Il est lancé sur le poste de développement, sur les gabarits et les livres de test. En ligne, seuls des contrôles de structure sont effectués.
+- **Tâches planifiées :** une exécution par heure au maximum, 60 minutes chacune.
+- **Base et temps d'exécution :** à vérifier sur l'offre choisie avant l'achat.
+
+### Mise en ligne sur OVH
+
+1. Choisir PHP 8.3 ou plus récent dans l'espace client.
+2. Préparer le dossier en local avec `composer install --no-dev --optimize-autoloader`.
+3. Compiler l'interface (`cd web && npm run build`), puis envoyer `api/`, avec `public/app` mais sans `.env`, `tests/` ni journaux.
+4. Faire pointer le domaine vers **`api/public`**, jamais vers `api/`.
+5. Créer `.env` sur le serveur : `APP_ENV=production`, `APP_DEBUG=false`, une `APP_KEY` propre, `APP_URL` en HTTPS, `SESSION_SECURE_COOKIE=true`, base et courrier OVH.
+6. Lancer `php artisan migrate --force` et `php artisan config:cache` en SSH.
+7. Planifier `api/cron.php` toutes les heures.
+
+Cette procédure n'a pas encore été essayée sur un hébergement OVH réel.
+
+### Quand changer d'hébergement
+
+Passer à un VPS si l'un de ces cas se présente : générations qui doivent continuer onglet fermé, étapes souvent interrompues, base proche de sa limite, ou EPUBCheck exigé en ligne. Le moteur, l'interface et l'essentiel de l'API sont conservés.
+
+### Modules
+
+```text
+src/             # Moteur TypeScript, déjà codé
+  moteur/        # Énoncés, liens, verdicts, invalidation
+  documentaire/  # Sources, citations exactes
+  fiction/       # Bible, moment du récit
+tests/
+web/             # Interface React : éditeur, imports, export Word
+charte/          # Logos, couleurs et règles d'interface
+api/             # Laravel et MySQL, assistance IA ; Stripe à ajouter
+```
+
+`moteur/` ne dépend ni des deux modes, ni de l'interface, ni de la base.
+
+### Appels à l'IA
+
+Modèles, tarifs, taux de change, plafonds et limites se règlent dans `api/config/ia.php`.
+
+| Profil | Modèle par défaut | Fonctions |
+|---|---|---|
+| Économique | Claude Haiku 5.5 | Affirmations, citations, bible, résumés |
+| Courant | Claude Sonnet 5.6 | Plan, vérification des sources, contradictions, correction, reformulation |
+| Avancé | Claude Opus 5.6 | Rédaction, révision éditoriale |
+
+- **Avant l'appel :** coût probable et maximal affichés, puis réservation du maximum. Si le budget restant ne suffit pas, l'appel ne part pas.
+- **Après l'appel :** coût réel enregistré, réflexion facturée, cache et réessais compris. Un appel dont l'issue est inconnue compte pour son maximum.
+- **Plafonds :** cible de 10 € et blocage à 15 € par projet, alerte à 80 %. Offre découverte : 1 €.
+- **Seuil de Haiku :** l'entrée est découpée pour rester sous 100 000 tokens, au-delà desquels le tarif est cinq fois plus élevé.
+- **Différé :** Batch API, à moitié prix, relevée à l'ouverture de l'écran ou par la tâche horaire.
+- **Trois natures distinctes :** extraction, interprétation, rédaction. Aucune ne vaut validation : l'auteur confirme.
+- **Citations :** un extrait introuvable dans la source, ou une référence inconnue, est écarté par le code.
+- **Changer de fournisseur :** écrire une classe qui implémente `App\Ia\FournisseurIa`, puis la déclarer dans `Fournisseurs`.
+- Un refus du modèle est signalé à l'auteur. Aucun autre modèle ne prend le relais automatiquement, car son coût n'aurait pas été annoncé.
+
+## 7. Feuille de route
+
+### Capacité
+
+| Élément | Valeur |
+|---|---|
+| Temps total | 30 h par semaine |
+| Développement | 24 h |
+| Vente et entretiens | 6 h |
+| Estimation de base | 640 h |
+| Marge pour imprévus | 25 % |
+| **Développement prévu** | **800 h** |
+
+### Calendrier, avec un départ le 4 janvier 2027
+
+| Étape | Base | Avec marge | Semaines | Dates |
+|---|---:|---:|---|---|
+| **E1. Moteur** | 120 h | 150 h | 1 à 7 | 4 janvier au 21 février |
+| **E2. Livre documentaire, vendable** | 170 h | 213 h | 8 à 16 | 22 février au 25 avril |
+| **E3. Fiction** | 170 h | 213 h | 17 à 25 | 26 avril au 27 juin |
+| **E4. Version complète** | 180 h | 225 h | 26 à 35 | 28 juin au 5 septembre |
+
+Ce calendrier ne prévoit aucune semaine de congé.
+
+### E1. Moteur
+
+| Travail | Heures |
+|---|---:|
+| Modèle de données et versions | 25 |
+| Import et extraction | 22 |
+| Brief et plan | 18 |
+| Rédaction d'un chapitre | 15 |
+| Énoncés, citations exactes, verdicts, invalidation | 30 |
+| Export Word | 10 |
+| **Total** | **120** |
+
+- **Semaine 1 :** faire passer les deux cas de référence, sans interface.
+- **Semaine 2 :** prototype d'environ 40 h, de l'import au chapitre sourcé.
+- **Semaine 3 :** test avec 5 experts, face à ChatGPT et NotebookLM.
+
+**Sortie :** 3 experts sur 5 préfèrent le chapitre de BookAlvo. Sinon, corriger la promesse ou la cible avant E2.
+
+### E2. Livre documentaire
+
+| Travail | Heures |
+|---|---:|
+| Compte et tableau de bord | 20 |
+| Éditeur | 40 |
+| Panneau de preuves et décisions | 25 |
+| Rédaction du livre complet | 20 |
+| Export EPUB | 25 |
+| Paiement simple | 10 |
+| Confidentialité, suppression, marquage IA | 15 |
+| Tests de bout en bout | 15 |
+| **Total** | **170** |
+
+**Sortie :** ventes ouvertes, 5 précommandes ou achats, et 3 pilotes sur 5 terminent leur livre.
+
+### E3. Fiction
+
+| Travail | Heures |
+|---|---:|
+| Bible narrative | 35 |
+| Continuité et temporalité | 45 |
+| Chronologie simple | 15 |
+| Résumés de chapitres | 15 |
+| Brief, plan et rédaction | 20 |
+| Export roman | 10 |
+| Import d'un manuscrit | 10 |
+| Recette | 20 |
+| **Total** | **170** |
+
+**Sortie :** 5 romanciers testent un texte réel et 3 jugent les alertes assez utiles pour continuer.
+
+### E4. Version complète
+
+| Travail | Heures |
+|---|---:|
+| Contradictions entre sources | 35 |
+| Contrôle éditorial | 35 |
+| Crédits, packs et facturation | 30 |
+| Bibliographie et relevés | 20 |
+| Gabarits et couverture | 15 |
+| Accessibilité | 15 |
+| Performance, sécurité et finitions | 30 |
+| **Total** | **180** |
+
+**Sortie :** recette complète réussie dans les deux modes.
+
+### Règles de pilotage
+
+1. Les 6 h de vente ne servent jamais à rattraper le code.
+2. Un dépassement de plus de 25 % sur une étape impose de couper une fonction, pas de décaler en silence.
+3. Un bug de perte de texte ou d'accès aux données passe avant tout.
+4. Sans aucun achat quatre semaines après l'ouverture des ventes, revoir la cible, le prix et la promesse. Le projet peut continuer, mais ne compte plus comme source de revenus prévue.
+
+---
+
+## 8. Tests et recette
+
+### Jeu de tests permanent
+
+À relancer à chaque changement de modèle, de consigne ou d'extraction.
+
+| Jeu | Contenu | Prêt pour |
+|---|---|---|
+| Documentaire | 100 affirmations annotées à la main, issues d'au moins 2 corpus | Fin E1 |
+| Fiction | 30 incohérences et 15 écarts légitimes | Début E3 |
+| Import | DOCX, PDF texte, PDF image, TXT, fichier endommagé | E1 |
+| Édition | Division, fusion, déplacement, collage, annulation | E2 |
+
+### Seuils visés
+
+| Mesure | Cible |
+|---|---|
+| Extraits cités réellement présents dans la source | 100 %, garanti par R1 |
+| Preuves pertinentes parmi les énoncés « étayés » | au moins 90 % |
+| Affirmations factuelles non repérées | au plus 10 % |
+| Incohérences narratives détectées | au moins 80 % |
+| Écarts légitimes signalés à tort | au plus 20 % |
+
+Ces seuils sont des objectifs de recette, pas des garanties. Afficher la taille de l'échantillon avec chaque résultat.
+
+### Recette documentaire
+
+- [ ] Importer cinq types de fichiers et rejeter clairement le PDF image.
+- [ ] Obtenir un plan qui signale un chapitre mal documenté.
+- [ ] Générer deux chapitres et ouvrir chaque preuve.
+- [ ] Détecter le changement de population du cas « 62 % ».
+- [ ] Modifier un chiffre et voir la preuve passer à réexaminer.
+- [ ] Remplacer une source et retrouver tous les passages concernés.
+- [ ] Refuser une réécriture et récupérer le texte précédent.
+- [ ] Fermer, rouvrir et ne rien perdre.
+- [ ] Exporter en Word et en EPUB sans contenu interne.
+- [ ] Vérifier qu'un seul crédit a été utilisé.
+- [ ] Supprimer le projet et ses fichiers.
+- [ ] E4 : afficher deux sources contradictoires sans les fusionner.
+
+### Recette fiction
+
+- [ ] Créer un roman sans document.
+- [ ] Saisir un personnage, un lieu, une règle et un événement.
+- [ ] Importer un manuscrit existant.
+- [ ] Écrire un chapitre et générer le suivant à partir de la bible.
+- [ ] Détecter l'âge contradictoire de Léa et accepter son flashback.
+- [ ] Accepter un écart volontaire avec son motif.
+- [ ] Refuser puis accepter une proposition d'ajout à la bible.
+- [ ] Modifier une fiche et voir les passages liés à réexaminer.
+- [ ] Traiter un manuscrit de la longueur maximale annoncée.
+- [ ] Exporter le roman sans bible ni alertes.
+
+### Avant toute vente
+
+- [ ] Aucun défaut connu sur l'accès, la sauvegarde, le paiement ou l'export.
+- [ ] Restauration d'une sauvegarde de la base testée.
+- [ ] Coût réel mesuré sur au moins trois livres complets.
+- [ ] Limites, remboursement et confidentialité publiés.
+
+---
+
+## 9. Offres
+
+Prix à tester, non validés.
+
+| Offre | Prix HT | Contenu |
+|---|---:|---|
+| Découverte | 0 € | Brief, plan et extrait de chapitre |
+| Projet | 149 € | Un livre, dans les limites annoncées |
+| Pack professionnel | 990 € | 10 projets à démarrer sous 12 mois |
+| Fiction | À définir en E3 | Projet, crédits ou abonnement |
+
+- Accès au projet pendant **24 mois** après l'achat, puis export complet proposé avant fermeture.
+- Volume d'IA inclus toujours affiché, jamais « illimité ».
+- Tout supplément demande un accord préalable.
+- Précommandes remboursées si l'étape E2 n'est pas livrée.
+
+**Objectif de coût :** au plus 15 € de coûts techniques par projet documentaire. À mesurer en E1 puis en E2.
+
+## 10. Conformité et confidentialité
+
+À faire vérifier par un professionnel avant l'ouverture commerciale.
+
+- [ ] **RGPD :** base légale, sous-traitants, durées de conservation, suppression, contrat de sous-traitance pour les clients professionnels.
+- [ ] **Fournisseurs d'IA :** les conditions affichées à l'auteur (30 jours de conservation, pas d'entraînement sans accord) viennent des pages publiques d'Anthropic. À confirmer par contrat. Aucune résidence européenne des données n'est promise.
+- [ ] **AI Act :** obligations possibles de BookAlvo en tant que fournisseur, dont le marquage des textes générés. Ne pas renvoyer toute la responsabilité à l'auteur.
+- [ ] **Droits d'auteur :** droits sur les documents importés et longueur des citations.
+- [ ] **Vente :** CGV, TVA, rétractation, remboursement.
+- [ ] **Accessibilité :** service et EPUB, avec vérification des exemptions éventuelles.
+- [ ] **Amazon KDP :** informer l'auteur qu'il doit déclarer les contenus générés par IA.
+
+## 11. Indicateurs
+
+| Indicateur | Mode | Définition |
+|---|---|---|
+| Activation | Documentaire | Une source exploitable et un plan validé |
+| Activation | Fiction | Une bible minimale et un plan validé |
+| Première valeur | Les deux | Première preuve ou alerte jugée utile |
+| Achèvement | Les deux | Projets payés exportés / projets payés |
+| Conversion | Les deux | Achats / utilisateurs ayant terminé la découverte |
+| Réachat | Pack | Clients ayant racheté après un premier pack |
+| Coût technique | Les deux | IA et conversion par projet terminé |
+| Support | Les deux | Minutes par projet payé |
+| **Revenu horaire** | **Global** | **Contribution nette / heures totales** |
+
+Suivre aussi chaque semaine : heures de code, heures de vente, entretiens menés et ventes.
+
+## 12. Risques et hypothèses
+
+| Risque | Premier signal | Réponse |
+|---|---|---|
+| Différence jugée trop faible face à NotebookLM | Test de la semaine 3 | Recentrer sur le livre complet et la révision |
+| Affirmations oubliées par l'outil | Plus de 10 % au test | Revoir le repérage, ajouter le signalement manuel |
+| Trop d'alertes en fiction | Alertes ignorées en masse | Réduire aux noms, âges, lieux et événements |
+| Coût IA trop élevé | Plus de 15 € par projet | Limiter l'analyse aux changements, changer de modèle |
+| Retard | Dépassement de 25 % | Couper dans l'étape en cours |
+| Code sans ventes | Moins de 6 h de vente par semaine | Suspendre les nouvelles fonctions |
+
+**Hypothèses à valider :** prix, longueurs, coûts par livre, fréquence de réachat, intérêt des romanciers et estimations de développement.
+
+---
+
+## Première semaine
+
+- [x] Créer les six objets centraux et leurs versions.
+- [x] Écrire les tests des deux cas de référence.
+- [x] Coder la vérification exacte des citations.
+- [x] Faire passer les deux cas avec le même moteur.
+- [ ] Réunir deux corpus réels et autorisés.
+- [ ] Fixer cinq rendez-vous d'experts pour la semaine 3.

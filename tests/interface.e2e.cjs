@@ -1,0 +1,372 @@
+/**
+ * Parcours dans Chromium : interface compilée -> API (BOOKALVO_IA=simule) -> MySQL.
+ * Nécessite Playwright. Lancer : npm run test:interface
+ */
+const assert = require("node:assert/strict");
+const { mkdirSync, writeFileSync, readFileSync } = require("node:fs");
+const { join } = require("node:path");
+const { tmpdir } = require("node:os");
+const { chromium } = require("playwright");
+const docx = require("../web/node_modules/docx");
+
+const BASE = process.env.BOOKALVO_URL ?? "http://127.0.0.1:8000";
+const DOSSIER = process.env.CAPTURES ?? join(tmpdir(), "bookalvo-captures");
+mkdirSync(DOSSIER, { recursive: true });
+
+(async () => {
+  const navigateur = await chromium.launch();
+  const contexte = await navigateur.newContext({ viewport: { width: 1440, height: 900 }, locale: "fr-FR" });
+  const page = await contexte.newPage();
+  page.setDefaultTimeout(8000);
+  const erreurs = [];
+  page.on("pageerror", (e) => erreurs.push(e.message));
+  page.on("console", (m) => m.type() === "error" && !/status of (401|409|422|404)|ERR_INTERNET|ERR_FAILED/.test(m.text()) && erreurs.push(m.text()));
+  const capture = (nom) => page.screenshot({ path: join(DOSSIER, `${nom}.png`) });
+  const bouton = (nom, racine = page) => racine.getByRole("button", { name: nom, exact: true });
+  const enregistre = () => page.locator(".sauvegarde.enregistre").waitFor();
+  const editeur = page.locator(".manuscrit");
+  const etape = (t) => console.log("-", t);
+
+  try {
+    // Fichiers d'essai
+    const pdf = join(DOSSIER, "Enquete 2025.pdf");
+    const p2 = await contexte.newPage();
+    await p2.setContent(`<p>Introduction de l'enquête.</p><p style="break-before:page">Parmi les 100 dirigeants interrogés, 62 % utilisent un outil d'IA chaque semaine.</p>`);
+    await p2.pdf({ path: pdf });
+    await p2.close();
+    const manuscrit = join(DOSSIER, "Roman.docx");
+    writeFileSync(manuscrit, await docx.Packer.toBuffer(new docx.Document({ sections: [{ children: [
+      new docx.Paragraph({ text: "Le départ", heading: docx.HeadingLevel.HEADING_1 }),
+      new docx.Paragraph({ children: [new docx.TextRun("En 2020, Léa avait 28 ans. "), new docx.TextRun({ text: "Elle quittait Nantes.", italics: true })] }),
+      new docx.Paragraph({ text: "Le retour", heading: docx.HeadingLevel.HEADING_1 }),
+      new docx.Paragraph("La ville avait changé."),
+    ] }] })));
+
+    await page.goto(BASE);
+    await bouton("Essayer sur un chapitre").waitFor();
+    await capture("1-acces");
+    await bouton("Essayer sur un chapitre").click();
+    const email = `${crypto.randomUUID()}@exemple.fr`;
+    await page.getByLabel("Nom").fill("Camille");
+    await page.getByLabel("Adresse e-mail").fill(email);
+    await page.getByLabel("Mot de passe").fill("mot-de-passe-de-test");
+    await bouton("Créer mon compte").click();
+
+    etape("documentaire : plan proposé puis choisi");
+    await bouton("Créer un livre").click();
+    await page.getByLabel("Titre provisoire").fill("L'IA au travail");
+    await bouton("Créer le livre").click();
+    const dialogue = page.getByRole("dialog");
+    /** Coût affiché, conditions acceptées une seule fois, puis résultat. */
+    const lancer = async (premiere = false) => {
+      await dialogue.getByText("Coût probable").waitFor();
+      await dialogue.getByText("Mode simulation").waitFor();
+      if (premiere) {
+        assert.ok(await bouton("Lancer la demande").isDisabled(), "les conditions doivent être acceptées");
+        await capture("2a-cout-et-conditions");
+        await dialogue.getByLabel(/J'ai lu ces informations/).check();
+      }
+      await bouton("Lancer la demande").click();
+      await dialogue.getByText("Rien ne change dans votre livre").waitFor();
+    };
+    await bouton("Proposer un plan avec l'IA").click();
+    await lancer(true);
+    assert.equal(await dialogue.getByRole("checkbox", { checked: true }).count(), 0, "rien n'est coché d'avance");
+    await dialogue.getByRole("checkbox").first().check();
+    assert.equal(await page.locator(".chapitres li").count(), 0, "rien n'est ajouté avant accord");
+    await bouton("Ajouter les chapitres choisis (1)").click();
+    assert.equal(await page.locator(".chapitres li").count(), 1);
+    await capture("2-plan");
+
+    etape("source PDF et preuve paginée");
+    await page.getByRole("link", { name: "Sources" }).click();
+    await page.getByRole("heading", { name: "Sources" }).waitFor();
+    await page.locator("input[type=file]").setInputFiles(pdf);
+    await page.getByText("Parmi les 100 dirigeants").waitFor();
+    await page.evaluate(() => {
+      const noeud = document.querySelector(".texte-source span").firstChild;
+      const debut = noeud.data.indexOf("Parmi");
+      const r = document.createRange();
+      r.setStart(noeud, debut);
+      r.setEnd(noeud, noeud.data.indexOf("semaine.") + 8);
+      getSelection().removeAllRanges();
+      getSelection().addRange(r);
+    });
+    await bouton("Utiliser la sélection comme preuve").click();
+    const d = dialogue;
+    await d.getByLabel("Sujet").fill("utilisation de l'IA");
+    await d.getByLabel("Caractéristique").fill("taux");
+    await d.getByLabel("Valeur").fill("62");
+    await d.getByLabel("Unité").fill("%");
+    await d.getByLabel("Population").fill("100 dirigeants");
+    await bouton("Enregistrer la preuve").click();
+    await page.getByText("Page 2").waitFor();
+    await page.getByLabel("Citer cette source dans le livre").check();
+    await capture("3-sources");
+
+    etape("écriture, vérification, contradiction");
+    await page.getByRole("link", { name: "Écrire" }).click();
+    await editeur.click();
+    await page.keyboard.type("Premier paragraphe.");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Chez les 100 dirigeants, 72 % utilisent l'IA. Voilà le fait.");
+    const choisir = async (texte) => {
+      await page.evaluate((t) => {
+        const marcheur = document.createTreeWalker(document.querySelector(".manuscrit"), NodeFilter.SHOW_TEXT);
+        for (let n; (n = marcheur.nextNode()); ) {
+          const i = n.data.indexOf(t);
+          if (i < 0) continue;
+          document.querySelector(".manuscrit").focus();
+          getSelection().setBaseAndExtent(n, i, n, i + t.length);
+          return;
+        }
+        throw new Error("texte introuvable : " + t);
+      }, texte);
+      await page.waitForTimeout(100);
+    };
+    const verifier = async (texte, valeur) => {
+      await choisir(texte);
+      await bouton("Vérifier la sélection").click();
+      await page.getByLabel("Comparer avec").selectOption({ index: 1 });
+      await d.getByLabel("Valeur").fill(valeur);
+      await bouton("Vérifier", d).click();
+    };
+    await verifier("Chez les 100 dirigeants, 72 % utilisent l'IA.", "72");
+    await page.locator(".affirmations .mauvais").waitFor();
+    assert.equal(await page.locator(".manuscrit .marque.mauvais").count(), 1);
+    await enregistre();
+    await capture("4-contradiction");
+
+    etape("division, fusion et annulation gardent l'affirmation");
+    await choisir("Voilà");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Enter");
+    assert.equal(await editeur.locator("p").count(), 3);
+    assert.equal(await page.locator(".manuscrit .marque").count(), 1);
+    // Au-delà d'une demi-seconde, l'éditeur sépare les annulations.
+    await page.waitForTimeout(700);
+    await page.keyboard.press("Backspace");
+    assert.equal(await editeur.locator("p").count(), 2);
+    assert.equal(await page.locator(".manuscrit .marque").count(), 1);
+    await page.keyboard.press("Control+z");
+    assert.equal(await editeur.locator("p").count(), 3);
+    await page.keyboard.press("Control+Shift+z");
+    assert.equal(await editeur.locator("p").count(), 2);
+
+    etape("correction puis nouvelle vérification");
+    await choisir("72 %");
+    await page.keyboard.type("62 %");
+    await page.getByText("Texte modifié").waitFor();
+    await bouton("Supprimer l'affirmation").click();
+    await verifier("Chez les 100 dirigeants, 62 % utilisent l'IA.", "62");
+    await page.locator(".affirmations .bon").waitFor();
+    await choisir("Premier");
+    await bouton("Gras").click();
+    await enregistre();
+    await page.reload();
+    await page.locator(".manuscrit .marque.bon").waitFor();
+    assert.equal(await page.locator(".manuscrit strong").innerText(), "Premier");
+    assert.deepEqual(await editeur.locator("p").allInnerTexts(), ["Premier paragraphe.", "Chez les 100 dirigeants, 62 % utilisent l'IA. Voilà le fait."]);
+
+    etape("quitter puis rouvrir aussitôt garde la dernière frappe");
+    await editeur.locator("p").last().click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" Fin.");
+    await page.getByRole("link", { name: "BookAlvo" }).click();
+    await page.getByRole("link", { name: /L'IA au travail/ }).click();
+    await editeur.getByText("Voilà le fait. Fin.").waitFor();
+    await editeur.locator("p").last().click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" Suite.");
+    await page.getByRole("link", { name: "Plan" }).click();
+    await page.getByRole("heading", { name: "Plan" }).waitFor();
+    await page.getByRole("link", { name: "Écrire" }).click();
+    await editeur.getByText("Fin. Suite.").waitFor();
+
+    etape("export Word avec note de bas de page");
+    await bouton("Exporter").click();
+    const [fichier] = await Promise.all([page.waitForEvent("download"), bouton("Créer le document Word").click()]);
+    const exporte = join(DOSSIER, "export.docx");
+    await fichier.saveAs(exporte);
+    const zip = await require("../web/node_modules/jszip").loadAsync(readFileSync(exporte));
+    assert.match(await zip.file("word/footnotes.xml").async("string"), /Enquete 2025, p\. 2\./);
+    assert.match(await zip.file("word/document.xml").async("string"), /footnoteReference/);
+
+    etape("rédaction par l'IA simulée");
+    await page.getByRole("tab", { name: "Rédiger" }).click();
+    await page.getByLabel("Section à rédiger").fill("Conclusion");
+    await bouton("Rédiger un extrait").click();
+    await lancer();
+    await capture("4b-redaction");
+    await bouton("Ajouter à la fin du chapitre").click();
+    await editeur.getByText("[Simulation] Conclusion").waitFor();
+    await enregistre();
+
+    etape("reformulation : appliquée après accord, ancienne version gardée");
+    await page.getByRole("tab", { name: "Vérifier" }).click();
+    await editeur.locator("p").first().click();
+    await page.getByText("Aide de l'IA sur ce passage").click();
+    await page.getByLabel("Reformuler").selectOption({ label: "Plus court" });
+    await lancer();
+    assert.equal(await editeur.locator("p").first().innerText(), "Premier paragraphe.");
+    await bouton("Appliquer").click();
+    await dialogue.getByText("Appliquée").waitFor();
+    await capture("4c-reformulation");
+    await page.keyboard.press("Escape");
+    await editeur.getByText("Premier paragraphe. [Simulation]").click();
+    await enregistre();
+    await page.getByRole("tab", { name: "Historique" }).click();
+    await bouton("Revenir à cette version").first().click();
+    await editeur.getByText("Premier paragraphe.", { exact: true }).waitFor();
+    await page.getByRole("tab", { name: "Rédiger" }).click();
+
+    etape("assistance : différé, preuves retrouvées, consommation");
+    await page.getByRole("link", { name: "Assistance IA" }).click();
+    await bouton("Voir le coût : Repérer les affirmations").click();
+    await dialogue.getByLabel(/Traiter en différé/).check();
+    await bouton("Lancer la demande").click();
+    await page.getByRole("listitem").filter({ hasText: "En différé" }).filter({ hasText: "Terminée" }).first().waitFor();
+    await bouton("Voir le coût : Proposer des preuves dans vos sources").click();
+    await lancer();
+    await dialogue.getByText("Aucune nouvelle preuve trouvée.").or(dialogue.getByText("Citation retrouvée").first()).waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByText("Consommation de ce livre").waitFor();
+    await capture("4d-assistance");
+    await page.screenshot({ path: join(DOSSIER, "4e-assistance-complete.png"), fullPage: true });
+    await page.getByRole("link", { name: "Écrire" }).click();
+
+    etape("historique et paragraphes supprimés");
+    await editeur.getByText("[Simulation] Conclusion").click({ clickCount: 3 });
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Backspace");
+    await page.getByRole("tab", { name: "Historique" }).click();
+    await page.waitForTimeout(900);
+    await capture("5-historique");
+
+    etape("hors ligne : rien n'est perdu");
+    await contexte.route("**/synchronisation", (r) => r.abort());
+    await editeur.locator("p").first().click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" Écrit hors ligne.");
+    await page.locator(".alerte").waitFor();
+    await contexte.unroute("**/synchronisation");
+    await bouton("Réessayer").click();
+    await enregistre();
+
+    etape("deux onglets : le second est averti");
+    const autre = await contexte.newPage();
+    await autre.goto(page.url());
+    await autre.getByText("Écrit hors ligne.").click();
+    await autre.keyboard.press("End");
+    await autre.keyboard.type(" Second onglet.");
+    await autre.locator(".sauvegarde.en_attente, .sauvegarde.en_cours").first().waitFor();
+    await autre.locator(".sauvegarde.enregistre").waitFor();
+    await autre.close();
+    await editeur.locator("p").first().click();
+    await page.keyboard.type("x");
+    await page.getByText("modifié ailleurs").waitFor();
+    await capture("6-conflit");
+    await bouton("Recharger le livre").click();
+    await editeur.getByText("Second onglet.").waitFor();
+
+    etape("roman : import Word, bible, flashback");
+    await page.getByRole("link", { name: "BookAlvo" }).click();
+    await bouton("Créer un livre").click();
+    await page.getByLabel("Titre provisoire").fill("Les marées d'Orne");
+    await page.getByRole("radio", { name: /Fiction/ }).check();
+    await bouton("Créer le livre").click();
+    await page.getByRole("heading", { name: "Plan" }).waitFor();
+    await page.locator("input[type=file]").setInputFiles(manuscrit);
+    await page.getByRole("link", { name: "Le retour" }).waitFor();
+    await page.getByRole("link", { name: "Bible" }).click();
+    await bouton("Ajouter un élément").click();
+    await d.getByLabel("Sujet").fill("Léa");
+    await d.getByLabel("Caractéristique").fill("âge");
+    await d.getByLabel("Valeur").fill("32");
+    await d.getByLabel("Année du récit").fill("2020");
+    await bouton("Enregistrer", d).click();
+    await page.getByRole("link", { name: "Écrire" }).click();
+    assert.equal(await editeur.locator("em").innerText(), "Elle quittait Nantes.");
+    await editeur.locator("p").first().click();
+    await page.getByLabel("Année de cette scène").fill("2020");
+    await page.keyboard.press("Tab");
+    await verifier("Léa avait 28 ans", "28");
+    await page.locator(".affirmations .doute").waitFor();
+    await page.getByLabel("Année de cette scène").fill("2016");
+    await page.keyboard.press("Tab");
+    await page.getByText("À réexaminer").waitFor();
+    await bouton("Vérifier", page.locator(".affirmations")).click();
+    await page.getByText("Âge attendu en 2016 : 28 ans.").waitFor();
+    await page.getByLabel("Année de cette scène").fill("2020");
+    await page.keyboard.press("Tab");
+    await bouton("Vérifier", page.locator(".affirmations")).click();
+    await bouton("Accepter cet écart").click();
+    await page.getByLabel("Pourquoi cet écart est-il voulu ?").fill("Léa ment.");
+    await bouton("Accepter cet écart").click();
+    await page.getByText("Motif : Léa ment.").waitFor();
+    await enregistre();
+    await page.locator(".onglets").getByRole("link", { name: /Contrôle/ }).click();
+    await bouton("Tout revérifier").click();
+    await page.getByRole("button", { name: /^Tout \(/ }).click();
+    await page.getByText("Motif : Léa ment.").waitFor();
+    await capture("7-verifier");
+    await page.getByRole("link", { name: "BookAlvo" }).click();
+    await page.getByText("Les marées d'Orne").waitFor();
+    await capture("8-bibliotheque");
+
+    etape("largeurs de 320 à 1440 px, sans débordement ni petite cible");
+    await page.getByRole("link", { name: "L'IA au travail", exact: true }).click();
+    await editeur.waitFor();
+    const livre = page.url().split("/ecrire")[0];
+    for (const largeur of [320, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width: largeur, height: 844 });
+      for (const onglet of ["ecrire", "plan", "references", "verifier", "assistance"]) {
+        await page.goto(`${livre}/${onglet}`);
+        await page.locator("h1").first().waitFor();
+        const mesure = await page.evaluate(() => ({
+          depasse: document.documentElement.scrollWidth - innerWidth,
+          petites: [...document.querySelectorAll("button, a, select, summary, input:not([type=checkbox], [type=radio], [type=file])")]
+            .filter((e) => e.offsetParent && !e.closest(".manuscrit") && (e.offsetHeight < 43.5 || e.offsetWidth < 43.5)).map((e) => `${e.tagName} ${e.textContent.slice(0, 30)} ${e.offsetWidth}x${e.offsetHeight}`),
+        }));
+        assert.ok(mesure.depasse <= 0, `${onglet} à ${largeur} px déborde de ${mesure.depasse} px`);
+        assert.deepEqual(mesure.petites, [], `${onglet} à ${largeur} px : cibles trop petites`);
+        if (largeur === 390 || largeur === 1024) await capture(`9-${largeur}-${onglet}`);
+      }
+    }
+
+    etape("panneaux : Échap ferme et rend le focus ; concentration");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${livre}/ecrire`);
+    for (const nom of ["Chapitres", "Preuves et contrôle"]) {
+      await bouton(nom).click();
+      await page.getByRole("complementary", { name: nom }).waitFor();
+      await capture(`10-panneau-${nom.split(" ")[0]}`);
+      await page.keyboard.press("Escape");
+      await page.getByRole("complementary", { name: nom }).waitFor({ state: "hidden" });
+      assert.equal(await page.evaluate(() => document.activeElement.textContent), nom);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await bouton("Se concentrer").click();
+    assert.equal(await page.getByRole("complementary").count(), 0);
+    await page.keyboard.press("Escape");
+    assert.equal(await page.getByRole("complementary").count(), 2);
+    await bouton("Exporter").click();
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(50);
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), "Exporter");
+    assert.deepEqual(erreurs, []);
+
+    const profil = await page.evaluate(async () => {
+      const jeton = decodeURIComponent(/XSRF-TOKEN=([^;]*)/.exec(document.cookie)[1]);
+      return (await fetch("/api/moi", { method: "DELETE", headers: { "X-XSRF-TOKEN": jeton, "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ password: "mot-de-passe-de-test" }) })).status;
+    });
+    assert.equal(profil, 204);
+    console.log("Parcours de l'interface réussi.");
+  } catch (e) {
+    await capture("echec");
+    console.error("Erreurs du navigateur :", erreurs);
+    throw e;
+  } finally {
+    await navigateur.close();
+  }
+})().catch((e) => { console.error(String(e.stack ?? e).slice(0, 1800)); process.exit(1); });

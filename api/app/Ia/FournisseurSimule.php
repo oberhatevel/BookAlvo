@@ -1,0 +1,121 @@
+<?php
+
+namespace App\Ia;
+
+use Illuminate\Support\Facades\Cache;
+
+/**
+ * Réponses fictives, sans réseau ni coût, mais avec des tokens et un cache vraisemblables :
+ * le budget, le suivi et l'interface se testent comme en réel. Interdit en production.
+ */
+class FournisseurSimule implements FournisseurIa
+{
+    public function nom(): string
+    {
+        return 'simule';
+    }
+
+    public function disponible(): bool
+    {
+        return true;
+    }
+
+    public function repondre(Requete $r): ReponseIa
+    {
+        $contenu = $this->contenu($r);
+        $prefixe = (int) ceil((strlen($r->consigne) + strlen($r->stable)) / 3.2);
+        $reste = (int) ceil((strlen($r->variable) + strlen(json_encode($r->schema))) / 3.2);
+        $raisonnement = ['low' => 150, 'medium' => 600, 'high' => 1500][$r->effort] ?? 600;
+        $sortie = min($r->sortieMax, $raisonnement + (int) ceil(strlen(json_encode($contenu, JSON_UNESCAPED_UNICODE)) / 3.2));
+        $cle = 'ia-simulee:'.sha1($r->modele.$r->consigne.$r->stable);
+        $enCache = $r->cache && ! Cache::add($cle, true, 300);
+
+        return new ReponseIa($contenu, new Consommation(
+            entree: $reste + ($r->cache ? 0 : $prefixe),
+            cacheEcrit5m: $r->cache && ! $enCache ? $prefixe : 0,
+            cacheLu: $enCache ? $prefixe : 0,
+            sortie: $sortie,
+            raisonnement: min($raisonnement, $sortie),
+        ), $r->modele);
+    }
+
+    public function envoyerLot(array $requetes): string
+    {
+        $lot = 'simule-'.bin2hex(random_bytes(8));
+        Cache::put($lot, array_map(serialize(...), $requetes), 86400);
+
+        return $lot;
+    }
+
+    public function releverLot(string $lot): ?array
+    {
+        return array_map(fn ($r) => $this->repondre(unserialize($r, ['allowed_classes' => [Requete::class]])), Cache::get($lot) ?? []);
+    }
+
+    public function annulerLot(string $lot): void {}
+
+    public function oublierLot(string $lot): void
+    {
+        Cache::forget($lot);
+    }
+
+    /** @return array<string, mixed> */
+    private function contenu(Requete $r): array
+    {
+        $paragraphes = self::balises($r->variable, 'paragraphe');
+        $references = self::balises($r->stable.$r->variable, 'reference');
+        $fiction = str_contains($r->stable.$r->variable, 'Genre : roman');
+        $fait = fn (string $phrase) => ['sujet' => 'Sujet simulé', 'attribut' => 'valeur', 'valeur' => preg_match('/\d+/', $phrase, $m) ? (int) $m[0] : $phrase]
+            + ($fiction ? ['moment' => null, 'validite' => ['de' => null, 'a' => null]] : ['unite' => null, 'population' => null, 'periode' => null]);
+
+        return match ($r->fonction) {
+            'plan' => ['chapitres' => [
+                ['titre' => '[Simulation] Introduction', 'objectif' => 'Présenter le sujet.'],
+                ['titre' => '[Simulation] Méthode', 'objectif' => 'Détailler la démarche.'],
+            ]],
+            'faits' => ['enonces' => array_merge(...array_values(array_map(fn ($t, $n) => array_map(
+                fn ($p) => ['paragraphe' => $n, 'texte' => $p, 'controlable' => true, 'faits' => [$fait($p)]], self::phrases($t),
+            ), $paragraphes, array_keys($paragraphes))))],
+            'citations' => ['citations' => array_map(
+                fn ($p) => ['extrait' => $p, 'faits' => [$fait($p)]], array_slice(self::phrases(self::balises($r->variable, 'document')[1] ?? ''), 0, 5),
+            )],
+            'bible' => ['elements' => array_merge(...array_values(array_map(fn ($t, $n) => array_map(
+                fn ($p) => ['type' => 'fiche', 'contenu' => $p, 'paragraphe' => $n, 'preuve' => $p, 'faits' => [$fait($p)]], self::phrases($t),
+            ), $paragraphes, array_keys($paragraphes))))],
+            'resume' => ['resume' => '[Simulation] '.mb_substr(implode(' ', $paragraphes), 0, 200)],
+            'verification' => ['avis' => array_map(
+                fn ($t, $n) => ['reference' => $n, 'relation' => 'nuance', 'extrait' => $t, 'explication' => '[Simulation] La référence porte sur un autre périmètre.'],
+                array_slice($references, 0, 1), array_slice(array_keys($references), 0, 1),
+            )],
+            'coherence' => ['ecarts' => count($paragraphes) < 2 ? [] : [[
+                'extraits' => [['paragraphe' => 1, 'extrait' => $paragraphes[1]], ['paragraphe' => 2, 'extrait' => $paragraphes[2]]],
+                'references' => [], 'explication' => '[Simulation] Ces deux passages se contredisent peut-être.', 'certitude' => 'possible',
+            ]]],
+            'correction', 'reformulation' => ['paragraphes' => array_map(
+                fn ($t, $n) => ['paragraphe' => $n, 'texte' => "{$t} [Simulation]", 'explication' => 'Modification simulée.'], $paragraphes, array_keys($paragraphes),
+            )],
+            'extrait', 'chapitre' => [
+                'paragraphes' => [['texte' => '[Simulation] '.(self::balises($r->variable, 'section')[1] ?? ''), 'references' => $references ? [1] : []]],
+                'manques' => [],
+            ],
+            'revision' => ['synthese' => '[Simulation] Le chapitre tient son objectif.', 'remarques' => array_map(
+                fn ($t, $n) => ['paragraphe' => $n, 'extrait' => $t, 'categorie' => 'clarte', 'conseil' => '[Simulation] Précisez ce passage.', 'proposition' => null],
+                array_slice($paragraphes, 0, 2), array_slice(array_keys($paragraphes), 0, 2),
+            )],
+        };
+    }
+
+    /** @return array<int, string> Contenus des balises, numérotés à partir de 1. */
+    private static function balises(string $texte, string $nom): array
+    {
+        preg_match_all("~<{$nom}\\b[^>]*>\n(.*?)\n</{$nom}>~su", $texte, $m);
+
+        return $m[1] ? array_combine(range(1, count($m[1])), $m[1]) : [];
+    }
+
+    /** @return list<string> Phrases qui contiennent un chiffre. */
+    private static function phrases(string $texte): array
+    {
+        return array_values(array_filter(array_map(trim(...), preg_split('/(?<=[.!?])\s+/u', $texte)), fn ($p) => preg_match('/\d/', $p) && mb_strlen($p) < 2000));
+    }
+}

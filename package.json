@@ -1,0 +1,21 @@
+{
+  "name": "bookalvo",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Moteur de cohérence pour livres documentaires et romans",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "test:interface": "node tests/interface.e2e.cjs",
+    "test:api": "node tests/api.e2e.ts",
+    "types": "tsc --noEmit",
+    "verifier": "npm run types && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2"
+  }
+}

@@ -1,0 +1,217 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class ProjetTest extends TestCase
+{
+    public function test_le_livre_relu_est_identique_a_l_envoi(): void
+    {
+        $this->auteur();
+        $projet = $this->projet();
+        $livre = $this->livre();
+        $this->envoyer($projet, 0, $livre)->assertOk()->assertExactJson(['revision' => 1]);
+        $etat = $this->getJson("/api/projets/{$projet}")->assertOk()->json();
+        // Les espaces en début et fin sont conservés : les positions en dépendent.
+        $this->assertSame(' 62 % des 100 répondants ', $etat['passages'][0]['texte']);
+        $this->assertArrayNotHasKey('moment', $etat['passages'][0]);
+        $this->assertEquals($livre['references'][0]['faits'], $etat['references'][0]['faits']);
+        $this->assertSame($livre['verdicts'][0]['referenceVersions'], $etat['verdicts'][0]['referenceVersions']);
+        $this->assertSame($livre['verdicts'][0]['liens'][0]['id'], $etat['verdicts'][0]['liens'][0]['id']);
+        $this->assertFalse($etat['sources'][0]['publique']);
+    }
+
+    public function test_un_autre_compte_ne_voit_rien(): void
+    {
+        $this->auteur();
+        $projet = $this->projet();
+        $livre = $this->livre();
+        $this->envoyer($projet, 0, $livre)->assertOk();
+
+        $this->auteur();
+        $url = "/api/projets/{$projet}";
+        $this->getJson('/api/projets')->assertExactJson([]);
+        $this->getJson($url)->assertNotFound();
+        $this->patchJson($url, ['titre' => 'x'])->assertNotFound();
+        $this->deleteJson($url)->assertNotFound();
+        $this->envoyer($projet, 1, [])->assertNotFound();
+        $this->getJson("{$url}/passages/{$livre['passages'][0]['id']}/versions")->assertNotFound();
+        $this->getJson("{$url}/generations")->assertNotFound();
+
+        // Réutiliser les identifiants d'un autre livre ne permet ni de le lire, ni de le modifier.
+        $mien = $this->projet();
+        $livre['passages'][0]['texte'] = 'piraté';
+        $livre['passages'][0]['version'] = 9;
+        $livre['chapitres'][0]['titre'] = 'piraté';
+        $this->envoyer($mien, 0, $livre)->assertStatus(422);
+        $this->envoyer($mien, 0, ['passages' => $livre['passages']])->assertStatus(422);
+        $this->envoyer($mien, 0, ['enonces' => array_map(fn ($e) => ['id' => (string) Str::uuid()] + $e, $livre['enonces'])])->assertStatus(422);
+        $this->getJson("/api/projets/{$mien}/passages/{$livre['passages'][0]['id']}/versions")->assertNotFound();
+        $this->assertDatabaseMissing('passages', ['texte' => 'piraté']);
+        $this->assertDatabaseMissing('chapitres', ['titre' => 'piraté']);
+        $this->assertDatabaseHas('projets', ['id' => $mien, 'revision' => 0]);
+    }
+
+    public function test_conflit_entre_deux_onglets_et_renvoi_sans_risque(): void
+    {
+        $this->auteur();
+        $projet = $this->projet();
+        $envoi = $this->livre() + ['operationId' => (string) Str::uuid()];
+        $this->envoyer($projet, 0, $envoi)->assertOk();
+        $this->envoyer($projet, 0, $envoi)->assertOk()->assertExactJson(['revision' => 1]);
+        $this->assertDatabaseCount('verdicts', 1);
+        $this->envoyer($projet, 0, [])->assertConflict()->assertJson(['code' => 'conflit', 'revision' => 1]);
+    }
+
+    public function test_un_envoi_partiellement_invalide_n_enregistre_rien(): void
+    {
+        $this->auteur();
+        $projet = $this->projet();
+        $livre = $this->livre();
+        $livre['verdicts'][0]['enonceId'] = (string) Str::uuid();
+        $this->envoyer($projet, 0, $livre)->assertStatus(422)->assertJsonPath('code', 'lien_invalide');
+        $this->assertDatabaseCount('passages', 0);
+    }
+
+    public function test_versions_et_verdict_perime_par_le_serveur(): void
+    {
+        $this->auteur();
+        $projet = $this->projet();
+        $livre = $this->livre();
+        $this->envoyer($projet, 0, $livre)->assertOk();
+        $passage = ['texte' => '72 %'] + $livre['passages'][0];
+        $this->envoyer($projet, 1, ['passages' => [$passage]])->assertStatus(422)->assertJsonPath('code', 'version_invalide');
+        $this->envoyer($projet, 1, ['passages' => [['version' => 3] + $passage]])->assertOk();
+        $this->assertDatabaseHas('verdicts', ['a_reexaminer' => true]);
+        $this->getJson("/api/projets/{$projet}/passages/{$passage['id']}/versions")
+            ->assertJsonPath('*.version', [3, 1])->assertJsonPath('1.texte', ' 62 % des 100 répondants ');
+    }
+
+    public function test_reference_modifiee_perime_et_ne_se_retablit_pas(): void
+    {
+        $this->auteur();
+        $projet = $this->projet();
+        $livre = $this->livre();
+        $this->envoyer($projet, 0, $livre)->assertOk();
+        // Même contenu, version supérieure : la source a été remplacée.
+        $this->envoyer($projet, 1, ['references' => [['version' => 2] + $livre['references'][0]]])->assertOk();
+        $this->assertDatabaseHas('verdicts', ['a_reexaminer' => true]);
+        $this->envoyer($projet, 2, ['verdicts' => $livre['verdicts']])->assertOk();
+        $this->assertDatabaseHas('verdicts', ['a_reexaminer' => true]);
+        $this->envoyer($projet, 3, ['verdicts' => [$livre['verdicts'][0] + ['decision' => ['type' => 'valide']]]])
+            ->assertStatus(422)->assertJsonPath('code', 'verdict_perime');
+    }
+
+    public function test_decisions_de_l_auteur(): void
+    {
+        $this->auteur();
+        $projet = $this->projet();
+        $livre = $this->livre();
+        $livre['verdicts'][0]['valeur'] = 'contradictoire';
+        $this->envoyer($projet, 0, $livre)->assertOk();
+        $avec = fn (array $d) => ['verdicts' => [$livre['verdicts'][0] + ['decision' => $d]]];
+        $this->envoyer($projet, 1, $avec(['type' => 'valide']))->assertStatus(422);
+        $this->envoyer($projet, 1, $avec(['type' => 'ecart_accepte']))->assertStatus(422);
+        $this->envoyer($projet, 1, $avec(['type' => 'ecart_accepte', 'motif' => 'Volontaire']))->assertOk();
+        $this->getJson("/api/projets/{$projet}")->assertJsonPath('verdicts.0.decision.motif', 'Volontaire');
+    }
+
+    public function test_decider_puis_modifier_dans_un_meme_envoi(): void
+    {
+        $this->auteur();
+        $projet = $this->projet();
+        $livre = $this->livre();
+        $this->envoyer($projet, 0, $livre)->assertOk();
+        $this->envoyer($projet, 1, [
+            'passages' => [['texte' => 'autre', 'version' => 2, 'forme' => ['style' => 'titre', 'marques' => [['de' => 0, 'a' => 5, 'type' => 'gras']]]] + $livre['passages'][0]],
+            'enonces' => [['obsolete' => true] + $livre['enonces'][0]],
+            'verdicts' => [['aReexaminer' => true, 'decision' => ['type' => 'valide']] + $livre['verdicts'][0]],
+        ])->assertOk();
+        $this->assertDatabaseHas('verdicts', ['a_reexaminer' => true, 'decision' => 'valide']);
+        $this->getJson("/api/projets/{$projet}")->assertJsonPath('passages.0.forme.marques.0.a', 5);
+    }
+
+    public function test_un_chapitre_avec_du_texte_ne_se_supprime_pas(): void
+    {
+        $this->auteur();
+        $projet = $this->projet();
+        $livre = $this->livre();
+        $this->envoyer($projet, 0, $livre)->assertOk();
+        $this->envoyer($projet, 1, ['chapitresSupprimes' => [$livre['chapitres'][0]['id']]])
+            ->assertStatus(422)->assertJsonPath('code', 'chapitre_non_vide');
+        $this->assertDatabaseCount('passages', 1);
+    }
+
+    public function test_source_retiree_efface_son_texte(): void
+    {
+        $this->auteur();
+        $projet = $this->projet();
+        $livre = $this->livre();
+        $this->envoyer($projet, 0, $livre)->assertOk();
+        $this->envoyer($projet, 1, ['sources' => [['statut' => 'retiree'] + $livre['sources'][0]]])->assertOk();
+        $this->assertDatabaseHas('sources', ['texte' => '', 'statut' => 'retiree']);
+    }
+
+    public function test_faits_mal_formes_refuses(): void
+    {
+        $this->auteur();
+        $projet = $this->projet();
+        foreach ([['sujet' => 'x'], ['sujet' => 'x', 'attribut' => 'y', 'valeur' => true], ['sujet' => 'x', 'attribut' => 'y', 'valeur' => 1, 'autre' => 1]] as $fait) {
+            $livre = $this->livre();
+            $livre['references'][0]['faits'] = [$fait];
+            $this->envoyer($projet, 0, $livre)->assertStatus(422);
+        }
+    }
+
+    public function test_type_et_plan(): void
+    {
+        $this->auteur();
+        $projet = $this->projet();
+        $url = "/api/projets/{$projet}";
+        $this->patchJson($url, ['planValide' => true])->assertStatus(422)->assertJsonPath('code', 'plan_vide');
+        $this->patchJson($url, ['type' => 'fiction'])->assertOk()->assertJsonPath('type', 'fiction');
+        $this->envoyer($projet, 0, $this->livre())->assertOk();
+        $this->patchJson($url, ['type' => 'documentaire'])->assertStatus(422);
+        $this->assertNotNull($this->patchJson($url, ['planValide' => true])->assertOk()->json('planValideLe'));
+        $this->patchJson($url, ['user_id' => 999, 'cout_ia' => 0, 'revision' => 0])->assertOk();
+        $this->assertDatabaseHas('projets', ['id' => $projet, 'revision' => 1, 'user_id' => auth()->id()]);
+    }
+
+    public function test_une_erreur_sql_ne_journalise_pas_le_texte(): void
+    {
+        Log::spy();
+        $this->auteur();
+        $projet = $this->projet();
+        $livre = $this->livre();
+        $livre['passages'][0]['texte'] = 'TEXTE SECRET';
+        $livre['passages'][0]['chapitreId'] = (string) Str::uuid();
+        $reponse = $this->envoyer($projet, 0, $livre)->assertStatus(422);
+        $this->assertStringNotContainsString('SECRET', $reponse->getContent());
+        Log::shouldHaveReceived('error')->once()->withArgs(
+            fn ($m, $c) => ! str_contains($m.json_encode($c), 'SECRET') && $c['code'] === 1452,
+        );
+    }
+
+    public function test_un_roman_de_60000_mots_s_enregistre_et_se_relit_vite(): void
+    {
+        $this->auteur();
+        $projet = $this->projet('fiction');
+        $livre = $this->livre();
+        $modele = $livre['passages'][0];
+        $texte = str_repeat('mot ', 60);
+        $livre['passages'] = array_merge([$modele], array_map(
+            fn ($i) => ['id' => (string) Str::uuid(), 'position' => $i, 'texte' => $texte] + $modele, range(1, 999)));
+        $debut = microtime(true);
+        $this->envoyer($projet, 0, $livre)->assertOk();
+        $envoi = microtime(true) - $debut;
+        $this->getJson("/api/projets/{$projet}")->assertJsonCount(1000, 'passages');
+        $total = microtime(true) - $debut;
+        fwrite(STDERR, sprintf("\n1 000 passages : envoi %.2f s, total %.2f s\n", $envoi, $total));
+        $this->assertLessThan(10, $total);
+        $this->assertSame(1000, DB::table('versions_passages')->count());
+    }
+}
