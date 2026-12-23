@@ -1,4 +1,5 @@
-# Teste le code de « main », puis publie le site compilé dans la branche « deploiement », lue par OVH.
+# Teste le code de « main », publie le site assemblé dans la branche « deploiement »,
+# puis, si les secrets OVH sont renseignés, le met en ligne par SFTP ou FTP.
 name: Déploiement
 on:
   push:
@@ -15,7 +16,7 @@ concurrency:
 jobs:
   publier:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     services:
       mysql:
         image: mysql:8.0
@@ -68,3 +69,27 @@ jobs:
           if git diff --cached --quiet; then echo "Aucun changement à publier."; exit 0; fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Site compilé depuis $GITHUB_SHA"
           git push origin deploiement
+      - name: Mettre en ligne chez OVH
+        env:
+          OVH_FTP_HOTE: ${{ secrets.OVH_FTP_HOTE }}
+          OVH_FTP_UTILISATEUR: ${{ secrets.OVH_FTP_UTILISATEUR }}
+          OVH_FTP_MOT_DE_PASSE: ${{ secrets.OVH_FTP_MOT_DE_PASSE }}
+          OVH_DOSSIER: ${{ vars.OVH_DOSSIER }}
+          OVH_PROTOCOLE: ${{ vars.OVH_PROTOCOLE }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          SECRET_SITE: ${{ secrets.SECRET_SITE }}
+          DB_HOTE: ${{ secrets.DB_HOTE }}
+          DB_NOM: ${{ secrets.DB_NOM }}
+          DB_UTILISATEUR: ${{ secrets.DB_UTILISATEUR }}
+          DB_MOT_DE_PASSE: ${{ secrets.DB_MOT_DE_PASSE }}
+          # Le service MySQL des tests occupe le port 3307 : celui du serveur est fixé ici.
+          DB_PORT: "3306"
+          MAIL_HOTE: ${{ secrets.MAIL_HOTE }}
+          MAIL_UTILISATEUR: ${{ secrets.MAIL_UTILISATEUR }}
+          MAIL_MOT_DE_PASSE: ${{ secrets.MAIL_MOT_DE_PASSE }}
+          MAIL_EXPEDITEUR: ${{ secrets.MAIL_EXPEDITEUR }}
+          BOOKALVO_IA: ${{ vars.BOOKALVO_IA }}
+          CLE_ANTHROPIC: ${{ secrets.CLE_ANTHROPIC }}
+        run: |
+          if [ -n "$OVH_FTP_HOTE" ]; then sudo apt-get install -y -qq lftp > /dev/null; fi
+          python3 outils/deploiement/envoyer.py "$RUNNER_TEMP/site"

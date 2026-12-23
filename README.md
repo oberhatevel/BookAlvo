@@ -494,11 +494,40 @@ Chaque étape a un identifiant unique et un verrou avec délai, pour éviter une
 
 ### Mise en ligne sur OVH
 
-À chaque envoi sur `main`, `.github/workflows/deploiement.yml` lance les tests, génère le site public, compile l'application, installe les dépendances et publie le résultat dans la branche `deploiement`. OVH récupère cette branche. **Ne jamais associer `main` au site, ni modifier `deploiement` à la main.**
+À chaque envoi sur `main`, `.github/workflows/deploiement.yml` lance les tests, génère le site public, assemble l'application, installe les dépendances et publie le résultat dans la branche `deploiement`. **Ne jamais modifier `deploiement` à la main.**
 
 Dans cette branche, `application/` contient Laravel. Le `.htaccess` de la racine renvoie toute adresse vers `application/public` : le reste n'est pas accessible.
 
-Première installation, sans SSH :
+Deux façons de porter cette branche sur le serveur. **En choisir une seule.**
+
+#### A. Par GitHub Actions, avec les secrets du dépôt (recommandé)
+
+Si les secrets ci-dessous existent, la même automatisation envoie le site par SFTP (`outils/deploiement/envoyer.py`) :
+
+- seuls les fichiers changés partent ; ceux qui ont disparu sont retirés ; journaux, sessions et caches du serveur ne sont jamais touchés ;
+- `application/.env` est écrit à partir des secrets ;
+- le site met ensuite sa base à jour lui-même (`POST /api/entretien`, protégé par un jeton) : ni phpMyAdmin ni SSH.
+
+Dans GitHub, **Settings > Secrets and variables > Actions** :
+
+| Secret | Valeur |
+|---|---|
+| `OVH_FTP_HOTE` | Serveur FTP indiqué par OVH, onglet « FTP-SSH » |
+| `OVH_FTP_UTILISATEUR` | Identifiant FTP |
+| `OVH_FTP_MOT_DE_PASSE` | Mot de passe FTP |
+| `DB_HOTE` | Serveur de la base, onglet « Bases de données » |
+| `DB_NOM` | Nom de la base |
+| `DB_UTILISATEUR` | Utilisateur de la base |
+| `DB_MOT_DE_PASSE` | Mot de passe de la base |
+| `SECRET_SITE` | 40 caractères au hasard ou plus, à garder aussi dans un gestionnaire de mots de passe. La clé de chiffrement du site et le jeton d'entretien en sont tirés : le changer déconnecte tous les comptes |
+
+Facultatifs : les secrets `MAIL_HOTE`, `MAIL_UTILISATEUR`, `MAIL_MOT_DE_PASSE`, `MAIL_EXPEDITEUR` (e-mails de mot de passe oublié) et `CLE_ANTHROPIC` ; les variables `OVH_DOSSIER` (dossier du domaine, `www` par défaut), `OVH_PROTOCOLE` (`sftp` par défaut, `ftp` pour FTP chiffré), `SITE_URL` (`https://bookalvo.com` par défaut) et `BOOKALVO_IA` (`absent` par défaut).
+
+Côté OVH : PHP 8.3 ou plus récent, une base MySQL 8.0, le certificat SSL actif pour le domaine. Pour relancer une mise en ligne sans changer le code (après avoir modifié un secret, par exemple) : onglet **Actions > Déploiement > Run workflow**.
+
+Le journal de l'automatisation est public : il n'affiche ni hôte, ni identifiant, ni message brut du serveur. Le détail d'une erreur reste dans `application/storage/logs`, à lire par FTP.
+
+#### B. Par l'association Git d'OVH
 
 1. Choisir PHP 8.3 ou plus récent, créer une base MySQL 8.0 et activer le certificat SSL.
 2. Importer `installation/base.sql` avec phpMyAdmin, une seule fois, dans la base vide.
