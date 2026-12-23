@@ -88,7 +88,7 @@ export interface Conditions {
 
 // --- Livre ouvert ----------------------------------------------------------
 
-import type { EtatLivre, Forme, Source } from "../src/index.js";
+import type { EtatLivre, Fait, Forme, Source } from "../src/index.js";
 
 export interface Chapitre {
   id: string;
@@ -159,4 +159,41 @@ export interface Selection {
   /** Texte sélectionné, s'il tient dans un seul paragraphe. */
   texte: string;
   debut: number;
+}
+
+// --- Écrans du livre -------------------------------------------------------
+
+/** Un onglet du livre ouvert. */
+export interface Vue {
+  element: HTMLElement;
+  /** Le livre a changé. `contenu` est faux quand seul l'état de l'enregistrement a changé. */
+  actualiser?(contenu: boolean): void;
+  /** L'adresse a changé sans quitter l'onglet. */
+  aller?(chapitreId: string | undefined): void;
+  fermer?(): void;
+}
+
+export interface Demande {
+  type: TypeGeneration;
+  etapes?: unknown[];
+  reprise?: Generation;
+}
+
+export interface VersionPassage {
+  version: number;
+  texte: string;
+  creeLe: string;
+}
+
+export interface Resultats {
+  plan: { chapitres: { titre: string; objectif: string }[] };
+  faits: { enonces: { passageId: string; texte: string; controlable: boolean; faits: Fait[] }[] };
+  citations: { sourceId: string; citations: { extrait: string; faits: Fait[] }[] };
+  bible: { elements: { type: "fiche" | "evenement" | "regle"; contenu: string; preuve: string; passageId: string; faits: Fait[] }[] };
+  resume: { resume: string };
+  verification: { enonceId: string; avis: { referenceId: string; relation: "soutient" | "nuance" | "contredit"; extrait: string; explication: string }[] };
+  coherence: { ecarts: { extraits: { passageId: string; extrait: string }[]; referenceIds: string[]; explication: string; certitude: "probable" | "possible" }[] };
+  paragraphes: { paragraphes: { passageId: string; avant: string; texte: string; explication: string; chiffresAjoutes: string[] }[] };
+  redaction: { paragraphes: { texte: string; referenceIds: string[]; chiffresAjoutes: string[] }[]; manques: string[] };
+  revision: { synthese: string; remarques: { passageId: string; avant: string; extrait: string; categorie: string; conseil: string; proposition: string | null; chiffresAjoutes: string[] }[] };
 }

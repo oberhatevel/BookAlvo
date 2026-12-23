@@ -40,7 +40,7 @@ def assembler(sortie: Path, base: str) -> None:
     (sortie / '.appli-assemblee').write_text(v + '\n')
     for nom, f in sources.items():
         octets = f.read_bytes()
-        if nom.endswith('.js'):
+        if nom.endswith('.js') and not nom.startswith('appli/bibliotheques/'):
             # Un module importé change d'adresse avec la version : le navigateur peut tout garder en cache.
             octets = re.sub(rb'((?:from|import)\s*\(?\s*")(\.{1,2}/[^"?]+\.js)(")', rb'\1\2?v=' + v.encode() + rb'\3', octets)
         cible = sortie / nom

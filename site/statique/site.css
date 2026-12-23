@@ -14,7 +14,7 @@ h3 { font: 600 1.125rem/1.625rem var(--ba-ui); }
 
 .evitement { position: absolute; left: 16px; top: -100px; z-index: 2; padding: 12px 16px; background: var(--ba-surface); border-radius: var(--ba-radius); font-weight: 600; }
 .evitement:focus { top: 8px; }
-.largeur { width: min(100% - 32px, 1120px); margin-inline: auto; }
+.largeur { width: min(100% - 32px, 1200px); margin-inline: auto; }
 .section { padding-block: 48px; }
 .section > h2 { margin-bottom: 24px; }
 main { flex: 1; }
@@ -158,11 +158,14 @@ textarea.ba-input { min-height: 200px; resize: vertical; line-height: 1.6; }
 .choix li { font: 600 .875rem/1.5 var(--ba-ui); padding: 4px 8px; border: 1px solid var(--ba-edge); border-radius: 4px; background: var(--ba-surface); }
 
 .parcours { display: grid; gap: 24px; }
-.parcours-carte { display: grid; gap: 12px; align-content: start; padding: 24px; background: var(--ba-surface); border: 1px solid var(--ba-line); border-top: 4px solid var(--ba-info); border-radius: 12px; }
+.parcours-carte { display: flex; flex-direction: column; background: var(--ba-surface); border: 1px solid var(--ba-line); border-radius: 12px; overflow: hidden; }
+.parcours-carte .photo { aspect-ratio: 3 / 2; object-fit: cover; border-radius: 0; }
+.parcours-texte { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 24px; }
+.parcours-texte .actions { margin-top: auto; padding-top: 8px; }
 .parcours-carte.ambre { border-top-color: var(--ba-warn); }
 .parcours-carte h3 { font: 400 1.5rem/1.25 var(--ba-serif); letter-spacing: -.01em; }
 .parcours-carte .actions { margin-top: 8px; }
-.ba-btn[aria-pressed="true"] { background: var(--ba-soft); border-color: var(--ba-action); }
+.ba-btn[aria-pressed="true"] { background: var(--ba-soft); border-color: var(--ba-action); color: var(--ba-ink); }
 #choix-courant { margin-top: 16px; }
 .coches { display: grid; gap: 8px; }
 .coches li { position: relative; padding-left: 28px; }
@@ -204,4 +207,52 @@ html:not([data-parcours="fiction"]) .studio[data-vue="fiction"], html[data-parco
   .studio { grid-template-columns: 220px minmax(0, 1fr) 320px; }
   .studio .colonne { border-top: 0; border-left: 1px solid var(--ba-line); }
   .studio .colonne:first-child { border-left: 0; }
+}
+
+/* Photos de la page d'accueil */
+.photo { display: block; width: 100%; height: auto; border-radius: 12px; }
+.cadre { overflow: hidden; border-radius: 12px; }
+.cadre .photo { height: 100%; object-fit: cover; border-radius: 0; }
+.cadre.large { aspect-ratio: 16 / 9; }
+.cadre.contenu { aspect-ratio: 3 / 2; background: var(--ba-soft); }
+.cadre.contenu .photo { object-fit: contain; }
+.pos-consultant { object-position: 65% 42%; }
+.pos-romanciere { object-position: 35% 42%; }
+.pos-bureau { object-position: 56% 52%; }
+.pos-livre { object-position: 48% 45%; }
+
+.demo-choix { margin-top: 32px; }
+html:not(.js) .demo-choix { display: none; }
+.demo-mode { display: grid; gap: 16px; align-items: start; margin-top: 24px; }
+.demo-mode h3 { font: 400 1.5rem/1.25 var(--ba-serif); letter-spacing: -.01em; }
+html.js:not([data-parcours="fiction"]) .demo-mode[data-vue="fiction"], html.js[data-parcours="fiction"] .demo-mode[data-vue="pro"] { display: none; }
+
+.collections { display: grid; gap: 24px; }
+.collections figure { display: grid; gap: 12px; }
+.collections figcaption { display: grid; gap: 4px; }
+.collections + .ba-meta { margin-top: 16px; }
+.resultat { display: grid; gap: 24px; align-items: center; }
+.resultat .texte { display: grid; gap: 16px; }
+
+.bandeau { background: var(--ba-ink); color: var(--ba-surface); margin-top: 48px; }
+.bandeau-cadre { position: relative; max-width: 1914px; margin-inline: auto; }
+.bandeau-texte { display: grid; gap: 24px; justify-items: start; padding: 48px 16px; }
+.bandeau h2 { color: var(--ba-surface); }
+.bandeau .ba-btn { background: var(--ba-mint); border-color: var(--ba-mint); color: var(--ba-ink); }
+.bandeau .ba-btn:hover { background: var(--ba-surface); border-color: var(--ba-surface); }
+.bandeau .ba-btn:focus-visible { outline-color: var(--ba-surface); }
+.bandeau .photo { aspect-ratio: 16 / 9; object-fit: cover; object-position: 90% 50%; border-radius: 0; }
+
+@media (min-width: 760px) {
+  .parcours, .collections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 960px) {
+  .largeur { width: min(100% - 64px, 1200px); }
+  .demo-mode { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 48px; }
+  .demo-mode h3 { grid-column: 1 / -1; }
+  .resultat { grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); gap: 48px; }
+}
+@media (min-width: 1024px) {
+  .bandeau .photo { aspect-ratio: 1914 / 822; object-position: 50% 50%; }
+  .bandeau-texte { position: absolute; inset: 0 auto 0 6%; width: 40%; align-content: center; padding: 0; }
 }

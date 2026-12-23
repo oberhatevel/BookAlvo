@@ -4,6 +4,7 @@ import { api, ErreurApi } from "./api.js";
 import { acces, reinitialisation } from "./ecrans/acces.js";
 import { bibliotheque } from "./ecrans/bibliotheque.js";
 import { compte } from "./ecrans/compte.js";
+import { ecranLivre } from "./ecrans/livre.js";
 import { h, remplir } from "./noyau/dom.js";
 import { chemin, naviguer, surNavigation } from "./noyau/routeur.js";
 
@@ -12,6 +13,8 @@ const racine = document.getElementById("racine") ?? document.body;
 let profil;
 /** Écran affiché : il n'est reconstruit que si son adresse change. */
 let affiche = "";
+/** Livre ouvert : il le reste d'un onglet à l'autre. @type {ReturnType<typeof ecranLivre> | undefined} */
+let ouvert;
 
 /** @param {Profil | null} nouveau */
 function entrer(nouveau) {
@@ -29,9 +32,21 @@ const actualiser = () =>
 function afficher() {
   if (profil === undefined) return;
   const ou = chemin();
+  const livre = profil ? /^\/livre\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?$/.exec(ou) : null;
+  if (livre?.[1]) {
+    if (ouvert?.id !== livre[1]) {
+      ouvert?.fermer();
+      document.querySelectorAll("dialog").forEach((d) => d.remove());
+      ouvert = ecranLivre({ id: livre[1], racine });
+    }
+    affiche = "livre";
+    return ouvert.aller(livre[2], livre[3]);
+  }
   const cle = `${profil ? "session" : "hors"} ${ou}`;
   if (cle === affiche) return;
   affiche = cle;
+  ouvert?.fermer();
+  ouvert = undefined;
   document.querySelectorAll("dialog").forEach((d) => d.remove());
 
   if (ou === "/reinitialisation") return remplir(racine, reinitialisation());

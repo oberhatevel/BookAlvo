@@ -17,6 +17,7 @@
     "test:site": "node tests/site.e2e.cjs",
     "appli": "python3 appli/assembler.py",
     "test:appli": "node tests/appli.e2e.cjs",
+    "test:performance": "node tests/performance.e2e.cjs",
     "bibliotheques": "node outils/bibliotheques.mjs"
   },
   "devDependencies": {

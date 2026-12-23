@@ -38,6 +38,74 @@ export function remplir(parent, ...enfants) {
   parent.replaceChildren(fragment);
 }
 
+// --- Zones redessinées ---------------------------------------------------------
+
+const CHAMPS = "input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select";
+const FOCUS = "a[href], button, input, select, textarea, summary";
+/** Zones dont le dessin attend la fin d'un clic. @type {Set<() => void>} */
+const reportees = new Set();
+let pointeur = false;
+let geste = false;
+
+if (typeof addEventListener === "function") {
+  addEventListener("pointerdown", () => (pointeur = true), true);
+  const relacher = () => {
+    pointeur = false;
+    for (const dessiner of [...reportees]) dessiner();
+  };
+  // Après les gestionnaires du clic ; à défaut de clic (glissement), juste après le relâchement.
+  addEventListener("click", relacher);
+  addEventListener("pointerup", () => setTimeout(relacher), true);
+  addEventListener("pointercancel", relacher, true);
+  for (const type of ["keydown", "click", "change", "submit"]) {
+    addEventListener(type, () => {
+      geste = true;
+      setTimeout(() => (geste = false));
+    }, true);
+  }
+}
+
+/**
+ * Partie d'écran redessinée à la demande, sans gêner l'auteur :
+ * un clic en cours se termine d'abord, et une saisie en cours n'est pas effacée par un changement venu d'ailleurs.
+ * @param {HTMLElement} element
+ * @param {() => Enfant} dessiner
+ * @param {() => unknown} [cle] si elle est fournie, la zone n'est redessinée que lorsque sa valeur change
+ * @returns {() => void} la fonction qui redessine
+ */
+export function zone(element, dessiner, cle) {
+  let attendu = false;
+  let derniere = cle?.();
+  const saisie = () => {
+    const actif = document.activeElement;
+    return actif instanceof HTMLElement && element.contains(actif) && actif.matches(CHAMPS);
+  };
+  const faire = () => {
+    attendu = false;
+    reportees.delete(faire);
+    if (!element.isConnected && element.hasChildNodes()) return;
+    const actif = document.activeElement;
+    const rang = actif && element.contains(actif) ? [...element.querySelectorAll(FOCUS)].indexOf(actif) : -1;
+    remplir(element, dessiner());
+    const suivant = rang >= 0 ? element.querySelectorAll(FOCUS)[rang] : undefined;
+    if (suivant instanceof HTMLElement && suivant.tagName === actif?.tagName) suivant.focus({ preventScroll: true });
+  };
+  element.addEventListener("focusout", () => {
+    if (attendu) setTimeout(() => attendu && !saisie() && faire());
+  });
+  remplir(element, dessiner());
+  return () => {
+    if (cle) {
+      const nouvelle = cle();
+      if (nouvelle === derniere) return;
+      derniere = nouvelle;
+    }
+    if (pointeur) reportees.add(faire);
+    else if (!geste && saisie()) attendu = true;
+    else faire();
+  };
+}
+
 // --- Messages ----------------------------------------------------------------
 
 /** @param {string} texte @param {boolean} erreur */

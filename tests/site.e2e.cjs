@@ -62,8 +62,8 @@ const PAGES = ["/", OUTILS, `${OUTILS}verificateur-de-citations/`, `${OUTILS}cal
     const visible = (/** @type {string} */ t) => page.getByText(t, { exact: true }).first().isVisible();
     assert.equal(await visible("Enquête 2025.pdf · page 4"), true, "la démonstration montre le livre professionnel par défaut");
     assert.equal(await visible("Affirmation partiellement étayée") || await page.getByText("Affirmation partiellement étayée").isVisible(), true);
-    assert.equal(await page.getByText("Incohérence narrative potentielle").isVisible(), true, "sans choix, les deux preuves sont visibles");
-    await page.getByRole("button", { name: "Roman et fiction" }).click();
+    assert.equal(await page.getByText("Incohérence narrative potentielle").isVisible(), false, "sans choix, la démonstration documentaire est affichée");
+    await page.getByRole("button", { name: "Roman et fiction" }).first().click();
     assert.equal(await page.getByText("Léa Morel · 32 ans à cette date").isVisible(), true);
     assert.equal(await page.getByText("Enquête 2025.pdf · page 4").isVisible(), false);
     assert.equal(await page.getByText("Affirmation partiellement étayée").isVisible(), false, "la page s'adapte au roman");
@@ -84,6 +84,25 @@ const PAGES = ["/", OUTILS, `${OUTILS}verificateur-de-citations/`, `${OUTILS}cal
     assert.equal(await page.evaluate(() => localStorage.getItem("bookalvo.parcours")), "fiction");
     await page.evaluate(() => localStorage.clear());
     console.log("- accueil : démonstration à onglets, page adaptée au parcours, choix retenu jusqu'à l'application");
+
+    await page.goto(`${BASE}/`);
+    for (const [mode, titre, photo] of [["pro", "Retrouvez l’origine de chaque affirmation", "04-sources"], ["fiction", "Gardez le fil de votre récit", "05-bureau"]]) {
+      await page.locator(`.demo-choix [data-choisir=${mode}]`).click();
+      assert.equal(await page.locator(".demo-mode:visible").count(), 1, "une seule démonstration à la fois");
+      assert.equal(await page.locator(".demo-mode:visible h3").textContent(), titre);
+      assert.match(await page.locator(".demo-mode:visible img").getAttribute("src"), new RegExp(photo));
+    }
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.body.scrollHeight; y += 500) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 50)); }
+    });
+    await page.waitForLoadState("networkidle");
+    const photos = await page.evaluate(() => [...document.querySelectorAll("img.photo")].filter((i) => i.offsetParent).map((i) => ({ src: i.currentSrc, charge: i.naturalWidth > 0, alt: i.alt })));
+    assert.equal(photos.length, 7, "sept photos visibles : une seule des deux démonstrations");
+    assert.deepEqual(photos.filter((p) => !p.charge), [], "aucune image cassée");
+    assert.ok(photos.every((p) => p.src.endsWith(".webp")));
+    assert.equal(await page.locator(".bandeau a.ba-btn").getAttribute("href"), "/app/");
+    await page.evaluate(() => localStorage.clear());
+    console.log("- accueil : photos chargées, démonstration illustrée selon le mode, bandeau final");
 
     // --- Vérificateur de citations ---
     await page.goto(`${BASE}${OUTILS}verificateur-de-citations/`);

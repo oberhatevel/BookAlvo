@@ -1,0 +1,86 @@
+{
+ "01-consultant": {
+  "largeur": 1536,
+  "hauteur": 1024,
+  "variantes": [
+   480,
+   800,
+   1200,
+   1536
+  ]
+ },
+ "02-romanciere": {
+  "largeur": 1536,
+  "hauteur": 1024,
+  "variantes": [
+   480,
+   800,
+   1200,
+   1536
+  ]
+ },
+ "03-premier-livre": {
+  "largeur": 1672,
+  "hauteur": 941,
+  "variantes": [
+   480,
+   800,
+   1200,
+   1600,
+   1672
+  ]
+ },
+ "04-sources": {
+  "largeur": 1672,
+  "hauteur": 941,
+  "variantes": [
+   480,
+   800,
+   1200,
+   1600,
+   1672
+  ]
+ },
+ "05-bureau": {
+  "largeur": 1672,
+  "hauteur": 941,
+  "variantes": [
+   480,
+   800,
+   1200,
+   1600,
+   1672
+  ]
+ },
+ "06-guides": {
+  "largeur": 1536,
+  "hauteur": 1024,
+  "variantes": [
+   480,
+   800,
+   1200,
+   1536
+  ]
+ },
+ "07-romans": {
+  "largeur": 1536,
+  "hauteur": 1024,
+  "variantes": [
+   480,
+   800,
+   1200,
+   1536
+  ]
+ },
+ "08-bandeau": {
+  "largeur": 1914,
+  "hauteur": 822,
+  "variantes": [
+   480,
+   800,
+   1200,
+   1600,
+   1914
+  ]
+ }
+}

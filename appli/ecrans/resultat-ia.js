@@ -1,0 +1,282 @@
+// Ce que l'IA propose. Rien n'entre dans le livre sans un geste de l'auteur.
+/** @import { Fait } from "../../src/index.js" */
+/** @import { Enfant, Ton } from "../noyau/dom.js" */
+/** @import { Generation, Resultats } from "../types.d.ts" */
+/** @import { Livre } from "../livre/livre.js" */
+import { trouverCitation } from "../../src/index.js";
+import { decrireFait } from "../livre/etat.js";
+import { dire, h, pluriel, remplir, signaler, statut, zone } from "../noyau/dom.js";
+import { lien } from "../noyau/routeur.js";
+import { nature } from "./assistance.js";
+
+/** @param {Livre} livre @param {Generation} g @param {() => void} fermer @returns {Enfant} */
+export function resultatIa(livre, g, fermer) {
+  /** @template {keyof Resultats} T @param {T} _forme @returns {Resultats[T][]} */
+  const lire = (_forme) => g.etapes.filter((e) => e.statut === "reussie" && e.resultat).map((e) => /** @type {any} */ (e.resultat));
+  const reussies = g.etapes.filter((e) => e.statut === "reussie");
+  const ecartes = reussies.reduce((n, e) => n + Number(e.resultat?.["ecartes"] ?? 0), 0);
+  if (!reussies.length) return h("p", null, "Cette demande n'a produit aucun résultat.");
+
+  const contenu = () => {
+    switch (g.type) {
+      case "plan": return plan(livre, lire("plan").flatMap((r) => r.chapitres), fermer);
+      case "faits": return faits(livre, lire("faits").flatMap((r) => r.enonces), fermer);
+      case "citations": return citations(livre, lire("citations"), fermer);
+      case "bible": return bible(livre, lire("bible").flatMap((r) => r.elements), fermer);
+      case "resume": return resume(livre, g, lire("resume")[0]?.resume ?? "", fermer);
+      case "verification": return avis(livre, lire("verification")[0]);
+      case "coherence": return ecarts(livre, lire("coherence").flatMap((r) => r.ecarts), fermer);
+      case "correction": case "reformulation": return reecritures(livre, lire("paragraphes").flatMap((r) => r.paragraphes), fermer);
+      case "extrait": case "chapitre": return redaction(livre, g, lire("redaction"), fermer);
+      case "revision": return revision(livre, lire("revision")[0], fermer);
+    }
+  };
+  return [
+    nature(g, "L'IA peut se tromper. Rien ne change dans votre livre sans votre accord."),
+    reussies.length < g.etapes.length && h("p", { class: "attention" }, `${pluriel(reussies.length, "étape a abouti", "étapes ont abouti")} sur ${g.etapes.length}. Le résultat est incomplet.`),
+    ecartes > 0 && h("p", { class: "note" }, `${pluriel(ecartes, "élément écarté", "éléments écartés")} : citation introuvable ou référence inconnue.`),
+    contenu(),
+  ];
+}
+
+/**
+ * Liste à cocher. Rien n'est coché d'avance.
+ * @template T
+ * @param {{ elements: T[], rendu: (e: T) => Enfant, libelle: string, vide: string, valider: (choisis: T[]) => void | Promise<void> }} o
+ */
+function choix({ elements, rendu, libelle, vide, valider }) {
+  if (!elements.length) return h("p", null, vide);
+  /** @type {Set<number>} */
+  let choisis = new Set();
+  const bloc = h("div", { style: "display: contents" });
+  const actualiser = zone(bloc, () => {
+    const tous = choisis.size === elements.length;
+    return [
+      h("button", { class: "lien", onclick: () => { choisis = new Set(tous ? [] : elements.keys()); actualiser(); } }, tous ? "Tout décocher" : "Tout cocher"),
+      h("ul", { class: "cases" }, elements.map((e, i) =>
+        h("li", null, h("label", null,
+          h("input", { type: "checkbox", checked: choisis.has(i), onchange: () => { if (!choisis.delete(i)) choisis.add(i); actualiser(); } }),
+          h("span", null, rendu(e)))))),
+      h("div", { class: "actions" },
+        h("button", { disabled: !choisis.size, onclick: () => void Promise.resolve().then(() => valider(elements.filter((_, i) => choisis.has(i)))).catch(signaler) },
+          libelle, choisis.size > 0 && ` (${choisis.size})`)),
+    ];
+  });
+  return bloc;
+}
+
+const descriptions = (/** @type {Fait[]} */ liste) => liste.map((f) => h("small", null, decrireFait(f)));
+const chiffres = (/** @type {string[]} */ valeurs) => valeurs.length > 0
+  && h("p", { class: "attention" }, `Chiffres sans origine connue : ${valeurs.join(", ")}. Vérifiez-les ou retirez-les.`);
+
+/** @param {Livre} livre @param {string} id @param {() => void} fermer */
+function lienPassage(livre, id, fermer) {
+  const p = livre.moteur.trouverPassage(id);
+  if (!p || p.archive) return null;
+  const a = lien(`/livre/${livre.id}/ecrire/${p.chapitreId}#${id}`, { class: "lien" }, "Voir le passage");
+  a.addEventListener("click", fermer);
+  return a;
+}
+
+/** @param {Livre} livre @param {Resultats["plan"]["chapitres"]} chapitres @param {() => void} fermer */
+const plan = (livre, chapitres, fermer) => choix({
+  elements: chapitres, vide: "Aucun chapitre proposé.", libelle: "Ajouter les chapitres choisis",
+  rendu: (c) => [h("strong", null, c.titre), c.objectif],
+  valider: (l) => {
+    for (const c of l) livre.ajouterChapitre(c.titre, c.objectif);
+    dire(`${pluriel(l.length, "chapitre ajouté", "chapitres ajoutés")}.`);
+    fermer();
+  },
+});
+
+/** @param {Livre} livre @param {Resultats["faits"]["enonces"]} enonces @param {() => void} fermer */
+function faits(livre, enonces, fermer) {
+  const connus = new Set(livre.moteur.enonces(livre.id).filter((e) => !e.obsolete).map((e) => `${e.passageId}|${e.texte}`));
+  return choix({
+    elements: enonces.filter((e) => e.controlable && !connus.has(`${e.passageId}|${e.texte}`)),
+    vide: "Aucune nouvelle affirmation vérifiable.", libelle: "Vérifier les affirmations choisies",
+    rendu: (e) => [h("strong", { class: "citation" }, e.texte), descriptions(e.faits)],
+    valider: async (l) => {
+      livre.vider();
+      let ecartes = 0;
+      const ajoutes = l.flatMap((e) => {
+        // Le texte a pu changer depuis l'analyse, ou la phrase figurer deux fois.
+        try {
+          return [livre.moteur.ajouterEnonce(e.passageId, e.texte, { controlable: true, faits: e.faits })];
+        } catch {
+          ecartes++;
+          return [];
+        }
+      });
+      await livre.controler(ajoutes);
+      dire(`${pluriel(ajoutes.length, "affirmation ajoutée", "affirmations ajoutées")}.${ecartes ? ` ${pluriel(ecartes, "autre ne correspond", "autres ne correspondent")} plus au texte.` : ""}`);
+      fermer();
+    },
+  });
+}
+
+/** @param {Livre} livre @param {Resultats["citations"][]} lots @param {() => void} fermer */
+function citations(livre, lots, fermer) {
+  const connues = new Set(livre.moteur.references(livre.id).filter((r) => r.statut !== "retiree").map((r) => `${r.sourceId}|${r.contenu}`));
+  // Le moteur refait la recherche : le navigateur ne fait pas confiance au seul serveur.
+  const elements = lots.flatMap((l) => {
+    const source = livre.sources.find((s) => s.id === l.sourceId);
+    if (!source || source.statut === "retiree") return [];
+    return l.citations.filter((c) => !connues.has(`${source.id}|${c.extrait}`) && trouverCitation(source.texte, c.extrait).length > 0).map((c) => ({ ...c, source }));
+  });
+  return choix({
+    elements, vide: "Aucune nouvelle preuve trouvée.", libelle: "Enregistrer les preuves choisies",
+    rendu: (c) => [statut("bon", "Citation retrouvée"), h("strong", { class: "citation" }, `« ${c.extrait} »`), h("small", null, c.source.nom), descriptions(c.faits)],
+    valider: (l) => {
+      for (const c of l) livre.moteur.ajouterReference(livre.id, { type: "extrait", contenu: c.extrait, sourceId: c.source.id, faits: c.faits, statut: "confirmee" });
+      livre.change();
+      dire(`${pluriel(l.length, "preuve enregistrée", "preuves enregistrées")}.`);
+      fermer();
+    },
+  });
+}
+
+/** @param {Livre} livre @param {Resultats["bible"]["elements"]} elements @param {() => void} fermer */
+function bible(livre, elements, fermer) {
+  const connus = new Set(livre.moteur.references(livre.id).filter((r) => r.statut !== "retiree").map((r) => r.contenu));
+  return choix({
+    elements: elements.filter((e) => !connus.has(e.contenu)), vide: "Aucun nouvel élément.", libelle: "Ajouter aux propositions de la bible",
+    rendu: (e) => [h("strong", null, e.contenu), h("small", null, `Dans votre texte : « ${e.preuve} »`), descriptions(e.faits)],
+    valider: (l) => {
+      for (const { type, contenu, faits: f } of l) livre.moteur.ajouterReference(livre.id, { type, contenu, faits: f, statut: "proposee" });
+      livre.change();
+      dire("Propositions ajoutées. Confirmez-les dans la bible pour qu'elles servent aux contrôles.");
+      fermer();
+    },
+  });
+}
+
+/** @param {Livre} livre @param {Generation} g @param {string} texte @param {() => void} fermer */
+function resume(livre, g, texte, fermer) {
+  const id = g.etapes[0]?.entree.chapitreId;
+  return [
+    h("p", null, texte),
+    h("div", { class: "actions" },
+      id && livre.chapitres.some((c) => c.id === id) && h("button", { onclick: () => { livre.modifierChapitre(id, { resume: texte }); dire("Résumé enregistré avec le chapitre."); fermer(); } }, "Enregistrer ce résumé"),
+      h("button", { class: "discret", onclick: fermer }, "Ignorer"),
+    ),
+  ];
+}
+
+/** @type {Record<string, [Ton, string]>} */
+const RELATIONS = { soutient: ["bon", "Semble soutenir"], nuance: ["doute", "Soutient en partie"], contredit: ["doute", "Semble contredire"] };
+
+/** @param {Livre} livre @param {Resultats["verification"] | undefined} resultat */
+function avis(livre, resultat) {
+  const enonce = livre.moteur.enonces(livre.id).find((e) => e.id === resultat?.enonceId);
+  const liste = resultat?.avis ?? [];
+  return [
+    enonce && h("blockquote", null, enonce.texte),
+    !liste.length && h("p", null, "L'IA n'a trouvé aucune référence confirmée qui porte sur cette affirmation."),
+    h("ul", { class: "fiches" }, liste.map((a) => {
+      const [ton, libelle] = RELATIONS[a.relation] ?? ["doute", a.relation];
+      return h("li", null, statut(ton, libelle), h("p", { class: "citation" }, `« ${a.extrait} »`), h("p", null, a.explication));
+    })),
+    h("p", { class: "note" }, "C'est un avis, pas une validation. Votre décision se prend sur l'affirmation elle-même."),
+  ];
+}
+
+/** @param {Livre} livre @param {Resultats["coherence"]["ecarts"]} liste @param {() => void} fermer */
+function ecarts(livre, liste, fermer) {
+  if (!liste.length) return h("p", null, "L'IA n'a signalé aucune contradiction. Cela ne garantit pas qu'il n'y en ait aucune.");
+  const references = new Map(livre.moteur.references(livre.id).map((r) => [r.id, r.contenu]));
+  return h("ul", { class: "fiches" }, liste.map((e) =>
+    h("li", null,
+      statut("doute", e.certitude === "probable" ? "Contradiction probable" : "Contradiction possible"),
+      h("p", null, e.explication),
+      e.extraits.map((x) => h("div", { class: "preuve" }, h("p", { class: "citation" }, `« ${x.extrait} »`), lienPassage(livre, x.passageId, fermer))),
+      e.referenceIds.map((id) => h("div", { class: "preuve" }, h("small", null, livre.fiction ? "Bible" : "Preuve"), h("p", { class: "citation" }, references.get(id) ?? "Référence retirée"))),
+    )));
+}
+
+/**
+ * Un avant et un après. L'ancienne version reste dans l'historique.
+ * @param {Livre} livre
+ * @param {{ passageId: string, avant: string, texte: string, chiffres: string[] }} p
+ * @param {() => void} fermer
+ * @param {...Enfant} entete
+ */
+function proposition(livre, { passageId, avant, texte, chiffres: valeurs }, fermer, ...entete) {
+  const element = h("li");
+  const rendre = (ignoree = false) => {
+    const p = livre.moteur.trouverPassage(passageId);
+    const actuel = p && !p.archive ? p.texte : undefined;
+    if (ignoree) return remplir(element, h("p", { class: "note" }, "Proposition ignorée."));
+    remplir(element,
+      entete,
+      h("div", { class: "avant-apres" },
+        h("div", null, h("small", null, "Votre texte"), h("p", { class: "citation" }, avant)),
+        h("div", null, h("small", null, "Proposition"), h("p", { class: "citation" }, texte)),
+      ),
+      chiffres(valeurs),
+      actuel === texte ? statut("bon", "Appliquée")
+        : actuel !== avant ? h("p", { class: "attention" }, "Ce paragraphe a changé depuis la demande. La proposition ne peut plus s'appliquer.")
+        : h("div", { class: "actions" },
+            h("button", { onclick: () => { livre.vider(); livre.reecrire(passageId, texte); dire("Proposition appliquée. La version précédente reste dans l'historique."); rendre(); } }, "Appliquer"),
+            h("button", { class: "discret", onclick: () => rendre(true) }, "Ignorer"),
+            lienPassage(livre, passageId, fermer),
+          ),
+    );
+  };
+  rendre();
+  return element;
+}
+
+/** @param {Livre} livre @param {Resultats["paragraphes"]["paragraphes"]} liste @param {() => void} fermer */
+function reecritures(livre, liste, fermer) {
+  if (!liste.length) return h("p", null, "L'IA ne propose aucun changement.");
+  return h("ul", { class: "fiches" }, liste.map((p) =>
+    proposition(livre, { passageId: p.passageId, avant: p.avant, texte: p.texte, chiffres: p.chiffresAjoutes }, fermer, h("p", null, p.explication))));
+}
+
+/** @type {Record<string, string>} */
+const CATEGORIES = { structure: "Structure", clarte: "Clarté", rythme: "Rythme", style: "Style", repetition: "Répétition", coherence: "Cohérence", preuve: "Preuve" };
+
+/** @param {Livre} livre @param {Resultats["revision"] | undefined} resultat @param {() => void} fermer */
+function revision(livre, resultat, fermer) {
+  if (!resultat) return null;
+  return [
+    h("p", null, resultat.synthese),
+    h("ul", { class: "fiches" }, resultat.remarques.map((r) => {
+      const entete = () => [h("strong", null, CATEGORIES[r.categorie] ?? r.categorie), h("p", null, r.conseil)];
+      return r.proposition !== null
+        ? proposition(livre, { passageId: r.passageId, avant: r.avant, texte: r.proposition, chiffres: r.chiffresAjoutes }, fermer, entete())
+        : h("li", null, entete(), h("p", { class: "citation" }, `« ${r.extrait} »`), lienPassage(livre, r.passageId, fermer));
+    })),
+  ];
+}
+
+/** @param {Livre} livre @param {Generation} g @param {Resultats["redaction"][]} resultats @param {() => void} fermer */
+function redaction(livre, g, resultats, fermer) {
+  const chapitreId = g.etapes[0]?.entree.chapitreId;
+  const paragraphes = resultats.flatMap((r) => r.paragraphes);
+  const manques = resultats.flatMap((r) => r.manques);
+  const references = new Map(livre.moteur.references(livre.id).map((r) => [r.id, r.faits[0] ? decrireFait(r.faits[0]) : r.contenu]));
+  return [
+    manques.length > 0 && h("div", { class: "attention" }, h("p", null, "Informations absentes de vos références, à compléter :"), h("ul", { class: "puces" }, manques.map((m) => h("li", null, m)))),
+    h("div", { class: "prose brouillon" }, paragraphes.map((p) =>
+      h("div", null,
+        h("p", null, p.texte),
+        p.referenceIds.length > 0 && h("small", null, `D'après : ${p.referenceIds.map((id) => references.get(id) ?? "référence retirée").join(" ; ")}`),
+        chiffres(p.chiffresAjoutes),
+      ))),
+    h("p", { class: "note" }, "Les références indiquées sont celles que l'IA déclare avoir suivies. Vérifiez les affirmations après l'ajout."),
+    h("div", { class: "actions" },
+      h("button", {
+        disabled: !chapitreId || !livre.chapitres.some((c) => c.id === chapitreId),
+        onclick: () => {
+          if (!chapitreId) return;
+          livre.ajouterBlocs(chapitreId, paragraphes.map(({ texte }) => ({ texte })));
+          dire("Texte ajouté à la fin du chapitre.");
+          fermer();
+        },
+      }, "Ajouter à la fin du chapitre"),
+      h("button", { class: "discret", onclick: fermer }, "Garder pour plus tard"),
+    ),
+  ];
+}

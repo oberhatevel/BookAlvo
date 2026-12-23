@@ -17,7 +17,7 @@
 | Comparatif des trois modèles | Prêt, à lancer après accord sur le budget |
 | Charte graphique (`charte/`) | Appliquée à tous les écrans, en clair uniquement |
 | Application (`/app/`) : plan, éditeur, sources, bible, vérification, historique, compte | Codée en React et testée dans Chromium |
-| Réécriture de l'application sans compilation (`appli/`, servie sous `/app2/`) | En cours : accès, liste des livres et compte réécrits et testés ; logique du livre et bibliothèques prêtes ; écran du livre à faire |
+| Réécriture de l'application sans compilation (`appli/`, servie sous `/app2/`) | Tous les écrans sont réécrits : le parcours complet de l'application React réussit aussi sur `/app2/`. Reste à faire : remplacer `/app/`, retirer `web/`, ajouter la PWA |
 | Site public (`/`) : accueil commun aux deux cibles (livres professionnels, romans), cinq outils gratuits, générés par Python | Codé et testé dans Chromium ; mentions légales en attente de `site/config.json` |
 | Import PDF, Word et texte ; export Word avec notes de bas de page | Codé |
 | Export EPUB, couverture, traduction | À faire |
@@ -96,6 +96,29 @@ npm run appli
 ```bash
 npm run test:appli
 ```
+
+Le parcours complet et les mesures se lancent sur l'une ou l'autre application :
+
+```bash
+BOOKALVO_APP=/app2/ npm run test:interface
+BOOKALVO_APP=/app2/ npm run test:performance
+```
+
+Mesures du 23 décembre 2026 sur un roman de 60 000 mots (20 chapitres), dans Chromium, sur la machine de développement :
+
+| Mesure | React (`/app/`) | Sans compilation (`/app2/`) |
+|---|---|---|
+| Poids transféré, livre ouvert | 1 160 Ko | 993 Ko |
+| Réouverture du livre sur un chapitre | 130 à 170 ms | 160 à 220 ms |
+| Import et enregistrement du roman | 3,8 s | 4,2 s |
+| Changement de chapitre | 85 à 90 ms | 55 à 75 ms |
+| Touche la plus lente pendant la frappe | 24 ms | 24 ms |
+| Tâches de plus de 50 ms pendant la frappe | 0 | 0 |
+
+### Photos de la page d'accueil
+
+Les originaux sont dans `site/photos/originaux/`. `python3 site/photos.py` (Pillow) en tire les variantes WebP de `site/statique/photos/` et `site/photos/photos.json` ; à relancer seulement quand une photo change. Dans une page, `{{photo:NOM|sizes|alt|classe}}` produit l'image avec `srcset`, dimensions et chargement différé. Une photo absente est signalée à la génération et n'est pas affichée.
+
 
 ### Parcours moteur, API et MySQL
 

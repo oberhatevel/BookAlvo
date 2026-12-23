@@ -61,6 +61,25 @@ def remplir(texte: str, valeurs: dict, origine) -> str:
     return re.sub(r'\{\{\s*([\w.]+)\s*\}\}', valeur, texte)
 
 
+def photos(texte: str, origine) -> str:
+    """Remplace {{photo:NOM|sizes|alt|classe}} par une image aux variantes préparées par site/photos.py."""
+    manifeste = json.loads((SITE / 'photos' / 'photos.json').read_text(encoding='utf8'))
+
+    def image(m):
+        nom, sizes, alt, classe = (m.group(1).split('|') + ['', '', ''])[:4]
+        photo = manifeste.get(nom)
+        variantes = [l for l in (photo or {}).get('variantes', []) if (SITE / 'statique' / 'photos' / f'{nom}-{l}.webp').is_file()]
+        if not variantes:
+            # Pas d'image cassée : la page reste lisible sans la photo.
+            print(f'Photo manquante : {nom} ({origine.name}).', file=sys.stderr)
+            return ''
+        srcset = ', '.join(f'/site/photos/{nom}-{l}.webp {l}w' for l in variantes)
+        defaut = min(variantes, key=lambda l: abs(l - 800))
+        return (f'<img class="{("photo " + classe).strip()}" src="/site/photos/{nom}-{defaut}.webp" srcset="{srcset}" sizes="{html.escape(sizes)}" '
+                f'width="{photo["largeur"]}" height="{photo["hauteur"]}" alt="{html.escape(alt)}" loading="lazy" decoding="async">')
+    return re.sub(r'\{\{photo:([^}]+)\}\}', image, texte)
+
+
 def carte(page: dict) -> str:
     return (f'<li class="carte"><h3><a href="{page["adresse"]}">{html.escape(page["nom"])}</a></h3>'
             f'<p>{html.escape(page["resume"])}</p></li>')
@@ -79,6 +98,7 @@ class Controle(HTMLParser):
         if balise == 'img' and 'alt' not in a: self.images_sans_alt += 1
         for cle in ('href', 'src'):
             if a.get(cle): self.liens.append(a[cle])
+        self.liens += [variante.split()[0] for variante in a.get('srcset', '').split(',') if variante.strip()]
 
 
 def generer(sortie: Path) -> None:
@@ -117,7 +137,7 @@ def generer(sortie: Path) -> None:
                                '<li><a href="/confidentialite/">Confidentialité</a></li>') if legal else ''
 
     for page in pages:
-        contenu = remplir(page['contenu'], valeurs, page['fichier'])
+        contenu = remplir(photos(page['contenu'], page['fichier']), valeurs, page['fichier'])
         if page.get('type') == 'outil':
             autres = ''.join(carte(p) for p in outils if p is not page)
             contenu = (f'<div class="largeur section">\n<nav class="fil" aria-label="Fil d\'Ariane"><a href="/outils-gratuits/">Outils gratuits</a>'

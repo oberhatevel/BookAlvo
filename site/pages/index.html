@@ -70,37 +70,39 @@ script: site.js
 <section class="largeur section" id="parcours" aria-labelledby="titre-parcours">
   <h2 id="titre-parcours">Quel livre souhaitez-vous écrire ?</h2>
   <div class="parcours">
-    <article class="parcours-carte info">
-      <p class="ba-meta">Livres professionnels</p>
-      <h3>Transformez votre expertise en livre.</h3>
-      <p>Organisez vos connaissances, exploitez vos documents et rédigez un ouvrage structuré dont vous pouvez vérifier les sources.</p>
-      <ul class="coches">
-        <li>Import de documents PDF, Word et texte</li>
-        <li>Plan par chapitres</li>
-        <li>Citations vérifiées mot pour mot</li>
-        <li>Affirmations non étayées signalées</li>
-        <li>Sources en notes de bas de page</li>
-      </ul>
-      <p class="actions">
-        <a class="ba-btn primary" href="/app/" data-retenir="pro">Créer mon livre professionnel</a>
-        <button type="button" class="ba-btn" data-choisir="pro" aria-pressed="false">Adapter la page à ce projet</button>
-      </p>
+    <article class="parcours-carte">
+      {{photo:01-consultant|(min-width: 1264px) 588px, (min-width: 760px) 46vw, 92vw||pos-consultant}}
+      <div class="parcours-texte">
+        <h3>Livre professionnel</h3>
+        <p>Transformez vos documents en chapitres et retrouvez la source de chaque affirmation.</p>
+        <ul class="coches">
+          <li>Import de documents PDF, Word et texte</li>
+          <li>Citations vérifiées mot pour mot</li>
+          <li>Affirmations non étayées signalées</li>
+          <li>Sources en notes de bas de page</li>
+        </ul>
+        <p class="actions">
+          <a class="ba-btn primary" href="/app/" data-retenir="pro">Créer mon livre professionnel</a>
+          <button type="button" class="ba-btn" data-choisir="pro" aria-pressed="false">Adapter la page à ce projet</button>
+        </p>
+      </div>
     </article>
-    <article class="parcours-carte ambre">
-      <p class="ba-meta">Romans et fiction</p>
-      <h3>Donnez vie à votre imagination.</h3>
-      <p>Développez votre intrigue, construisez vos personnages et préservez la cohérence de votre univers au fil des chapitres.</p>
-      <ul class="coches">
-        <li>Fiches de personnages, de lieux et d’événements</li>
-        <li>Plan par chapitres</li>
-        <li>Mémoire narrative</li>
-        <li>Cohérence chronologique, retours en arrière compris</li>
-        <li>Votre texte, jamais réécrit sans votre accord</li>
-      </ul>
-      <p class="actions">
-        <a class="ba-btn primary" href="/app/" data-retenir="fiction">Commencer mon roman</a>
-        <button type="button" class="ba-btn" data-choisir="fiction" aria-pressed="false">Adapter la page à ce projet</button>
-      </p>
+    <article class="parcours-carte">
+      {{photo:02-romanciere|(min-width: 1264px) 588px, (min-width: 760px) 46vw, 92vw||pos-romanciere}}
+      <div class="parcours-texte">
+        <h3>Roman et fiction</h3>
+        <p>Développez votre intrigue et suivez vos personnages d’un chapitre à l’autre.</p>
+        <ul class="coches">
+          <li>Fiches de personnages, de lieux et d’événements</li>
+          <li>Mémoire narrative</li>
+          <li>Cohérence chronologique, retours en arrière compris</li>
+          <li>Votre texte, jamais réécrit sans votre accord</li>
+        </ul>
+        <p class="actions">
+          <a class="ba-btn primary" href="/app/" data-retenir="fiction">Commencer mon roman</a>
+          <button type="button" class="ba-btn" data-choisir="fiction" aria-pressed="false">Adapter la page à ce projet</button>
+        </p>
+      </div>
     </article>
   </div>
   <p class="ba-meta" id="choix-courant" role="status"></p>
@@ -133,8 +135,14 @@ script: site.js
     <li><h3>Historique des versions</h3><p>Revenez sur n’importe quelle modification.</p></li>
     <li><h3>Export Word</h3><p>Récupérez un manuscrit exploitable par un éditeur ou un imprimeur.</p></li>
   </ul>
-  <div class="demos">
-    <figure class="extrait" data-pour="tous pro" aria-label="Démonstration : une affirmation et sa source">
+  <div class="onglets demo-choix" role="group" aria-label="Exemple présenté">
+    <button type="button" class="onglet" data-choisir="pro" aria-pressed="true">Livre professionnel</button>
+    <button type="button" class="onglet" data-choisir="fiction" aria-pressed="false">Roman et fiction</button>
+  </div>
+  <div class="demo-mode" data-vue="pro">
+    <h3>Retrouvez l’origine de chaque affirmation</h3>
+    <div class="cadre large">{{photo:04-sources|(min-width: 1264px) 576px, (min-width: 960px) 46vw, 92vw||}}</div>
+    <figure class="extrait" aria-label="Démonstration : une affirmation et sa source">
       <div class="page">
         <p class="ba-meta">Extrait du manuscrit</p>
         <p><mark>62 % des entreprises françaises ont modifié leur organisation.</mark></p>
@@ -145,7 +153,11 @@ script: site.js
         <ul class="choix" aria-label="Actions possibles"><li>Consulter la source</li><li>Reformuler</li></ul>
       </figcaption>
     </figure>
-    <figure class="extrait" data-pour="tous fiction" aria-label="Démonstration : une scène et la fiche d’un personnage">
+  </div>
+  <div class="demo-mode" data-vue="fiction">
+    <h3>Gardez le fil de votre récit</h3>
+    <div class="cadre large">{{photo:05-bureau|(min-width: 1264px) 576px, (min-width: 960px) 46vw, 92vw||pos-bureau}}</div>
+    <figure class="extrait" aria-label="Démonstration : une scène et la fiche d’un personnage">
       <div class="page">
         <p class="ba-meta">Extrait du manuscrit</p>
         <p><mark>Léa venait de célébrer son vingt-huitième anniversaire.</mark></p>
@@ -158,6 +170,30 @@ script: site.js
     </figure>
   </div>
   <p class="note" data-tone="info">La vérification des citations est faite par un programme, pas par une IA. Une assistance par IA, facultative, est en cours d’ouverture : elle propose, vous décidez.</p>
+</section>
+
+<section class="largeur section" id="exemples" aria-labelledby="titre-exemples">
+  <h2 id="titre-exemples">Un espace pour chaque projet d’écriture</h2>
+  <div class="collections">
+    <figure>
+      <div class="cadre contenu">{{photo:06-guides|(min-width: 1264px) 588px, (min-width: 760px) 46vw, 92vw||}}</div>
+      <figcaption><strong>Livres professionnels</strong> Décider · Transmettre · Faire équipe</figcaption>
+    </figure>
+    <figure>
+      <div class="cadre contenu">{{photo:07-romans|(min-width: 1264px) 588px, (min-width: 760px) 46vw, 92vw||}}</div>
+      <figcaption><strong>Romans et fiction</strong> Les Marées · Le Phare · La Lisière</figcaption>
+    </figure>
+  </div>
+  <p class="ba-meta">Couvertures fictives créées pour la démonstration.</p>
+</section>
+
+<section class="largeur section resultat" id="publication" aria-labelledby="titre-publication">
+  <div class="texte">
+    <h2 id="titre-publication">Préparez votre livre pour la publication</h2>
+    <p>Quand votre manuscrit est prêt, exportez-le au format Word, avec vos sources en notes de bas de page. L’export EPUB est en préparation.</p>
+    <p>Vous confiez ensuite ce fichier à l’éditeur, à l’imprimeur ou à la plateforme de votre choix : BookAlvo n’imprime pas et ne diffuse pas les livres.</p>
+  </div>
+  {{photo:03-premier-livre|(min-width: 1264px) 640px, (min-width: 960px) 52vw, 92vw|Une autrice découvre son premier exemplaire imprimé.|pos-livre}}
 </section>
 
 <section class="largeur section" id="tarifs" aria-labelledby="titre-tarifs">
@@ -218,14 +254,12 @@ script: site.js
   <p class="suite"><a href="/outils-gratuits/">Voir tous les outils gratuits</a></p>
 </section>
 
-<section class="appel">
-  <div class="largeur">
-    <h2>Commencez votre livre aujourd’hui</h2>
-    <p>Partez d’une idée, de vos documents ou d’un manuscrit existant.</p>
-    <p class="actions">
-      <a class="ba-btn primary" href="/app/" data-pour="tous">Créer mon livre</a>
-      <a class="ba-btn primary" href="/app/" data-pour="pro" data-retenir="pro">Créer mon ouvrage</a>
-      <a class="ba-btn primary" href="/app/" data-pour="fiction" data-retenir="fiction">Commencer mon roman</a>
-    </p>
+<section class="bandeau" aria-labelledby="titre-bandeau">
+  <div class="bandeau-cadre">
+    <div class="bandeau-texte">
+      <h2 id="titre-bandeau">Votre prochain chapitre commence aujourd’hui.</h2>
+      <p class="actions"><a class="ba-btn" href="/app/">Créer mon livre</a></p>
+    </div>
+    {{photo:08-bandeau|100vw||}}
   </div>
 </section>

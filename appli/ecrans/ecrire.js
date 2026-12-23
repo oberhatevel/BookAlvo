@@ -1,0 +1,400 @@
+// Écrire : le chapitre, son éditeur, et le panneau de contrôle, de rédaction et d'historique.
+/** @import { Fait } from "../../src/index.js" */
+/** @import { Enfant } from "../noyau/dom.js" */
+/** @import { Selection, VersionPassage, Vue } from "../types.d.ts" */
+/** @import { Livre } from "../livre/livre.js" */
+import { api } from "../api.js";
+import { creerEditeur } from "../editeur/editeur.js";
+import { decrireFait } from "../livre/etat.js";
+import { champ, date, formulaire, h, nombre, ouvrirDialogue, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js";
+import { lien, naviguer } from "../noyau/routeur.js";
+import { affirmation } from "./affirmation.js";
+import { lancerIa } from "./assistance.js";
+import { champsFait, lireFait } from "./champs-fait.js";
+import { ETATS } from "./plan.js";
+
+const INTENTIONS = { plus_clair: "Plus clair", plus_court: "Plus court", plus_vivant: "Plus vivant", plus_soutenu: "Plus soutenu" };
+const PANNEAUX = /** @type {const} */ ({ verifier: "Vérifier", rediger: "Rédiger", historique: "Historique" });
+const sansDialogue = () => !document.querySelector("dialog[open]");
+
+/** @param {Livre} livre @returns {Vue} */
+export function ecrire(livre) {
+  const element = h("main");
+  /** @type {keyof typeof PANNEAUX} */
+  let panneau = "verifier";
+  let concentration = false;
+  /** @type {ReturnType<typeof atelier> | undefined} */
+  let courant;
+
+  const touche = (/** @type {KeyboardEvent} */ e) => {
+    if (e.key !== "Escape" || !sansDialogue() || !courant) return;
+    courant.fermerVolets();
+    if (concentration) courant.concentrer(false);
+  };
+  addEventListener("keydown", touche);
+
+  /** @param {string | undefined} chapitreId */
+  function aller(chapitreId) {
+    const premier = livre.chapitres[0];
+    if (!premier) {
+      courant?.fermer();
+      courant = undefined;
+      element.className = "page";
+      return remplir(element, h("h1", null, "Écrire"),
+        h("div", { class: "vide" }, h("p", null, "Votre livre n'a pas encore de chapitre. ", lien(`/livre/${livre.id}/plan`, null, "Commencer par le plan"))));
+    }
+    if (!livre.chapitres.some((c) => c.id === chapitreId)) return naviguer(`/livre/${livre.id}/ecrire/${premier.id}`, { remplacer: true });
+    if (courant?.chapitreId !== chapitreId) courant?.fermer();
+    const ouvert = /** @type {NonNullable<typeof courant>} */ (courant?.chapitreId === chapitreId ? courant : atelier(/** @type {string} */ (chapitreId)));
+    courant = ouvert;
+    ouvert.montrer(decodeURIComponent(location.hash.slice(1)));
+  }
+
+  /** @param {string} chapitreId */
+  function atelier(chapitreId) {
+    /** @type {Selection} */
+    let selection = { passageId: null, texte: "", debut: 0 };
+    /** @type {string | null} paragraphe du curseur, s'il est bien dans ce chapitre */
+    let passageId = null;
+    let cibleMontree = "";
+    /** @type {(() => void) | undefined} */
+    let fermerPanneau;
+    /** @type {((contenu: boolean) => void) | undefined} */
+    let actualiserPanneau;
+    /** @type {HTMLButtonElement | undefined} */
+    let boutonSelection;
+
+    // --- Volets : colonnes sur grand écran, panneaux refermables sur petit écran ---
+    /** @param {string} nom @param {"gauche" | "droite"} cote @param {HTMLElement} declencheur @param {...Enfant} enfants */
+    const volet = (nom, cote, declencheur, ...enfants) => {
+      const voile = h("div", { class: `voile ${cote}`, onclick: () => basculer(false) });
+      const aside = h("aside", { class: `colonne ${cote}`, "aria-label": nom },
+        h("header", null, h("h2", null, nom), h("button", { class: "discret fermer", onclick: () => basculer(false) }, "Fermer")), enfants);
+      /** @param {boolean} ouvert */
+      const basculer = (ouvert) => {
+        if (ouvert === aside.classList.contains("ouvert")) return;
+        aside.classList.toggle("ouvert", ouvert);
+        declencheur.setAttribute("aria-expanded", String(ouvert));
+        if (ouvert) {
+          aside.before(voile);
+          /** @type {HTMLElement | null} */ (aside.querySelector(".fermer"))?.focus({ preventScroll: true });
+        } else {
+          voile.remove();
+          if (declencheur.isConnected) declencheur.focus({ preventScroll: true });
+        }
+      };
+      declencheur.addEventListener("click", () => basculer(true));
+      return { aside, basculer };
+    };
+
+    // --- Feuille ---
+    const nomContexte = livre.fiction ? "Bible et contrôle" : "Preuves et contrôle";
+    const pourPlan = h("button", { class: "discret pour-plan", "aria-expanded": "false" }, "Chapitres");
+    const pourContexte = h("button", { class: "discret pour-contexte", "aria-expanded": "false" }, nomContexte);
+    const pourConcentration = h("button", { class: "discret", onclick: () => concentrer(!concentration) });
+    const meta = h("p", { class: "ba-meta" });
+    const titre = h("h1", { class: "ba-title" });
+    const menu = h("ol", { class: "menu" });
+    const zonePanneau = h("div", { style: "display: contents" });
+    const bascule = h("div", { class: "bascule", role: "tablist" });
+
+    /** @param {boolean} actif */
+    function concentrer(actif) {
+      concentration = actif;
+      element.className = `atelier ${concentration ? "concentration" : ""}`;
+      pourConcentration.setAttribute("aria-pressed", String(concentration));
+      pourConcentration.textContent = concentration ? "Quitter la concentration" : "Se concentrer";
+    }
+
+    const editeur = creerEditeur({
+      livre,
+      chapitreId,
+      selectionner(s) {
+        if (selection.passageId === s.passageId && selection.texte === s.texte && selection.debut === s.debut) return;
+        selection = s;
+        const nouveau = s.passageId && livre.moteur.trouverPassage(s.passageId)?.chapitreId === chapitreId ? s.passageId : null;
+        if (nouveau !== passageId) {
+          passageId = nouveau;
+          // L'éditeur est en train d'appliquer une transaction : on attend qu'il ait fini.
+          queueMicrotask(() => {
+            if (courant?.chapitreId !== chapitreId) return;
+            editeur.actualiser(passageId);
+            ouvrirPanneau();
+          });
+        } else if (boutonSelection) boutonSelection.disabled = !s.texte.trim();
+      },
+    });
+
+    const gauche = volet("Chapitres", "gauche", pourPlan, menu);
+    const droite = volet(nomContexte, "droite", pourContexte, bascule, zonePanneau);
+    const fermerVolets = () => {
+      gauche.basculer(false);
+      droite.basculer(false);
+    };
+
+    function enTete() {
+      const chapitre = livre.chapitres.find((c) => c.id === chapitreId);
+      if (!chapitre) return;
+      meta.textContent = `Chapitre ${livre.chapitres.indexOf(chapitre) + 1} · ${ETATS[chapitre.etat]} · ${pluriel(livre.mots(chapitreId), "mot")}`;
+      titre.textContent = chapitre.titre;
+      const cle = JSON.stringify(livre.chapitres.map((c) => [c.id, c.titre]));
+      if (menu.dataset["cle"] === cle) return;
+      menu.dataset["cle"] = cle;
+      remplir(menu, livre.chapitres.map((c, i) => {
+        const a = lien(`/livre/${livre.id}/ecrire/${c.id}`, { "aria-current": c.id === chapitreId && "page" }, `${i + 1}. ${c.titre}`);
+        a.addEventListener("click", () => gauche.basculer(false));
+        return h("li", null, a);
+      }));
+    }
+
+    function ouvrirPanneau() {
+      fermerPanneau?.();
+      fermerPanneau = actualiserPanneau = boutonSelection = undefined;
+      remplir(bascule, Object.entries(PANNEAUX).map(([v, l]) =>
+        h("button", { role: "tab", "aria-selected": String(panneau === v), onclick: () => { panneau = /** @type {keyof typeof PANNEAUX} */ (v); ouvrirPanneau(); } }, l)));
+      if (panneau === "verifier") panneauVerifier();
+      else if (panneau === "rediger") panneauRediger();
+      else panneauHistorique();
+    }
+
+    function panneauVerifier() {
+      const id = passageId;
+      if (!id) return remplir(zonePanneau, h("p", { class: "note" }, "Placez le curseur dans un paragraphe pour voir ses affirmations."));
+      const { moteur } = livre;
+      const moment = h("input", {
+        id: "moment", type: "number", step: "any", value: moteur.passage(id).moment ?? "",
+        onblur: () => {
+          const v = moment.value.trim();
+          const annee = v ? Number(v) : null;
+          if ((moteur.passage(id).moment ?? null) !== annee) {
+            moteur.modifierPassage(id, { moment: annee });
+            livre.change();
+          }
+        },
+      });
+      /** @param {import("../types.d.ts").TypeGeneration} type @param {Record<string, unknown>} [plus] */
+      const ia = (type, plus) => lancerIa(livre, { type, etapes: [{ passageIds: [id], ...plus }] });
+      const intention = h("select", {
+        id: "intention",
+        onchange: () => {
+          ia("reformulation", { intention: intention.value });
+          intention.value = "";
+        },
+      }, h("option", { value: "", disabled: true, selected: true }, "Choisir une intention"), Object.entries(INTENTIONS).map(([v, l]) => h("option", { value: v }, l)));
+      boutonSelection = h("button", {
+        disabled: !selection.texte.trim(),
+        onmousedown: (/** @type {Event} */ e) => e.preventDefault(),
+        onclick: () => {
+          livre.vider();
+          ajouterAffirmation(id, selection);
+        },
+      }, "Vérifier la sélection");
+      const liste = h("div", { style: "display: contents" });
+      const redessiner = zone(liste, () => {
+        const siennes = moteur.enonces(livre.id).filter((e) => e.passageId === id).sort((a, b) => a.debut - b.debut);
+        return [
+          !siennes.length && h("p", { class: "note" }, `Sélectionnez une phrase de ce paragraphe pour la comparer à ${livre.fiction ? "la bible" : "vos preuves"}.`),
+          h("ul", { class: "affirmations" }, siennes.map((e) => affirmation(livre, e))),
+        ];
+      });
+      actualiserPanneau = (contenu) => contenu && redessiner();
+      remplir(zonePanneau,
+        livre.fiction && h("div", { class: "champ" }, h("label", { for: "moment" }, "Année de cette scène"), moment, h("small", null, "Utile pour les flashbacks et les âges.")),
+        h("div", { class: "actions" }, boutonSelection),
+        h("details", { class: "outils-ia" },
+          h("summary", null, "Aide de l'IA sur ce passage"),
+          h("div", { class: "actions" },
+            h("button", { class: "discret", onclick: () => ia("faits") }, "Repérer les affirmations"),
+            h("button", { class: "discret", onclick: () => ia("correction") }, "Corriger"),
+          ),
+          h("div", { class: "champ" }, h("label", { for: "intention" }, "Reformuler"), intention),
+        ),
+        liste,
+      );
+    }
+
+    /** @param {string} id @param {Selection} choisie */
+    function ajouterAffirmation(id, choisie) {
+      const references = livre.moteur.references(livre.id).filter((r) => r.statut === "confirmee");
+      const texte = choisie.texte.trim();
+      const debut = choisie.debut + choisie.texte.indexOf(texte);
+      const champs = h("div", { style: "display: contents" });
+      /** @param {Fait} [modele] */
+      const preremplir = (modele) => {
+        // La valeur n'est jamais recopiée : c'est elle que l'auteur doit lire dans son texte.
+        const { valeur: _v, validite: _p, moment: _m, ...prerempli } = modele ?? /** @type {Partial<Fait>} */ ({});
+        remplir(champs, champsFait(livre, { fait: prerempli }));
+      };
+      preremplir();
+      ouvrirDialogue({ titre: "Vérifier une affirmation", large: true }, (fermer) => {
+        const comparer = h("select", { id: "comparer", onchange: () => preremplir(references.find((r) => r.id === comparer.value)?.faits[0]) },
+          h("option", { value: "" }, "Toutes les références du même sujet"),
+          references.map((r) => h("option", { value: r.id }, (r.faits[0] ? decrireFait(r.faits[0]) : r.contenu).slice(0, 120))));
+        return [
+          h("blockquote", null, texte),
+          references.length > 0 && h("div", { class: "champ" },
+            h("label", { for: "comparer" }, "Comparer avec"), comparer, h("small", null, "Reprend le sujet et la caractéristique de cette référence.")),
+          formulaire({
+            libelle: "Vérifier",
+            annuler: fermer,
+            envoyer: async (d) => {
+              const e = livre.moteur.ajouterEnonce(id, texte, { debut, faits: [lireFait(d)] });
+              await livre.controler([e]);
+              fermer();
+            },
+          }, h("p", null, "Que dit votre texte ?"), champs),
+        ];
+      });
+    }
+
+    function panneauRediger() {
+      const confirmees = () => livre.moteur.references(livre.id).filter((r) => r.statut === "confirmee");
+      const bloc = h("div", { style: "display: contents" });
+      // Redessiné seulement si les références ou la validation du plan changent : la saisie en cours est gardée.
+      const redessiner = zone(bloc, () => {
+        const references = confirmees();
+        const valide = !!livre.projet.planValideLe;
+        return formulaire({
+          libelle: valide ? "Rédiger les sections" : "Rédiger un extrait",
+          envoyer: (d) => {
+            const sections = (d["sections"] ?? "").split("\n").map((s) => s.trim()).filter(Boolean);
+            if (!sections.length) throw new Error("Indiquez au moins une section.");
+            if (!valide && sections.length > 1) throw new Error("Une seule section pour un extrait. Validez le plan pour rédiger tout le chapitre.");
+            const referenceIds = references.filter((r) => d[r.id]).map((r) => r.id);
+            lancerIa(livre, { type: valide ? "chapitre" : "extrait", etapes: sections.map((section) => ({ chapitreId, section, referenceIds })) });
+          },
+        },
+          champ({
+            libelle: valide ? "Sections, une par ligne" : "Section à rédiger", nom: "sections", lignes: valide ? 4 : 2, requis: true,
+            aide: valide ? "Le coût s'affiche avant le lancement. Rédiger un premier chapitre utilise un crédit pour ce livre." : "Extrait d'essai. Validez le plan pour rédiger le chapitre entier.",
+          }),
+          references.length > 0 && h("fieldset", { class: "cases" },
+            h("legend", null, livre.fiction ? "Éléments de la bible à respecter" : "Preuves à utiliser"),
+            references.map((r) => h("label", null,
+              h("input", { type: "checkbox", name: r.id, checked: references.length <= 20 }),
+              h("span", null, r.faits[0] ? decrireFait(r.faits[0]) : r.contenu))),
+          ),
+        );
+      }, () => JSON.stringify([!!livre.projet.planValideLe, confirmees().map((r) => [r.id, r.version])]));
+      actualiserPanneau = (contenu) => contenu && redessiner();
+      remplir(zonePanneau, bloc, h("p", { class: "note" }, lien(`/livre/${livre.id}/assistance`, null, "Retrouver les textes déjà proposés")));
+    }
+
+    function panneauHistorique() {
+      const id = passageId;
+      /** @type {VersionPassage[]} */
+      let versions = [];
+      let abandon = false;
+      let enregistre = false;
+      const bloc = h("div", { style: "display: contents" });
+      const redessiner = zone(bloc, () => {
+        const actuel = id ? livre.moteur.passage(id).texte : "";
+        const vus = new Set([actuel]);
+        const anciennes = versions.filter((v) => v.texte && !vus.has(v.texte) && vus.add(v.texte));
+        const retires = livre.moteur.etat(livre.id).passages.filter((p) => p.archive && p.chapitreId === chapitreId && p.texte.trim());
+        return [
+          h("h2", null, "Versions du paragraphe"),
+          !id ? h("p", { class: "note" }, "Placez le curseur dans un paragraphe.")
+            : !anciennes.length && h("p", { class: "note" }, enregistre ? "Aucune version antérieure." : "Disponible après l'enregistrement."),
+          h("ul", { class: "fiches" }, anciennes.map((v) =>
+            h("li", null,
+              h("small", null, `${date(v.creeLe.replace(" ", "T") + (v.creeLe.includes("T") ? "" : "Z"))}, version ${v.version}`),
+              h("p", null, v.texte),
+              h("button", { class: "lien", onclick: () => { if (!id) return; livre.vider(); livre.reecrire(id, v.texte); } }, "Revenir à cette version"),
+            ))),
+          h("h2", null, "Paragraphes supprimés"),
+          !retires.length && h("p", { class: "note" }, "Aucun dans ce chapitre."),
+          h("ul", { class: "fiches" }, retires.slice(-50).reverse().map((p) =>
+            h("li", null,
+              h("p", null, p.texte),
+              h("button", {
+                class: "lien",
+                onclick: () => tenter(() => {
+                  livre.vider();
+                  livre.moteur.restaurerPassage(p.id, chapitreId, livre.moteur.passagesDuChapitre(livre.id, chapitreId).length);
+                  livre.texteModifie();
+                }),
+              }, "Remettre à la fin du chapitre"),
+            ))),
+          h("p", { class: "note" }, `${nombre(livre.moteur.passagesDuChapitre(livre.id, chapitreId).length)} paragraphes dans ce chapitre.`),
+        ];
+      });
+      const charger = () => {
+        const etat = livre.sauvegarde.etat === "enregistre";
+        if (etat === enregistre) return;
+        enregistre = etat;
+        versions = [];
+        redessiner();
+        // Un paragraphe tout juste créé n'est pas encore connu du serveur.
+        if (id && enregistre) {
+          void api("GET", `projets/${livre.id}/passages/${id}/versions`).then((/** @type {VersionPassage[]} */ v) => {
+            if (abandon || !enregistre) return;
+            versions = v;
+            redessiner();
+          }, () => {});
+        }
+      };
+      actualiserPanneau = (contenu) => {
+        charger();
+        if (contenu) redessiner();
+      };
+      fermerPanneau = () => (abandon = true);
+      remplir(zonePanneau, bloc);
+      charger();
+    }
+
+    concentrer(concentration);
+    remplir(element,
+      gauche.aside,
+      h("section", { class: "feuille" },
+        h("div", { class: "commandes" },
+          pourPlan, pourContexte, pourConcentration,
+          h("button", { class: "discret", onclick: () => void livre.toutControler().then(() => naviguer(`/livre/${livre.id}/verifier`), signaler) }, "Relire"),
+        ),
+        meta, titre, editeur.outils, editeur.montage,
+      ),
+      droite.aside,
+    );
+    enTete();
+    ouvrirPanneau();
+    editeur.actualiser(passageId);
+
+    return {
+      chapitreId,
+      fermerVolets,
+      concentrer,
+      /** @param {string} cible */
+      montrer(cible) {
+        if (!cible || cible === cibleMontree) return;
+        cibleMontree = cible;
+        editeur.montrer(cible);
+      },
+      /** @param {boolean} contenu */
+      actualiser(contenu) {
+        if (contenu) {
+          enTete();
+          editeur.actualiser(passageId);
+        }
+        actualiserPanneau?.(contenu);
+      },
+      fermer() {
+        fermerPanneau?.();
+        editeur.fermer();
+      },
+    };
+  }
+
+  return {
+    element,
+    aller,
+    actualiser(contenu) {
+      // Le chapitre affiché a pu être supprimé, ou le premier chapitre créé.
+      if (contenu && !livre.chapitres.some((c) => c.id === courant?.chapitreId)) return aller(courant?.chapitreId);
+      courant?.actualiser(contenu);
+    },
+    fermer() {
+      removeEventListener("keydown", touche);
+      courant?.fermer();
+    },
+  };
+}

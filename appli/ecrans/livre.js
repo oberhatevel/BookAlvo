@@ -1,0 +1,215 @@
+// Le livre ouvert : barre, onglets, état de l'enregistrement et export.
+/** @import { Vue } from "../types.d.ts" */
+import { exporterTexte, exporterWord } from "../livre/exporter.js";
+import { Livre } from "../livre/livre.js";
+import { dire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js";
+import { BASE, accueil, lien, naviguer } from "../noyau/routeur.js";
+import { assistance } from "./assistance.js";
+import { ecrire } from "./ecrire.js";
+import { plan } from "./plan.js";
+import { references } from "./references.js";
+import { verifier } from "./verifier.js";
+
+const VUES = { plan, ecrire, references, verifier, assistance };
+const CONSIGNES = {
+  hors_ligne: "Vos modifications restent dans cette page et seront renvoyées automatiquement. Ne la fermez pas.",
+  session: "Reconnectez-vous dans un autre onglet, puis réessayez ici. Vos modifications restent dans cette page.",
+  conflit: "Téléchargez votre version si vous voulez la garder : recharger la remplace par la version enregistrée.",
+  refuse: "Le serveur a refusé vos dernières modifications. Téléchargez votre texte par précaution.",
+};
+
+/**
+ * Ouvre un livre dans `racine` et le garde ouvert d'un onglet à l'autre.
+ * @param {{ id: string, racine: HTMLElement }} o
+ */
+export function ecranLivre({ id, racine }) {
+  /** @type {Livre | undefined} */
+  let livre;
+  /** @type {(Vue & { onglet: string }) | undefined} */
+  let vue;
+  /** @type {{ onglet?: string | undefined, chapitreId?: string | undefined }} */
+  let route = {};
+  let ferme = false;
+  let desabonner = () => {};
+  /** @type {(() => void) | undefined} */
+  let actualiserCadre;
+
+  const quitter = (/** @type {BeforeUnloadEvent} */ e) => {
+    livre?.vider();
+    if (livre?.enAttente) e.preventDefault();
+  };
+  const masquer = () => {
+    if (!document.hidden || !livre) return;
+    livre.vider();
+    if (livre.enAttente) void livre.enregistrer().catch(() => {});
+  };
+  addEventListener("beforeunload", quitter);
+  document.addEventListener("visibilitychange", masquer);
+
+  function ouvrir() {
+    remplir(racine, h("p", { class: "attente" }, "Ouverture du livre…"));
+    Livre.ouvrir(id).then((l) => {
+      if (ferme) return;
+      livre = l;
+      cadre(l);
+      afficher();
+    }, (/** @type {Error} */ e) => {
+      if (!ferme) remplir(racine, h("main", { class: "page" }, h("h1", null, "Livre indisponible"), h("p", null, e.message), lien("/", null, "Revenir à vos livres")));
+    });
+  }
+
+  function recharger() {
+    desabonner();
+    vue?.fermer?.();
+    vue = undefined;
+    livre?.fermer();
+    livre = undefined;
+    ouvrir();
+  }
+
+  /** @param {Livre} l */
+  function cadre(l) {
+    const base = `/livre/${l.id}`;
+    const titre = h("p", { class: "titre-livre" });
+    const pastille = h("span", { class: "pastille" });
+    const sauvegarde = h("p", { class: "sauvegarde", role: "status" });
+    const alerte = h("div", { style: "display: contents" });
+    const zoneVue = h("div", { style: "display: contents" });
+    let heure = "";
+    let etatVu = l.sauvegarde.etat;
+    let contenuVu = l.contenu;
+    let messageVu = "";
+
+    const logo = accueil();
+    logo.addEventListener("click", (e) => {
+      if ("message" in l.sauvegarde && !confirm("Vos dernières modifications ne sont pas enregistrées. Quitter quand même ?")) e.preventDefault();
+    }, true);
+    /** @type {Record<string, HTMLAnchorElement>} */
+    const onglets = {
+      plan: lien(`${base}/plan`, null, "Plan"),
+      ecrire: lien(`${base}/ecrire`, null, "Écrire"),
+      references: lien(`${base}/references`, null, l.fiction ? "Bible" : "Sources"),
+      verifier: lien(`${base}/verifier`, null, "Contrôle", pastille),
+      assistance: lien(`${base}/assistance`, null, "Assistance IA"),
+    };
+
+    const actualiser = () => {
+      const { etat } = l.sauvegarde;
+      if (etat !== etatVu && etat === "enregistre") heure = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", "\u00a0h\u00a0");
+      etatVu = etat;
+      titre.textContent = l.projet.titre;
+      sauvegarde.className = `sauvegarde ${etat}`;
+      sauvegarde.textContent = etat === "enregistre" ? `Enregistré${heure ? ` à ${heure}` : ""}`
+        : etat === "en_attente" || etat === "en_cours" ? "Enregistrement…" : "Enregistrement impossible";
+      const aTraiter = l.moteur.aTraiter(l.id).length;
+      pastille.hidden = !aTraiter;
+      pastille.textContent = String(aTraiter);
+      pastille.setAttribute("aria-label", `${aTraiter} à traiter`);
+      for (const [nom, a] of Object.entries(onglets)) {
+        a.classList.toggle("active", nom === route.onglet);
+        if (nom === route.onglet) a.setAttribute("aria-current", "page");
+        else a.removeAttribute("aria-current");
+      }
+
+      const s = l.sauvegarde;
+      const message = "message" in s ? `${s.etat} ${s.message}` : "";
+      if (message !== messageVu) {
+        messageVu = message;
+        remplir(alerte, "message" in s && h("div", { class: "alerte", role: "alert" },
+          h("p", null, h("strong", null, s.message), ` ${CONSIGNES[s.etat]}`),
+          s.etat !== "conflit" && h("button", { onclick: () => void l.enregistrer().catch(() => {}) }, "Réessayer"),
+          s.etat === "session" && h("a", { class: "bouton discret", href: BASE, target: "_blank", rel: "noreferrer" }, "Se reconnecter"),
+          h("button", { class: "discret", onclick: () => exporterTexte(l) }, "Télécharger mon texte"),
+          s.etat === "conflit" && h("button", { class: "discret", onclick: recharger }, "Recharger le livre"),
+        ));
+      }
+    };
+    actualiserCadre = actualiser;
+
+    desabonner = l.abonner(() => {
+      actualiser();
+      const change = contenuVu !== l.contenu;
+      contenuVu = l.contenu;
+      vue?.actualiser?.(change);
+    });
+
+    remplir(racine, h("div", { class: "livre" },
+      h("header", { class: "barre" },
+        logo, titre,
+        h("nav", { class: "onglets" }, Object.values(onglets)),
+        sauvegarde,
+        h("button", { class: "discret", onclick: () => exporter(l) }, "Exporter"),
+      ),
+      alerte, zoneVue,
+    ));
+    montrer = (v) => remplir(zoneVue, v);
+    actualiser();
+  }
+  /** @type {(v: HTMLElement) => void} */
+  let montrer = () => {};
+
+  function afficher() {
+    if (!livre || ferme) return;
+    const { onglet, chapitreId } = route;
+    if (!onglet || !(onglet in VUES)) {
+      const premier = livre.chapitres[0];
+      return naviguer(premier ? `/livre/${livre.id}/ecrire/${premier.id}` : `/livre/${livre.id}/plan`, { remplacer: true });
+    }
+    if (vue?.onglet !== onglet) {
+      vue?.fermer?.();
+      // Les dernières frappes rejoignent le moteur avant que l'écran suivant ne le lise.
+      livre.vider();
+      vue = { ...VUES[/** @type {keyof typeof VUES} */ (onglet)](livre), onglet };
+      montrer(vue.element);
+      scrollTo(0, 0);
+    }
+    actualiserCadre?.();
+    vue.aller?.(chapitreId);
+  }
+
+  ouvrir();
+  return {
+    id,
+    /** @param {string} [onglet] @param {string} [chapitreId] */
+    aller(onglet, chapitreId) {
+      route = { onglet, chapitreId };
+      afficher();
+    },
+    fermer() {
+      ferme = true;
+      removeEventListener("beforeunload", quitter);
+      document.removeEventListener("visibilitychange", masquer);
+      desabonner();
+      vue?.fermer?.();
+      livre?.fermer();
+    },
+  };
+}
+
+/** @param {Livre} livre */
+function exporter(livre) {
+  livre.vider();
+  const restants = livre.moteur.aTraiter(livre.id).length;
+  const vides = livre.chapitres.filter((c) => !livre.mots(c.id)).length;
+  const mots = livre.chapitres.reduce((n, c) => n + livre.mots(c.id), 0);
+  const notes = livre.sources.filter((s) => s.publique && s.statut !== "retiree").length;
+  const avertissements = [
+    restants > 0 && `${pluriel(restants, "affirmation reste", "affirmations restent")} à traiter dans « Contrôle ».`,
+    vides > 0 && `${pluriel(vides, "chapitre est vide", "chapitres sont vides")}.`,
+    !livre.fiction && !notes && "Aucune source n'est rendue publique : le document n'aura pas de notes de bas de page.",
+  ].filter((a) => a !== false);
+  ouvrirDialogue({ titre: "Exporter le livre" }, (fermer) => [
+    h("p", null, `${livre.projet.titre} · ${pluriel(livre.chapitres.length, "chapitre")} · ${pluriel(mots, "mot")}, dans leur état actuel.`),
+    avertissements.length > 0 && h("div", { class: "attention" }, h("p", null, "À savoir avant l'export :"), h("ul", { class: "puces" }, avertissements.map((a) => h("li", null, a)))),
+    h("div", { class: "actions" },
+      h("button", {
+        onclick: () => void exporterWord(livre).then(() => {
+          dire(restants ? "Document Word créé, avec des affirmations encore à traiter." : "Document Word créé.");
+          fermer();
+        }, signaler),
+      }, "Créer le document Word"),
+      h("button", { class: "discret", onclick: () => { exporterTexte(livre); fermer(); } }, "Créer un fichier texte"),
+    ),
+    h("p", { class: "note" }, "L'export EPUB n'est pas encore disponible."),
+  ]);
+}

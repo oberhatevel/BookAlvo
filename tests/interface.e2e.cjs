@@ -7,9 +7,11 @@ const { mkdirSync, writeFileSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { tmpdir } = require("node:os");
 const { chromium } = require("playwright");
-const docx = require("../web/node_modules/docx");
+const docx = require("docx");
 
 const BASE = process.env.BOOKALVO_URL ?? "http://127.0.0.1:8000";
+/** Adresse de l'application : « /app2/ » pour la version sans compilation. */
+const APP = process.env.BOOKALVO_APP ?? "/app/";
 const DOSSIER = process.env.CAPTURES ?? join(tmpdir(), "bookalvo-captures");
 mkdirSync(DOSSIER, { recursive: true });
 
@@ -42,7 +44,7 @@ mkdirSync(DOSSIER, { recursive: true });
       new docx.Paragraph("La ville avait changé."),
     ] }] })));
 
-    await page.goto(`${BASE}/app/`);
+    await page.goto(`${BASE}${APP}`);
     await bouton("Essayer sur un chapitre").waitFor();
     await capture("1-acces");
     await bouton("Essayer sur un chapitre").click();

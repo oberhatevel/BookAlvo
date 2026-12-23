@@ -58,4 +58,6 @@ document.addEventListener("click", (evenement) => {
   if (choix === "pro" || choix === "fiction") choisir(choix);
 });
 
+// Les onglets fonctionnent : une seule démonstration est affichée à la fois.
+document.documentElement.classList.add("js");
 appliquer(retenu());

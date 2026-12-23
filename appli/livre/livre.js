@@ -29,6 +29,8 @@ export class Livre {
   version = 0;
   /** Augmente quand le texte change en dehors de l'éditeur. */
   versionTexte = 0;
+  /** Augmente quand le livre lui-même change, pas quand seul l'état de l'enregistrement change. */
+  contenu = 0;
   /** Augmente quand une demande d'IA vient de se terminer ou de partir. */
   versionIa = 0;
   /** Fourni par l'éditeur : transmet au moteur les dernières frappes. @type {() => void} */
@@ -90,6 +92,7 @@ export class Livre {
 
   /** À appeler après toute modification. */
   change() {
+    this.contenu++;
     if (["enregistre", "refuse"].includes(this.sauvegarde.etat)) this.sauvegarde = { etat: "en_attente" };
     if (this.sauvegarde.etat === "en_attente") this.#planifier(DELAI);
     this.#prevenir();
@@ -156,7 +159,7 @@ export class Livre {
 
   signalerIa() {
     this.versionIa++;
-    this.version++;
+    this.contenu++;
     this.#prevenir();
   }
 
@@ -218,6 +221,7 @@ export class Livre {
   /** @param {Record<string, unknown>} champs */
   async modifierProjet(champs) {
     this.projet = await api("PATCH", `projets/${this.id}`, champs);
+    this.contenu++;
     this.#prevenir();
   }
 
