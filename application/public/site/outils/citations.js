@@ -1,6 +1,6 @@
-import { trouverCitation } from "../moteur/citation.js?v=7196d504bb";
-import { contexte, extraireCitations } from "./calculs.js?v=7196d504bb";
-import { bloc, creer, statut, zone } from "./dom.js?v=7196d504bb";
+import { trouverCitation } from "../moteur/citation.js?v=d109d88a84";
+import { contexte, extraireCitations } from "./calculs.js?v=d109d88a84";
+import { bloc, creer, statut, zone } from "./dom.js?v=d109d88a84";
 
 const source = zone("source");
 const citations = zone("citations");
