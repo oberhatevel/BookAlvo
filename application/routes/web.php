@@ -15,12 +15,16 @@ Route::get('/', function () {
 });
 
 Route::fallback(function (Request $request) {
-    abort_if($request->is('api/*'), 404);
+    // L'adresse demandée, telle quelle : selon le serveur, le chemin calculé perd le dossier qui contient un index.html.
+    $chemin = trim((string) parse_url((string) $request->server('REQUEST_URI'), PHP_URL_PATH), '/');
+    abort_if(str_starts_with($chemin, 'api/'), 404);
 
-    // L'application, compilée dans public/app, gère elle-même ses adresses.
-    if ($request->is('app', 'app/*') && ! $request->is('app/assets/*')) {
-        $page = public_path('app/index.html');
-        abort_unless(is_file($page), 503, "L'application n'est pas compilée.");
+    // L'application gère elle-même ses adresses ; un fichier manquant reste une erreur 404.
+    // « app2 » est sa réécriture sans compilation, servie à côté le temps de la transition.
+    $dossier = explode('/', $chemin)[0];
+    if (in_array($dossier, ['app', 'app2'], true) && ! preg_match('/\.\w+$/', $chemin)) {
+        $page = public_path("$dossier/index.html");
+        abort_unless(is_file($page), $dossier === 'app' ? 503 : 404, "L'application n'est pas compilée.");
 
         return response(file_get_contents($page))->withHeaders([
             'Cache-Control' => 'no-cache',
