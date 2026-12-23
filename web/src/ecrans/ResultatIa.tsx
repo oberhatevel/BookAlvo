@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { trouverCitation, type Fait } from "../../../src/index.ts";
+import { trouverCitation, type Fait } from "../../../src/index.js";
 import type { Generation } from "../api.ts";
 import { dire, pluriel, signaler, Statut } from "../composants.tsx";
 import { decrireFait, useLivre } from "../livre/contexte.ts";

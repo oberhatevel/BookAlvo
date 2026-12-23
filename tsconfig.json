@@ -12,7 +12,15 @@
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ],
+    "allowJs": true,
+    "checkJs": true
   },
-  "include": ["src", "tests"]
+  "include": [
+    "src",
+    "tests/**/*.ts",
+    "site/statique"
+  ]
 }

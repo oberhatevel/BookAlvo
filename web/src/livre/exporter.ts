@@ -1,4 +1,4 @@
-import type { Passage } from "../../../src/index.ts";
+import type { Passage } from "../../../src/index.js";
 import type { Livre } from "./Livre.ts";
 
 function telecharger(contenu: Blob, nom: string): void {

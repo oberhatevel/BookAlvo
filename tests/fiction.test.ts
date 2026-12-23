@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ModeFiction, type Fait, type Passage } from "../src/index.ts";
+import { ModeFiction, type Fait, type Passage } from "../src/index.js";
 import { age } from "./outils.ts";
 
 const mode = new ModeFiction();

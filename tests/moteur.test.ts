@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ErreurMoteur, ModeDocumentaire, ModeFiction, Moteur, type Comparaison } from "../src/index.ts";
+import { ErreurMoteur, ModeDocumentaire, ModeFiction, Moteur, type Comparaison } from "../src/index.js";
 import { EXTRAIT, age, livreDocumentaire, preparer, roman, taux } from "./outils.ts";
 
 const PHRASE = "62 % des 100 répondants utilisent l'IA.";

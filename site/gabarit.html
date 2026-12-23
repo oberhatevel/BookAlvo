@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{titre}}</title>
+<meta name="description" content="{{description}}">
+<link rel="canonical" href="{{canonique}}">
+{{robots}}<meta property="og:type" content="website">
+<meta property="og:site_name" content="BookAlvo">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="{{titre}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:url" content="{{canonique}}">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#151F31">
+<link rel="icon" href="/site/icone.svg?v={{v}}" type="image/svg+xml">
+<link rel="stylesheet" href="/site/bookalvo.css?v={{v}}">
+<link rel="stylesheet" href="/site/site.css?v={{v}}">
+{{scripts}}{{donnees}}</head>
+<body class="ba">
+<a class="evitement" href="#contenu">Aller au contenu</a>
+<header class="entete">
+  <div class="largeur">
+    <a class="logo" href="/"><img src="/site/logo.svg?v={{v}}" alt="BookAlvo" width="148" height="36"></a>
+    <nav aria-label="Navigation principale">
+      <ul>
+        <li><a href="/outils-gratuits/">Outils gratuits</a></li>
+        <li><a href="/app/">Se connecter</a></li>
+        <li><a class="ba-btn primary" href="/app/">Essayer</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="contenu">
+{{contenu}}
+</main>
+<footer class="pied">
+  <div class="largeur">
+    <div>
+      <img src="/site/inverse.svg?v={{v}}" alt="" width="148" height="36">
+      <p class="signature">De l’idée au livre.</p>
+    </div>
+    <nav aria-label="Pied de page">
+      <ul>
+        <li><a href="/">Accueil</a></li>
+        <li><a href="/outils-gratuits/">Outils gratuits</a></li>
+        <li><a href="/app/">Ouvrir l’application</a></li>
+        {{liens_legaux}}
+      </ul>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

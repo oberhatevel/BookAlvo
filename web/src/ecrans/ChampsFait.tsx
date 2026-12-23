@@ -1,4 +1,4 @@
-import type { Fait } from "../../../src/index.ts";
+import type { Fait } from "../../../src/index.js";
 import { Champ } from "../composants.tsx";
 import { useLivre } from "../livre/contexte.ts";
 

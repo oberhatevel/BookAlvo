@@ -43,7 +43,7 @@ function Application() {
 
 createRoot(document.getElementById("racine")!).render(
   <StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename="/app">
       <Application />
       <Messages />
     </BrowserRouter>

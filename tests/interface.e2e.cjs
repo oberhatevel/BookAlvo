@@ -42,7 +42,7 @@ mkdirSync(DOSSIER, { recursive: true });
       new docx.Paragraph("La ville avait changé."),
     ] }] })));
 
-    await page.goto(BASE);
+    await page.goto(`${BASE}/app/`);
     await bouton("Essayer sur un chapitre").waitFor();
     await capture("1-acces");
     await bouton("Essayer sur un chapitre").click();

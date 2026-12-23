@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Enonce } from "../../../src/index.ts";
+import type { Enonce } from "../../../src/index.js";
 import { pluriel, signaler, type Ton } from "../composants.tsx";
 import { etatEnonce, useLivre } from "../livre/contexte.ts";
 import { Affirmation } from "./Affirmation.tsx";

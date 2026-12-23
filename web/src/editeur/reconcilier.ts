@@ -1,4 +1,4 @@
-import type { Forme, Moteur, Passage } from "../../../src/index.ts";
+import type { Forme, Moteur, Passage } from "../../../src/index.js";
 
 /** Paragraphe affiché dans l'éditeur. `id` est nul tant que le moteur ne le connaît pas. */
 export interface Paragraphe {

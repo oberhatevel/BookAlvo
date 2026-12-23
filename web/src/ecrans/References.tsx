@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { trouverCitation, type Reference } from "../../../src/index.ts";
+import { trouverCitation, type Reference } from "../../../src/index.js";
 import { Champ, date, Dialogue, dire, Fichier, Formulaire, nombre, pluriel, tenter } from "../composants.tsx";
 import { decrireFait, useLivre } from "../livre/contexte.ts";
 import { lireSource } from "../livre/importer.ts";

@@ -134,7 +134,7 @@ function Alerte({ recharger }: { recharger: () => void }) {
     <div className="alerte" role="alert">
       <p><strong>{s.message}</strong> {consignes[s.etat]}</p>
       {s.etat !== "conflit" && <button onClick={() => void livre.enregistrer().catch(() => {})}>Réessayer</button>}
-      {s.etat === "session" && <a className="bouton discret" href="/" target="_blank" rel="noreferrer">Se reconnecter</a>}
+      {s.etat === "session" && <a className="bouton discret" href="/app/" target="_blank" rel="noreferrer">Se reconnecter</a>}
       <button className="discret" onClick={() => exporterTexte(livre)}>Télécharger mon texte</button>
       {s.etat === "conflit" && <button className="discret" onClick={recharger}>Recharger le livre</button>}
     </div>

@@ -1,44 +1,43 @@
-import type { Moteur } from "../moteur/moteur.ts";
-import { cle, memeValeur } from "../moteur/texte.ts";
-import {
-  ErreurMoteur,
-  type Comparaison,
-  type Fait,
-  type Mode,
-  type Reference,
-} from "../moteur/types.ts";
-import { trouverCitation } from "./citation.ts";
+/** @import { Moteur } from "../moteur/moteur.js" */
+/** @import { Comparaison, ContenuSource, Fait, Mode, Reference, Source } from "../moteur/types.d.ts" */
+import { ErreurMoteur } from "../moteur/erreur.js";
+import { cle, memeValeur } from "../moteur/texte.js";
+import { trouverCitation } from "./citation.js";
 
-export interface Source {
-  id: string;
-  projetId: string;
-  nom: string;
-  texte: string;
-  /** Position de début de chaque page dans `texte`, si la pagination est connue. */
-  pages?: { numero: number; debut: number }[];
-}
+/** @implements {Mode} */
+export class ModeDocumentaire {
+  /** @type {Map<string, Source>} */
+  #sources = new Map();
 
-type ContenuSource = Pick<Source, "texte" | "pages">;
-
-export class ModeDocumentaire implements Mode {
-  readonly #sources = new Map<string, Source>();
-
-  ajouterSource(projetId: string, nom: string, contenu: ContenuSource): Source {
-    const source: Source = { ...structuredClone(contenu), id: crypto.randomUUID(), projetId, nom };
+  /**
+   * @param {string} projetId
+   * @param {string} nom
+   * @param {ContenuSource} contenu
+   * @returns {Source}
+   */
+  ajouterSource(projetId, nom, contenu) {
+    /** @type {Source} */
+    const source = { ...structuredClone(contenu), id: crypto.randomUUID(), projetId, nom };
     this.#sources.set(source.id, source);
     return structuredClone(source);
   }
 
-  /** Reprend une source déjà enregistrée. */
-  chargerSource(source: Source): void {
+  /**
+   * Reprend une source déjà enregistrée.
+   * @param {Source} source
+   */
+  chargerSource(source) {
     this.#sources.set(source.id, structuredClone(source));
   }
 
   /**
    * Remplace le texte d'une source. Les extraits encore présents sont relocalisés,
    * les autres sont retirés. Dans les deux cas, les verdicts sont à réexaminer.
+   * @param {Moteur} moteur
+   * @param {string} id
+   * @param {ContenuSource} contenu
    */
-  remplacerSource(moteur: Moteur, id: string, contenu: ContenuSource): void {
+  remplacerSource(moteur, id, contenu) {
     const { projetId, nom } = this.#source(id);
     this.#sources.set(id, { ...structuredClone(contenu), id, projetId, nom });
     for (const reference of this.#referencesDe(moteur, projetId, id)) {
@@ -47,7 +46,11 @@ export class ModeDocumentaire implements Mode {
     }
   }
 
-  retirerSource(moteur: Moteur, id: string): void {
+  /**
+   * @param {Moteur} moteur
+   * @param {string} id
+   */
+  retirerSource(moteur, id) {
     const { projetId } = this.#source(id);
     for (const reference of this.#referencesDe(moteur, projetId, id)) {
       moteur.retirerReference(reference.id);
@@ -55,8 +58,12 @@ export class ModeDocumentaire implements Mode {
     this.#sources.delete(id);
   }
 
-  /** R1 et R2 : l'extrait doit exister dans la source ; la page n'est donnée que si elle est connue. */
-  verifierReference(reference: Reference): Reference {
+  /**
+   * R1 et R2 : l'extrait doit exister dans la source ; la page n'est donnée que si elle est connue.
+   * @param {Reference} reference
+   * @returns {Reference}
+   */
+  verifierReference(reference) {
     if (reference.type !== "extrait" || !reference.sourceId) {
       throw new ErreurMoteur("Une référence documentaire est un extrait rattaché à une source.");
     }
@@ -77,12 +84,17 @@ export class ModeDocumentaire implements Mode {
     return { ...reste, localisation: { ...position, ...(page !== undefined && { page }) } };
   }
 
-  comparer(enonce: Fait, reference: Fait): Comparaison {
-    for (const [champ, nom] of [
+  /**
+   * @param {Fait} enonce
+   * @param {Fait} reference
+   * @returns {Comparaison}
+   */
+  comparer(enonce, reference) {
+    for (const [champ, nom] of /** @type {const} */ ([
       ["unite", "L'unité"],
       ["population", "La population"],
       ["periode", "La période"],
-    ] as const) {
+    ])) {
       const a = enonce[champ];
       const b = reference[champ];
       if (a === b || (a !== undefined && b !== undefined && cle(a) === cle(b))) continue;
@@ -99,13 +111,23 @@ export class ModeDocumentaire implements Mode {
         };
   }
 
-  #source(id: string): Source {
+  /**
+   * @param {string} id
+   * @returns {Source}
+   */
+  #source(id) {
     const source = this.#sources.get(id);
     if (!source) throw new ErreurMoteur(`Source introuvable : ${id}`);
     return source;
   }
 
-  #referencesDe(moteur: Moteur, projetId: string, sourceId: string): Reference[] {
+  /**
+   * @param {Moteur} moteur
+   * @param {string} projetId
+   * @param {string} sourceId
+   * @returns {Reference[]}
+   */
+  #referencesDe(moteur, projetId, sourceId) {
     return moteur
       .references(projetId)
       .filter((r) => r.sourceId === sourceId && r.statut !== "retiree");

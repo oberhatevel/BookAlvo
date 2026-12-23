@@ -1,0 +1,16 @@
+{
+  "url": "https://bookalvo.com",
+  "contact": "",
+  "editeur": {
+    "nom": "",
+    "statut": "",
+    "adresse": "",
+    "immatriculation": "",
+    "directeur_publication": ""
+  },
+  "hebergeur": {
+    "nom": "OVH SAS",
+    "adresse": "2 rue Kellermann, 59100 Roubaix, France",
+    "telephone": "1007"
+  }
+}

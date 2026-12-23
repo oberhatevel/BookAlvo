@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ModeDocumentaire, ModeFiction, Moteur } from "../src/index.ts";
+import { ModeDocumentaire, ModeFiction, Moteur } from "../src/index.js";
 import { age, roman } from "./outils.ts";
 
 test("un livre rechargé est identique et ses contrôles restent actifs", async () => {

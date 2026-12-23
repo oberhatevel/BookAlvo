@@ -1,26 +1,34 @@
-import { cle, memeValeur } from "../moteur/texte.ts";
-import {
-  ErreurMoteur,
-  type Comparaison,
-  type Fait,
-  type Mode,
-  type Passage,
-  type Reference,
-} from "../moteur/types.ts";
+/** @import { Comparaison, Fait, Mode, Passage, Reference } from "../moteur/types.d.ts" */
+import { ErreurMoteur } from "../moteur/erreur.js";
+import { cle, memeValeur } from "../moteur/texte.js";
 
-const soutient = (explication: string): Comparaison => ({ relation: "soutient", explication });
-const nuance = (explication: string): Comparaison => ({ relation: "nuance", explication });
-const contredit = (explication: string): Comparaison => ({ relation: "contredit", explication });
+/** @param {string} explication @returns {Comparaison} */
+const soutient = (explication) => ({ relation: "soutient", explication });
+/** @param {string} explication @returns {Comparaison} */
+const nuance = (explication) => ({ relation: "nuance", explication });
+/** @param {string} explication @returns {Comparaison} */
+const contredit = (explication) => ({ relation: "contredit", explication });
 
-export class ModeFiction implements Mode {
-  verifierReference(reference: Reference): Reference {
+/** @implements {Mode} */
+export class ModeFiction {
+  /**
+   * @param {Reference} reference
+   * @returns {Reference}
+   */
+  verifierReference(reference) {
     if (reference.type === "extrait") {
       throw new ErreurMoteur("La bible contient des fiches, des événements et des règles.");
     }
     return reference;
   }
 
-  comparer(enonce: Fait, reference: Fait, passage: Passage): Comparaison | null {
+  /**
+   * @param {Fait} enonce
+   * @param {Fait} reference
+   * @param {Passage} passage
+   * @returns {Comparaison | null}
+   */
+  comparer(enonce, reference, passage) {
     // Le moment précisé dans la phrase prime sur celui du passage.
     const moment = enonce.moment ?? passage.moment;
     if (cle(enonce.attribut) === "age") return comparerAge(enonce, reference, moment);
@@ -40,8 +48,14 @@ export class ModeFiction implements Mode {
   }
 }
 
-/** L'âge attendu est recalculé selon le moment de la scène. */
-function comparerAge(enonce: Fait, reference: Fait, moment: number | undefined): Comparaison {
+/**
+ * L'âge attendu est recalculé selon le moment de la scène.
+ * @param {Fait} enonce
+ * @param {Fait} reference
+ * @param {number | undefined} moment
+ * @returns {Comparaison}
+ */
+function comparerAge(enonce, reference, moment) {
   if (typeof enonce.valeur !== "number" || typeof reference.valeur !== "number") {
     return memeValeur(enonce.valeur, reference.valeur)
       ? soutient("Conforme à la bible.")

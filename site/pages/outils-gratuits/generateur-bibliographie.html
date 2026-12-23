@@ -1,0 +1,59 @@
+---
+titre: Générateur de bibliographie et de notes de bas de page
+description: Mettez en forme vos références de livres, d'articles et de pages web selon la norme ISO 690, le style APA ou en notes de bas de page à la française.
+type: outil
+nom: Générateur de bibliographie et de notes
+resume: Vos références mises en forme selon ISO 690, APA ou en notes de bas de page, prêtes à coller dans votre manuscrit.
+ordre: 5
+script: outils/bibliographie.js
+---
+<h1>Générateur de bibliographie et de notes de bas de page</h1>
+<p class="chapo">Saisissez un livre, un article ou une page web. La référence se met en forme pendant la saisie ; ajoutez-la à votre liste, puis copiez le tout dans votre manuscrit.</p>
+<div class="outil">
+  <form class="panneau" id="formulaire">
+    <h2>Nouvelle référence</h2>
+    <div class="champs">
+      <div class="champ"><label for="type">Type de document</label><select class="ba-input" id="type"><option value="livre">Livre</option><option value="chapitre">Chapitre d’un ouvrage collectif</option><option value="article">Article de revue</option><option value="web">Page web</option></select></div>
+      <div class="champ"><label for="style">Présentation</label><select class="ba-input" id="style"><option value="iso690">Bibliographie · ISO 690</option><option value="apa">Bibliographie · APA 7e édition</option><option value="note">Note de bas de page</option></select></div>
+      <div class="champ large"><label for="auteurs">Auteurs</label><textarea class="ba-input" id="auteurs" rows="2" aria-describedby="aide-auteurs"></textarea><p class="aide" id="aide-auteurs">Un par ligne, le nom d’abord : Durand, Marie</p></div>
+      <div class="champ large"><label for="titre">Titre</label><input class="ba-input" id="titre" autocomplete="off" required></div>
+      <div class="champ large" data-types="chapitre article web"><label for="conteneur" id="libelle-conteneur">Titre de la revue</label><input class="ba-input" id="conteneur" autocomplete="off"></div>
+      <div class="champ large" data-types="chapitre"><label for="directeurs">Direction de l’ouvrage</label><input class="ba-input" id="directeurs" autocomplete="off" aria-describedby="aide-directeurs"><p class="aide" id="aide-directeurs">Nom, Prénom ; séparez plusieurs noms par un point-virgule.</p></div>
+      <div class="champ" data-types="livre chapitre article web"><label for="annee">Année</label><input class="ba-input" id="annee" inputmode="numeric" autocomplete="off"></div>
+      <div class="champ" data-types="livre"><label for="edition">Numéro d’édition</label><input class="ba-input" id="edition" inputmode="numeric" autocomplete="off" aria-describedby="aide-edition"><p class="aide" id="aide-edition">À partir de la deuxième.</p></div>
+      <div class="champ" data-types="livre chapitre"><label for="lieu">Lieu d’édition</label><input class="ba-input" id="lieu" autocomplete="off"></div>
+      <div class="champ" data-types="livre chapitre"><label for="editeur">Éditeur</label><input class="ba-input" id="editeur" autocomplete="off"></div>
+      <div class="champ" data-types="article"><label for="volume">Volume</label><input class="ba-input" id="volume" autocomplete="off"></div>
+      <div class="champ" data-types="article"><label for="numero">Numéro</label><input class="ba-input" id="numero" autocomplete="off"></div>
+      <div class="champ" data-types="chapitre article"><label for="pages">Pages</label><input class="ba-input" id="pages" autocomplete="off" placeholder="45-67"></div>
+      <div class="champ large" data-types="article web"><label for="url">Adresse web</label><input class="ba-input" id="url" type="url" autocomplete="off"></div>
+      <div class="champ" data-types="web"><label for="consulte">Date de consultation</label><input class="ba-input" id="consulte" autocomplete="off" placeholder="3 mars 2026"></div>
+      <div class="champ" data-types="livre chapitre article" data-style="note"><label for="page">Page citée</label><input class="ba-input" id="page" autocomplete="off"></div>
+    </div>
+    <div class="champ"><p class="ba-meta">Aperçu</p><p class="reference" id="apercu" aria-live="polite"></p></div>
+    <p class="boutons"><button class="ba-btn primary" type="submit" id="ajouter">Ajouter à la liste</button></p>
+  </form>
+  <section class="panneau" aria-labelledby="titre-liste">
+    <h2 id="titre-liste">Votre liste</h2>
+    <p class="ba-meta" id="compte"></p>
+    <ul class="resultats" id="liste"></ul>
+    <p class="aide" id="liste-vide">Les références ajoutées apparaîtront ici, classées par auteur.</p>
+    <p class="boutons" id="actions-liste"><button class="ba-btn primary" type="button" id="copier">Copier la liste</button><button class="ba-btn" type="button" id="vider">Vider la liste</button></p>
+    <p class="aide" id="annonce" role="status"></p>
+  </section>
+</div>
+<div class="texte">
+  <h2>Quelle présentation choisir ?</h2>
+  <dl>
+    <dt>ISO 690</dt><dd>La norme internationale, courante dans l’édition et les universités françaises. Le nom de l’auteur est en capitales et le titre en italique.</dd>
+    <dt>APA, 7e édition</dt><dd>Le style des sciences humaines et sociales. La date suit l’auteur ; cet outil applique l’adaptation française, avec « et » entre les auteurs.</dd>
+    <dt>Note de bas de page</dt><dd>La présentation traditionnelle des essais et des livres d’histoire : prénom avant le nom, éléments séparés par des virgules, page citée à la fin.</dd>
+  </dl>
+  <h2>Trois vérifications avant de publier</h2>
+  <ul>
+    <li>Recopiez le titre tel qu’il figure sur la page de titre, pas sur la couverture.</li>
+    <li>Gardez la même présentation dans tout le livre.</li>
+    <li>Vérifiez que chaque citation figure bien dans l’ouvrage cité, avec le <a href="/outils-gratuits/verificateur-de-citations/">vérificateur de citations</a>.</li>
+  </ul>
+  <p>Cet outil couvre les cas les plus courants. Si votre éditeur ou votre université impose une feuille de style, elle prime.</p>
+</div>

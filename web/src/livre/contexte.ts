@@ -1,5 +1,5 @@
 import { createContext, useContext, useSyncExternalStore } from "react";
-import type { Enonce, Fait } from "../../../src/index.ts";
+import type { Enonce, Fait } from "../../../src/index.js";
 import type { Livre } from "./Livre.ts";
 
 export const ContexteLivre = createContext<Livre | null>(null);

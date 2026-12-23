@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { trouverCitation } from "../src/index.ts";
+import { trouverCitation } from "../src/index.js";
 
 const present = (source: string, extrait: string) => trouverCitation(source, extrait).length > 0;
 

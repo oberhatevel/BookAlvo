@@ -1,0 +1,39 @@
+---
+titre: Générateur de plan de livre, sans IA
+description: Obtenez un plan de livre chapitre par chapitre à partir de modèles éprouvés : guide pratique, livre d'expert, essai, témoignage ou roman.
+type: outil
+nom: Générateur de plan de livre
+resume: Un plan chapitre par chapitre, avec le rôle de chacun et un nombre de mots conseillé, à partir de six modèles.
+ordre: 4
+script: outils/plan.js
+---
+<h1>Générateur de plan de livre</h1>
+<p class="chapo">Choisissez un modèle et une longueur. Vous obtenez une structure à adapter, avec le rôle de chaque chapitre et un budget de mots. Aucune IA : ce sont des modèles classiques, que vous remplissez avec vos idées.</p>
+<div class="outil">
+  <form class="panneau" id="formulaire">
+    <h2>Votre projet</h2>
+    <div class="champ"><label for="titre">Titre provisoire <span class="aide">(facultatif)</span></label><input class="ba-input" id="titre" autocomplete="off"></div>
+    <div class="champ"><label for="modele">Modèle</label><select class="ba-input" id="modele" aria-describedby="pour"></select><p class="aide" id="pour"></p></div>
+    <div class="champs">
+      <div class="champ"><label for="mots">Longueur visée, en mots</label><input class="ba-input" id="mots" inputmode="numeric" autocomplete="off"></div>
+      <div class="champ" id="champ-repetitions"><label for="repetitions">Chapitres centraux</label><input class="ba-input" id="repetitions" type="number" min="1" max="20" value="4" aria-describedby="aide-repetitions"><p class="aide" id="aide-repetitions">Étapes, principes, arguments ou épreuves.</p></div>
+    </div>
+  </form>
+  <section class="panneau" aria-labelledby="titre-plan">
+    <h2 id="titre-plan">Votre plan</h2>
+    <p class="ba-meta" id="resume"></p>
+    <ol class="resultats plan" id="plan"></ol>
+    <p class="boutons"><button class="ba-btn primary" type="button" id="copier">Copier le plan</button><button class="ba-btn" type="button" id="telecharger">Télécharger en .txt</button></p>
+    <p class="aide" id="annonce" role="status"></p>
+  </section>
+</div>
+<div class="texte">
+  <h2>Bien utiliser ce plan</h2>
+  <ul>
+    <li>Remplacez chaque titre par le vôtre : « Étape 1 » devient l’action que le lecteur doit accomplir.</li>
+    <li>Écrivez sous chaque chapitre la question à laquelle il répond. S’il n’y en a pas, le chapitre est peut-être de trop.</li>
+    <li>Les nombres de mots sont des repères pour équilibrer le livre, pas des objectifs à atteindre.</li>
+  </ul>
+  <h2>Quel modèle choisir ?</h2>
+  <p>Pour un livre professionnel, partez du résultat attendu par le lecteur : s’il veut savoir faire, prenez le guide pratique ; s’il doit vous faire confiance, le livre d’expert ; s’il doit changer d’avis, l’essai. Pour un roman, les trois actes conviennent à la plupart des intrigues ; le voyage du héros sert les récits d’aventure et d’initiation.</p>
+</div>

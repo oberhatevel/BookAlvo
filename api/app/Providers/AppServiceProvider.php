@@ -26,7 +26,7 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(5)->by('compte|'.mb_strtolower($r->string('email')->toString()).'|'.$r->ip()),
         ]);
 
-        $lien = fn ($user, string $jeton) => rtrim(config('app.url'), '/').'/reinitialisation?'
+        $lien = fn ($user, string $jeton) => rtrim(config('app.url'), '/').'/app/reinitialisation?'
             .http_build_query(['token' => $jeton, 'email' => $user->getEmailForPasswordReset()]);
         ResetPassword::toMailUsing(fn ($user, string $jeton) => (new MailMessage)
             ->subject('Réinitialiser votre mot de passe BookAlvo')

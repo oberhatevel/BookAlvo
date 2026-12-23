@@ -1,4 +1,7 @@
-/** Objets centraux du moteur (README, section 4). */
+/**
+ * Objets centraux du moteur (README, section 4).
+ * Déclarations seulement : ce fichier sert au contrôle des types et n'est jamais chargé par le navigateur.
+ */
 
 export type TypeProjet = "documentaire" | "fiction";
 
@@ -144,6 +147,22 @@ export interface Mode {
   verifierReference(reference: Reference): Reference;
 }
 
-export class ErreurMoteur extends Error {
-  override name = "ErreurMoteur";
+export type NouvelleReference = Pick<Reference, "type" | "contenu" | "faits"> &
+  Partial<Pick<Reference, "statut" | "sourceId">>;
+
+/** Documentaire : document importé par l'auteur. */
+export interface Source {
+  id: string;
+  projetId: string;
+  nom: string;
+  texte: string;
+  /** Position de début de chaque page dans `texte`, si la pagination est connue. */
+  pages?: { numero: number; debut: number }[];
+}
+
+export type ContenuSource = Pick<Source, "texte" | "pages">;
+
+export interface PositionCitation {
+  debut: number;
+  fin: number;
 }

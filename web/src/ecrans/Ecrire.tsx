@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
-import type { Fait } from "../../../src/index.ts";
+import type { Fait } from "../../../src/index.js";
 import { api, type TypeGeneration } from "../api.ts";
 import { Champ, date, Dialogue, Formulaire, nombre, pluriel, signaler, tenter } from "../composants.tsx";
 import { Editeur, type Selection } from "../editeur/Editeur.tsx";

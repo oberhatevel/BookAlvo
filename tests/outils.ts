@@ -1,4 +1,4 @@
-import { ModeDocumentaire, ModeFiction, Moteur, type Fait } from "../src/index.ts";
+import { ModeDocumentaire, ModeFiction, Moteur, type Fait } from "../src/index.js";
 
 export function preparer() {
   const documentaire = new ModeDocumentaire();

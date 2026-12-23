@@ -6,7 +6,7 @@ import {
   type EtatLivre,
   type Forme,
   type Source,
-} from "../../../src/index.ts";
+} from "../../../src/index.js";
 import { api, ErreurApi, type ResumeProjet } from "../api.ts";
 
 export interface Chapitre {

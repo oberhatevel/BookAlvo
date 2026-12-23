@@ -1,0 +1,49 @@
+---
+titre: Compteur de mots, de signes et de feuillets
+description: Comptez les mots, les signes et les feuillets de votre texte, estimez son temps de lecture et repérez les mots répétés. Rien n'est envoyé.
+type: outil
+nom: Compteur de mots et de feuillets
+resume: Mots, signes, feuillets, temps de lecture et mots les plus répétés, sans que votre texte quitte votre navigateur.
+ordre: 3
+script: outils/mots.js
+---
+<h1>Compteur de mots, de signes et de feuillets</h1>
+<p class="chapo">Collez votre texte : le décompte se met à jour pendant que vous écrivez. Le texte reste dans votre navigateur.</p>
+<div class="outil">
+  <div class="panneau">
+    <div class="champ"><label for="texte">Votre texte</label><textarea class="ba-input" id="texte" rows="12" spellcheck="false"></textarea></div>
+    <p class="boutons"><button class="ba-btn" type="button" id="effacer">Effacer le texte</button></p>
+  </div>
+  <section class="panneau" aria-labelledby="titre-decompte">
+    <h2 id="titre-decompte">Décompte</h2>
+    <dl class="mesures">
+      <div><dt>Mots</dt><dd id="mots"></dd></div>
+      <div><dt>Signes, espaces comprises</dt><dd id="signes"></dd></div>
+      <div><dt>Signes, sans les espaces</dt><dd id="sans-espaces"></dd></div>
+      <div><dt>Feuillets de 1 500 signes</dt><dd id="feuillets"></dd></div>
+      <div><dt>Phrases</dt><dd id="phrases"></dd></div>
+      <div><dt>Paragraphes</dt><dd id="paragraphes"></dd></div>
+      <div><dt>Lecture silencieuse</dt><dd id="lecture"></dd></div>
+      <div><dt>Lecture à voix haute</dt><dd id="voix-haute"></dd></div>
+    </dl>
+    <h2>Mots les plus répétés</h2>
+    <ul class="etiquettes" id="repetitions"></ul>
+    <p class="aide" id="aucune-repetition">Les mots de quatre lettres ou plus qui reviennent apparaîtront ici.</p>
+  </section>
+</div>
+<div class="texte">
+  <h2>Ce qui est compté</h2>
+  <dl>
+    <dt>Les mots</dt><dd>Comme dans un traitement de texte : chaque suite de caractères entre deux espaces. « L’auteur » compte pour un mot, un signe de ponctuation isolé pour aucun.</dd>
+    <dt>Les signes</dt><dd>Tous les caractères, ponctuation et espaces comprises. C’est l’unité des éditeurs et de la presse.</dd>
+    <dt>Le feuillet</dt><dd>1 500 signes, espaces comprises. Les traducteurs et les correcteurs s’en servent pour établir leurs tarifs.</dd>
+    <dt>Le temps de lecture</dt><dd>Environ 230 mots par minute en lecture silencieuse et 150 à voix haute. Votre rythme peut différer.</dd>
+  </dl>
+  <h2>Quelques repères de longueur</h2>
+  <ul>
+    <li>Une nouvelle : de 2 000 à 15 000 mots.</li>
+    <li>Un guide pratique ou un livre d’expert : de 25 000 à 50 000 mots.</li>
+    <li>Un roman : le plus souvent de 60 000 à 100 000 mots.</li>
+  </ul>
+  <p>Pour passer des mots aux pages imprimées, utilisez le <a href="/outils-gratuits/calculateur-pages-livre/">calculateur de pages</a>.</p>
+</div>

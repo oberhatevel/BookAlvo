@@ -8,7 +8,7 @@
 
 | Élément | État |
 |---|---|
-| Moteur commun : versions, énoncés, liens, verdicts, invalidation, décisions | Codé et testé, en mémoire |
+| Moteur commun : versions, énoncés, liens, verdicts, invalidation, décisions | Codé en JavaScript, types contrôlés par `tsc`, testé |
 | Citations exactes (R1), sources, remplacement et retrait | Codé et testé |
 | Règles de fiction : âge, moment du récit, périodes de validité | Codé et testé |
 | Assistance IA : 12 fonctions, trois modèles réglables, budget, suivi des coûts, différé | Codée et testée **en simulation seulement** |
@@ -16,7 +16,8 @@
 | Connexion à l'API Anthropic | Codée ; aucun appel réel effectué, qualité des réponses inconnue |
 | Comparatif des trois modèles | Prêt, à lancer après accord sur le budget |
 | Charte graphique (`charte/`) | Appliquée à tous les écrans, en clair uniquement |
-| Interface : plan, éditeur, sources, bible, vérification, historique, compte | Codée et testée dans Chromium |
+| Application (`/app/`) : plan, éditeur, sources, bible, vérification, historique, compte | Codée en React et testée dans Chromium ; réécriture en JavaScript sans compilation prévue, écran par écran |
+| Site public (`/`) : accueil et cinq outils gratuits, générés par Python | Codé et testé dans Chromium ; mentions légales en attente de `site/config.json` |
 | Import PDF, Word et texte ; export Word avec notes de bas de page | Codé |
 | Export EPUB, couverture, traduction | À faire |
 | Paiement Stripe | À faire : crédits ouverts à la main en attendant |
@@ -61,12 +62,26 @@ PHP_CLI_SERVER_WORKERS=8 php artisan serve --no-reload
 cd web && npm install && npm run build
 ```
 
-La compilation va dans `api/public/app`, que Laravel sert à l'adresse de l'API : <http://127.0.0.1:8000>. Pour développer avec rechargement automatique, laisser l'API tourner et lancer `npm run dev` dans `web/`.
+La compilation va dans `api/public/app`, que Laravel sert à l'adresse <http://127.0.0.1:8000/app/>. Pour développer avec rechargement automatique, laisser l'API tourner et lancer `npm run dev` dans `web/`.
 
 Le parcours dans un vrai navigateur nécessite Playwright et `BOOKALVO_IA=simule` :
 
 ```bash
 npm run test:interface
+```
+
+### Site public et outils gratuits
+
+```bash
+npm run site
+```
+
+Le site est généré dans `api/public` par `site/generer.py`, avec Python 3 seul. Une page est un fichier de `site/pages` ; les outils sont des modules JavaScript de `site/statique/outils`, servis tels quels. La génération échoue si un lien interne est cassé, ou si un titre ou une description manque.
+
+Les mentions légales et la page de confidentialité ne sont publiées qu'une fois `contact` et `editeur` renseignés dans `site/config.json`.
+
+```bash
+npm run test:site
 ```
 
 ### Parcours moteur, API et MySQL
@@ -396,9 +411,14 @@ Les étapes **E1 à E4** renvoient à la [feuille de route](#7-feuille-de-route)
 
 Contrainte retenue : **un hébergement web mutualisé OVH, avec PHP et MySQL**. Pas de serveur Node.js, pas de processus permanent, pas de Java.
 
-Le moteur TypeScript s'exécute donc **dans le navigateur**. Le serveur PHP protège les accès, les données, les crédits et la clé d'IA.
+Le moteur s'exécute donc **dans le navigateur**. Le site public est fait de pages statiques : il ne sollicite ni PHP ni MySQL. Le serveur PHP protège les accès, les données, les crédits et la clé d'IA.
 
 ```text
+bookalvo.com/                  Site public : pages générées par Python
+bookalvo.com/outils-gratuits/  Outils en JavaScript, sans compilation
+bookalvo.com/app/              Application
+bookalvo.com/api/              Serveur
+
 Navigateur (fichiers statiques)
   Écrans React + éditeur Tiptap
   Moteur BookAlvo
@@ -416,7 +436,8 @@ Hébergement mutualisé OVH
 
 | Besoin | Où | Choix |
 |---|---|---|
-| Écrans et éditeur | Navigateur | React, Vite, Tiptap |
+| Site public et outils gratuits | Navigateur | HTML généré par Python, JavaScript sans compilation |
+| Écrans et éditeur | Navigateur | React, Vite, Tiptap ; à terme JavaScript sans compilation |
 | Cohérence, citations, verdicts | Navigateur | Moteur existant |
 | Extraction DOCX et PDF | Navigateur | Mammoth, PDF.js |
 | Export Word et EPUB | Navigateur | Bibliothèques JavaScript |
@@ -465,7 +486,7 @@ Chaque étape a un identifiant unique et un verrou avec délai, pour éviter une
 
 ### Mise en ligne sur OVH
 
-À chaque envoi sur `main`, `.github/workflows/deploiement.yml` lance les tests, compile l'interface, installe les dépendances et publie le résultat dans la branche `deploiement`. OVH récupère cette branche. **Ne jamais associer `main` au site, ni modifier `deploiement` à la main.**
+À chaque envoi sur `main`, `.github/workflows/deploiement.yml` lance les tests, génère le site public, compile l'application, installe les dépendances et publie le résultat dans la branche `deploiement`. OVH récupère cette branche. **Ne jamais associer `main` au site, ni modifier `deploiement` à la main.**
 
 Dans cette branche, `application/` contient Laravel. Le `.htaccess` de la racine renvoie toute adresse vers `application/public` : le reste n'est pas accessible.
 

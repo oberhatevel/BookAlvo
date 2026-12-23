@@ -1,0 +1,33 @@
+---
+titre: Confidentialité et données personnelles
+description: Quelles données BookAlvo enregistre, pourquoi, où elles sont hébergées, et comment les consulter ou les supprimer.
+condition: editeur
+---
+<div class="largeur section page-simple">
+  <h1>Confidentialité et données personnelles</h1>
+  <div class="texte">
+    <p>Responsable du traitement : {{editeur.nom}}, {{editeur.adresse}}. Contact : <a href="mailto:{{contact}}">{{contact}}</a>.</p>
+    <h2>Outils gratuits</h2>
+    <p>Les outils gratuits fonctionnent dans votre navigateur. Les textes que vous y collez ne sont ni envoyés ni enregistrés sur nos serveurs.</p>
+    <h2>Données enregistrées par l’application</h2>
+    <ul>
+      <li><strong>Votre compte :</strong> nom, adresse e-mail et mot de passe, conservé sous forme chiffrée irréversible.</li>
+      <li><strong>Vos livres :</strong> plan, texte et versions successives, fiches, verdicts des contrôles.</li>
+      <li><strong>Vos sources :</strong> seul le texte extrait de vos documents est enregistré. Les fichiers d’origine ne quittent pas votre appareil.</li>
+      <li><strong>Votre session :</strong> adresse IP et navigateur, le temps de la connexion, pour la sécurité du compte.</li>
+      <li><strong>L’usage de l’assistance par IA :</strong> date, fonction utilisée, volume et coût de chaque demande, sans le texte traité.</li>
+    </ul>
+    <p>Ces données servent à fournir le service que vous demandez. Elles ne sont ni vendues ni utilisées à des fins publicitaires.</p>
+    <h2>Cookies</h2>
+    <p>BookAlvo dépose deux cookies, nécessaires à la connexion et à sa protection. Le site n’utilise aucun cookie publicitaire ni outil de mesure d’audience.</p>
+    <h2>Hébergement et sous-traitants</h2>
+    <ul>
+      <li><strong>{{hebergeur.nom}}</strong>, {{hebergeur.adresse}} : hébergement du site, de la base de données et des e-mails.</li>
+      <li><strong>Anthropic</strong> (États-Unis) : uniquement si vous utilisez l’assistance par IA. Les passages et extraits concernés par votre demande lui sont alors transmis. Les conditions de ce traitement vous sont présentées avant la première utilisation, et rien n’est envoyé sans votre accord.</li>
+    </ul>
+    <h2>Durée de conservation et suppression</h2>
+    <p>Vos données sont conservées tant que votre compte existe. Vous pouvez supprimer un livre ou votre compte à tout moment depuis l’application : les données correspondantes sont alors effacées.</p>
+    <h2>Vos droits</h2>
+    <p>Vous pouvez demander l’accès à vos données, leur rectification, leur effacement ou leur portabilité, et vous opposer à leur traitement, en écrivant à <a href="mailto:{{contact}}">{{contact}}</a>. Vous pouvez aussi adresser une réclamation à la CNIL.</p>
+  </div>
+</div>

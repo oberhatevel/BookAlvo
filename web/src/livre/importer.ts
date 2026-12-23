@@ -1,4 +1,4 @@
-import type { Source } from "../../../src/index.ts";
+import type { Source } from "../../../src/index.js";
 import type { Bloc } from "./Livre.ts";
 
 // Les fichiers sont lus dans le navigateur ; l'original n'est jamais envoyé.

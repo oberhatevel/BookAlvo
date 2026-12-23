@@ -1,22 +1,20 @@
+/** @import { PositionCitation } from "../moteur/types.d.ts" */
+
+/**
+ * @typedef {object} Normalise
+ * @property {string} texte
+ * @property {number[]} debuts Pour chaque caractère normalisé, sa position de début dans l'original.
+ * @property {number[]} fins Et sa position de fin.
+ */
+
 /**
  * Vérification exacte des citations (R1).
  * Seules sont tolérées les différences d'espaces, de césures, de ligatures,
  * d'apostrophes et de guillemets. Mots, chiffres et casse doivent être identiques.
  */
 
-export interface PositionCitation {
-  debut: number;
-  fin: number;
-}
-
-interface Normalise {
-  texte: string;
-  /** Pour chaque caractère normalisé, sa position de début et de fin dans l'original. */
-  debuts: number[];
-  fins: number[];
-}
-
-const EQUIVALENTS: Record<string, string> = {
+/** @type {Record<string, string>} */
+const EQUIVALENTS = {
   "’": "'", "‘": "'", "ʼ": "'",
   "“": '"', "”": '"', "„": '"', "«": '"', "»": '"',
   "ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl",
@@ -24,10 +22,17 @@ const EQUIVALENTS: Record<string, string> = {
   "\u00AD": "", "\u200B": "", "\uFEFF": "",
 };
 
-/** `cesure` : supprimer (« exem-\nple ») ou garder (« porte-\nmonnaie ») le trait d'union. */
-function normaliser(source: string, cesure: "supprimer" | "garder"): Normalise {
-  const n: Normalise = { texte: "", debuts: [], fins: [] };
-  const ajouter = (texte: string, debut: number, fin: number) => {
+/**
+ * `cesure` : supprimer (« exem-\nple ») ou garder (« porte-\nmonnaie ») le trait d'union.
+ * @param {string} source
+ * @param {"supprimer" | "garder"} cesure
+ * @returns {Normalise}
+ */
+function normaliser(source, cesure) {
+  /** @type {Normalise} */
+  const n = { texte: "", debuts: [], fins: [] };
+  /** @param {string} texte @param {number} debut @param {number} fin */
+  const ajouter = (texte, debut, fin) => {
     for (const unite of texte.split("")) {
       n.texte += unite;
       n.debuts.push(debut);
@@ -60,16 +65,24 @@ function normaliser(source: string, cesure: "supprimer" | "garder"): Normalise {
   return n;
 }
 
-/** Refuse un extrait qui coupe un mot ou un nombre : « 62 % » n'est pas dans « 162 % ». */
-function bordsValides(texte: string, debut: number, fin: number): boolean {
+/**
+ * Refuse un extrait qui coupe un mot ou un nombre : « 62 % » n'est pas dans « 162 % ».
+ * @param {string} texte
+ * @param {number} debut
+ * @param {number} fin
+ * @returns {boolean}
+ */
+function bordsValides(texte, debut, fin) {
   const avant = texte.slice(0, debut);
   const extrait = texte.slice(debut, fin);
   const apres = texte.slice(fin);
-  const motCoupe = (a: string, b: string) =>
+  /** @param {string} a @param {string} b */
+  const motCoupe = (a, b) =>
     /[\p{L}\p{N}]$/u.test(a) && /^[\p{L}\p{N}]/u.test(b);
   if (motCoupe(avant, extrait) || motCoupe(extrait, apres)) return false;
 
-  const nombreCoupe = (a: string, b: string) =>
+  /** @param {string} a @param {string} b */
+  const nombreCoupe = (a, b) =>
     // Décimale, ou signe séparé de son nombre.
     (/\d[.,]$/.test(a) && /^\d/.test(b)) ||
     (/\d$/.test(a) && /^[.,]\d/.test(b)) ||
@@ -80,17 +93,23 @@ function bordsValides(texte: string, debut: number, fin: number): boolean {
   return !nombreCoupe(avant, extrait) && !nombreCoupe(extrait, apres);
 }
 
-/** Toutes les positions de l'extrait dans le texte original ; liste vide s'il est absent. */
-export function trouverCitation(source: string, extrait: string): PositionCitation[] {
-  const positions = new Map<string, PositionCitation>();
-  for (const cesure of ["supprimer", "garder"] as const) {
+/**
+ * Toutes les positions de l'extrait dans le texte original ; liste vide s'il est absent.
+ * @param {string} source
+ * @param {string} extrait
+ * @returns {PositionCitation[]}
+ */
+export function trouverCitation(source, extrait) {
+  /** @type {Map<string, PositionCitation>} */
+  const positions = new Map();
+  for (const cesure of /** @type {const} */ (["supprimer", "garder"])) {
     const texte = normaliser(source, cesure);
     const recherche = normaliser(extrait.trim(), cesure).texte;
     if (!/[\p{L}\p{N}]/u.test(recherche)) return [];
     for (let i = texte.texte.indexOf(recherche); i !== -1; i = texte.texte.indexOf(recherche, i + 1)) {
       const j = i + recherche.length;
       if (!bordsValides(texte.texte, i, j)) continue;
-      const position = { debut: texte.debuts[i]!, fin: texte.fins[j - 1]! };
+      const position = { debut: texte.debuts[i] ?? 0, fin: texte.fins[j - 1] ?? 0 };
       positions.set(`${position.debut}-${position.fin}`, position);
     }
   }

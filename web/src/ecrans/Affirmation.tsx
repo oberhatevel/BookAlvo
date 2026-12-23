@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Enonce } from "../../../src/index.ts";
+import type { Enonce } from "../../../src/index.js";
 import { Link } from "react-router";
 import { Champ, Formulaire, signaler, Statut, tenter } from "../composants.tsx";
 import { LancerIa } from "./Assistance.tsx";

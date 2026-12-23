@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "description": "Moteur de cohérence pour livres documentaires et romans",
+  "description": "Atelier d'écriture de livres documentaires et de romans : moteur de cohérence, site public, application et API",
   "engines": {
     "node": ">=22.18"
   },
@@ -12,7 +12,9 @@
     "test:interface": "node tests/interface.e2e.cjs",
     "test:api": "node tests/api.e2e.ts",
     "types": "tsc --noEmit",
-    "verifier": "npm run types && npm test"
+    "verifier": "npm run types && npm test",
+    "site": "python3 site/generer.py",
+    "test:site": "node tests/site.e2e.cjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

@@ -45,7 +45,7 @@ class CompteTest extends TestCase
         Notification::assertSentTo($user, ResetPassword::class, function ($n) use (&$jeton, $user) {
             $jeton = $n->token;
 
-            return str_contains($n->toMail($user)->actionUrl, '/reinitialisation?token=');
+            return str_contains($n->toMail($user)->actionUrl, '/app/reinitialisation?token=');
         });
         $donnees = ['email' => $user->email, 'token' => $jeton, 'password' => self::MDP];
         $this->postJson('/api/mot-de-passe/reinitialisation', $donnees)->assertNoContent();

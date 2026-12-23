@@ -34,9 +34,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Tester le moteur
+      - name: Tester le moteur et les outils du site
         run: npm ci && npm run verifier
-      - name: Compiler l'interface
+      - name: Générer le site public
+        run: python3 site/generer.py
+      - name: Compiler l'application
         run: npm ci && npm run build
         working-directory: web
       - name: Tester l'API

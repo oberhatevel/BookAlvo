@@ -1,10 +1,22 @@
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 
-// L'interface compilée est servie par Laravel, sur le même domaine que l'API.
-export default defineConfig(({ command }) => ({
-  base: command === "build" ? "/app/" : "/",
-  plugins: [react()],
+// La page est servie telle quelle par Apache : sa politique de sécurité voyage dans le fichier.
+const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'";
+const politique: Plugin = {
+  name: "politique-de-securite",
+  apply: "build",
+  transformIndexHtml: () => [
+    { tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: CSP }, injectTo: "head-prepend" },
+    { tag: "meta", attrs: { name: "referrer", content: "no-referrer" }, injectTo: "head" },
+    { tag: "meta", attrs: { name: "robots", content: "noindex" }, injectTo: "head" },
+  ],
+};
+
+// L'application vit sous /app, sur le même domaine que le site public et l'API.
+export default defineConfig(() => ({
+  base: "/app/",
+  plugins: [react(), politique],
   server: {
     fs: { allow: [".."] },
     proxy: { "/api": process.env["BOOKALVO_API"] ?? "http://127.0.0.1:8000" },

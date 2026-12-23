@@ -6,18 +6,34 @@ use App\Http\Controllers\ProjetController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-// Toute autre adresse affiche l'interface, compilée dans public/app.
+// Le site public est fait de pages statiques, produites par site/generer.py dans public/.
+// Apache les sert sans passer par ici ; ces routes couvrent le serveur de développement et les adresses inconnues.
+Route::get('/', function () {
+    $accueil = public_path('index.html');
+
+    return is_file($accueil) ? response()->file($accueil, ['Cache-Control' => 'no-cache']) : redirect('/app/');
+});
+
 Route::fallback(function (Request $request) {
     abort_if($request->is('api/*'), 404);
-    $page = public_path('app/index.html');
-    abort_unless(is_file($page), 503, "L'interface n'est pas compilée.");
 
-    return response(file_get_contents($page))->withHeaders([
-        'Cache-Control' => 'no-cache',
-        'Content-Security-Policy' => "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
-        'Referrer-Policy' => 'no-referrer',
-        'X-Content-Type-Options' => 'nosniff',
-    ]);
+    // L'application, compilée dans public/app, gère elle-même ses adresses.
+    if ($request->is('app', 'app/*') && ! $request->is('app/assets/*')) {
+        $page = public_path('app/index.html');
+        abort_unless(is_file($page), 503, "L'application n'est pas compilée.");
+
+        return response(file_get_contents($page))->withHeaders([
+            'Cache-Control' => 'no-cache',
+            'Content-Security-Policy' => "frame-ancestors 'none'",
+            'Referrer-Policy' => 'no-referrer',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    $introuvable = public_path('404.html');
+    abort_unless(is_file($introuvable), 404);
+
+    return response(file_get_contents($introuvable), 404)->withHeaders(['Cache-Control' => 'no-cache']);
 });
 
 // Interface et API partagent le même domaine : session par cookie et protection CSRF.

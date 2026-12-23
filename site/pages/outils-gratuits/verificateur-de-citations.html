@@ -1,0 +1,40 @@
+---
+titre: Vérificateur de citations : le texte cité est-il exact ?
+description: Collez un document et vos citations : l'outil indique celles qui figurent mot pour mot dans la source et celles qui ont été déformées. Sans IA.
+type: outil
+nom: Vérificateur de citations
+resume: Vérifiez qu'une citation figure mot pour mot dans le document que vous citez. Sans IA, donc sans invention.
+ordre: 1
+script: outils/citations.js
+---
+<h1>Vérificateur de citations</h1>
+<p class="chapo">Collez le texte de votre source, puis vos citations. L’outil indique lesquelles figurent mot pour mot dans la source. C’est un programme qui cherche, pas une IA : il ne peut rien inventer.</p>
+<div class="outil empile">
+  <div class="panneau">
+    <div class="champs">
+      <div class="champ"><label for="source">Texte de la source</label><textarea class="ba-input" id="source" rows="10" spellcheck="false" aria-describedby="aide-source"></textarea><p class="aide" id="aide-source">Le passage du document, de l’étude ou de l’article que vous citez.</p></div>
+      <div class="champ"><label for="citations">Votre texte ou vos citations</label><textarea class="ba-input" id="citations" rows="10" spellcheck="false" aria-describedby="aide-citations"></textarea><p class="aide" id="aide-citations">Les passages entre guillemets sont vérifiés. Sans guillemets, chaque ligne est une citation.</p></div>
+    </div>
+    <p class="boutons"><button class="ba-btn" type="button" id="exemple">Essayer avec un exemple</button></p>
+  </div>
+  <section class="panneau" aria-labelledby="titre-resultats" aria-live="polite">
+    <h2 id="titre-resultats">Résultat</h2>
+    <p id="bilan"></p>
+    <p class="aide" id="attente">Le résultat s’affiche dès que la source et au moins une citation sont renseignées.</p>
+    <ul class="resultats" id="resultats"></ul>
+  </section>
+</div>
+<div class="texte">
+  <h2>Ce qui est toléré, ce qui ne l’est pas</h2>
+  <p>Une citation est acceptée si ses mots, ses chiffres et ses majuscules sont identiques à ceux de la source. Seules les différences de mise en forme sont ignorées :</p>
+  <ul>
+    <li>les espaces et les retours à la ligne, y compris devant « % », « : » ou « ? » ;</li>
+    <li>les mots coupés en fin de ligne dans un PDF ;</li>
+    <li>les apostrophes et les guillemets, droits ou typographiques.</li>
+  </ul>
+  <p>Un chiffre tronqué est refusé : « 62 % » n’est pas retrouvé dans « 162 % », ni « 200 » dans « 1 200 ».</p>
+  <h2>Pourquoi vérifier ses citations</h2>
+  <p>Une citation recopiée de mémoire ou reformulée par une IA change souvent un chiffre ou un mot. Entre guillemets, c’est une erreur que le lecteur attribue à l’auteur cité. Vérifiez vos citations avant de publier, et gardez la référence précise de chacune avec le <a href="/outils-gratuits/generateur-bibliographie/">générateur de bibliographie</a>.</p>
+  <h2>Pour un livre entier</h2>
+  <p>Ce vérificateur utilise le même programme que BookAlvo. Dans l’application, il s’applique à tous vos documents importés, PDF et Word compris, et chaque affirmation reste reliée à son extrait pendant que vous écrivez.</p>
+</div>

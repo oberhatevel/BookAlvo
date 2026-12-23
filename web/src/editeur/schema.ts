@@ -6,7 +6,7 @@ import { Placeholder, UndoRedo } from "@tiptap/extensions";
 import type { Node as NoeudPM } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import type { Forme, Passage } from "../../../src/index.ts";
+import type { Forme, Passage } from "../../../src/index.js";
 import type { Paragraphe } from "./reconcilier.ts";
 
 const Doc = Node.create({ name: "doc", topNode: true, content: "passage+" });
