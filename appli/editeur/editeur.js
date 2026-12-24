@@ -86,6 +86,19 @@ export function creerEditeur({ livre, chapitreId, selectionner }) {
     if (attente !== undefined) transmettre();
   };
   livre.vider = vider;
+  /** @type {NonNullable<Livre["remplacer"]>} */
+  const remplacer = (passageId, debut, fin, avant, texte) => {
+    let fait = false;
+    editor.state.doc.forEach((noeud, position) => {
+      if (fait || noeud.attrs["id"] !== passageId || fin > noeud.content.size) return;
+      const [de, a] = [position + 1 + debut, position + 1 + fin];
+      if (editor.state.doc.textBetween(de, a) !== avant) return;
+      editor.view.dispatch(editor.state.tr.insertText(texte, de, a));
+      fait = true;
+    });
+    return fait;
+  };
+  livre.remplacer = remplacer;
 
   // --- Barre de mise en forme ---
   const garder = (/** @type {Event} */ e) => e.preventDefault();
@@ -184,6 +197,7 @@ export function creerEditeur({ livre, chapitreId, selectionner }) {
     fermer() {
       vider();
       if (livre.vider === vider) livre.vider = () => {};
+      if (livre.remplacer === remplacer) livre.remplacer = undefined;
       editor.destroy();
     },
   };

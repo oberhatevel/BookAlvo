@@ -16,6 +16,23 @@ export interface Brief {
   ton?: string;
 }
 
+/** Sélection à réécrire : positions dans le texte du paragraphe. */
+export interface CibleRoue {
+  passageId: string;
+  debut: number;
+  fin: number;
+  texte: string;
+}
+
+/** Deux axes continus, de -1 à 1 : registre (x, vers le soutenu) et couleur (y, vers l'émotion). */
+export interface ReglageRoue {
+  x: number;
+  y: number;
+  idee: string;
+  avant: boolean;
+  apres: boolean;
+}
+
 export interface OptionDeSection {
   id: string;
   titre: string;
@@ -61,7 +78,7 @@ export interface ResumeProjet {
 }
 
 export type TypeGeneration =
-  | "plan" | "sections" | "faits" | "citations" | "bible" | "resume" | "verification" | "coherence"
+  | "plan" | "sections" | "roue" | "faits" | "citations" | "bible" | "resume" | "verification" | "coherence"
   | "correction" | "reformulation" | "extrait" | "chapitre" | "revision";
 
 export interface Generation {
@@ -74,7 +91,7 @@ export interface Generation {
   etapes: {
     position: number;
     statut: "a_faire" | "en_cours" | "reussie" | "echouee";
-    entree: { chapitreId?: string; passageIds?: string[]; section?: string };
+    entree: { chapitreId?: string; passageIds?: string[]; section?: string } & Partial<ReglageRoue> & { debut?: number; fin?: number };
     /** Déjà contrôlé par le serveur : citations retrouvées, numéros connus. */
     resultat: Record<string, unknown> | null;
     tentatives: number;
@@ -235,6 +252,7 @@ export interface VersionPassage {
 
 export interface Resultats {
   plan: { chapitres: { titre: string; objectif: string }[] };
+  roue: { passageId: string; debut: number; fin: number; avant: string; texte: string; explication: string; chiffresAjoutes: string[] };
   sections: { sections: { titre: string; options: Omit<OptionDeSection, "id">[] }[] };
   faits: { enonces: { passageId: string; texte: string; controlable: boolean; faits: Fait[] }[] };
   citations: { sourceId: string; citations: { extrait: string; faits: Fait[] }[] };

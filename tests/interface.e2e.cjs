@@ -300,6 +300,47 @@ mkdirSync(DOSSIER, { recursive: true });
     assert.equal(await editeur.locator("mark, s, .note-auteur").count(), 0);
     await enregistre();
 
+    etape("roue Alvo : réglage continu, idée, portée, remplacement de la sélection");
+    const avantRoue = await premier.innerText();
+    await premier.dblclick({ position: { x: 30, y: 10 } });
+    const motChoisi = await page.evaluate(() => getSelection().toString().trim());
+    await premier.click({ button: "right", position: { x: 30, y: 10 } });
+    await menu.getByRole("menuitem", { name: "Roue Alvo…" }).click();
+    assert.equal(await bouton("Voir le coût et proposer").isDisabled(), true);
+    // Le disque : un clic en haut à droite donne deux valeurs positives.
+    const cadre = await page.locator(".roue-disque").boundingBox();
+    await page.mouse.click(cadre.x + cadre.width * 0.75, cadre.y + cadre.height * 0.25);
+    assert.equal(await page.getByLabel("Registre").inputValue(), "50");
+    assert.equal(await page.getByLabel("Couleur").inputValue(), "50");
+    // Les curseurs : réglage fin, et le point reste dans le disque.
+    await page.getByLabel("Registre").fill("37");
+    await page.getByLabel("Couleur").fill("-100");
+    assert.equal(await page.getByLabel("Registre").inputValue(), "0");
+    await page.getByLabel("Couleur").fill("-80");
+    await page.getByLabel("Registre").fill("37");
+    await page.getByText("Registre : plus soutenu. Couleur : beaucoup plus d'action.").waitFor();
+    await page.getByLabel("Mot ou idée à ajouter (facultatif)").fill("la gare");
+    assert.equal(await page.getByRole("switch", { name: "Tenir compte de ce qui précède" }).isChecked(), true);
+    await page.getByRole("switch", { name: "Tenir compte de ce qui suit" }).uncheck();
+    await capture("5c-roue");
+    const envoi = page.waitForRequest((r) => r.method() === "POST" && /\/generations$/.test(r.url()));
+    await bouton("Voir le coût et proposer").click();
+    await lancer();
+    const { etapes: [reglage] } = (await envoi).postDataJSON();
+    assert.deepEqual([reglage.x, reglage.y, reglage.idee, reglage.avant, reglage.apres], [0.37, -0.8, "la gare", true, false]);
+    await dialogue.getByText(`[Simulation registre : +37 ; couleur : -80 Idée ou mot à intégrer : la gare] ${motChoisi}`).waitFor();
+    await capture("5d-roue-proposition");
+    await bouton("Remplacer la sélection").click();
+    await dialogue.getByText(/Sélection remplacée/).waitFor();
+    await page.keyboard.press("Escape");
+    assert.equal(await premier.innerText(), avantRoue.replace(motChoisi, `[Simulation registre : +37 ; couleur : -80 Idée ou mot à intégrer : la gare] ${motChoisi}`));
+    await enregistre();
+    // Le réglage est retenu, sans l'idée ; « Changer le réglage » le retrouve.
+    await premier.click();
+    await page.keyboard.press("Control+z");
+    assert.equal(await premier.innerText(), avantRoue);
+    await enregistre();
+
     etape("hors ligne : rien n'est perdu");
     const adresseLivre = page.url();
     await contexte.route("**/synchronisation", (r) => r.abort());

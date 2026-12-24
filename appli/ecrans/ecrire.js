@@ -13,6 +13,7 @@ import { lancerIa } from "./assistance.js";
 import { champsFait, lireFait } from "./champs-fait.js";
 import { ETATS } from "./plan.js";
 import { blocPlanDetaille, clePlan } from "./plan-detaille.js";
+import { ouvrirRoue, pictoAlvo } from "./roue.js";
 
 const INTENTIONS = { plus_clair: "Plus clair", plus_court: "Plus court", plus_vivant: "Plus vivant", plus_soutenu: "Plus soutenu" };
 const PANNEAUX = /** @type {const} */ ({ verifier: "Vérifier", rediger: "Rédiger", historique: "Historique", notes: "Bloc-notes" });
@@ -223,6 +224,16 @@ export function ecrire(livre) {
         forme("surligne", h("mark", null, "Surligné en jaune")),
         { libelle: note === null ? "Ajouter une note…" : "Modifier la note…", inactif: !choisi && note === null, aide: note === null ? sansChoix : undefined, action: annoter },
         "separateur",
+        {
+          libelle: [pictoAlvo(), "Roue Alvo…"], inactif: !selection.texte.trim() || !passageId, aide: selection.texte.trim() ? undefined : "Sélectionnez du texte dans un seul paragraphe.",
+          action: () => {
+            livre.vider();
+            // Les espaces en bordure restent en place : seul le texte est réécrit.
+            const texte = selection.texte.trim();
+            const debut = selection.debut + selection.texte.indexOf(texte);
+            if (passageId) ouvrirRoue(livre, { passageId, debut, fin: debut + texte.length, texte }, undefined, () => editeur.reprendre());
+          },
+        },
         { libelle: "Développer ce paragraphe avec l'IA…", inactif: !passageId, aide: sansParagraphe, action: () => demanderIa("developper") },
         { libelle: "Résumer ce paragraphe en une phrase…", inactif: !passageId, aide: sansParagraphe, action: () => demanderIa("une_phrase") },
         "separateur",

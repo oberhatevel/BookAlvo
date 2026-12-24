@@ -10,6 +10,7 @@ import { resultatIa } from "./resultat-ia.js";
 /** @type {Record<TypeGeneration, { titre: string, effet: string }>} */
 export const FONCTIONS = {
   sections: { titre: "Plan détaillé du chapitre", effet: "L'IA propose des sections, avec plusieurs options pour chacune. Vous choisirez ensuite." },
+  roue: { titre: "Roue Alvo", effet: "L'IA réécrit votre sélection selon le réglage de la roue. Rien ne change sans votre accord." },
   plan: { titre: "Proposition de plan", effet: "L'IA lit votre intention et vos sources, puis propose des chapitres." },
   faits: { titre: "Affirmations repérées", effet: "L'IA relève les phrases qui énoncent un fait vérifiable." },
   citations: { titre: "Preuves proposées", effet: "L'IA relève des extraits dans la source. Chaque extrait est ensuite recherché mot pour mot dans le document." },

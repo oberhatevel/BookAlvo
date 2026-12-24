@@ -109,15 +109,20 @@ class GenerationController extends Controller
             // Sans précision, tout le livre est parcouru.
             'faits', 'bible', 'correction' => ['etapes.*.passageIds' => 'sometimes|list|min:1|max:5000', 'etapes.*.passageIds.*' => 'uuid', 'etapes.*.chapitreId' => 'sometimes|uuid'],
             'reformulation' => ['etapes.*.passageIds' => 'required|list|size:1', 'etapes.*.passageIds.*' => 'uuid', 'etapes.*.intention' => ['required', Rule::in(Consignes::TYPES_INTENTION)]],
+            'roue' => ['etapes' => 'required|list|size:1', 'etapes.*.passageIds' => 'required|list|size:1', 'etapes.*.passageIds.*' => 'uuid',
+                'etapes.*.debut' => 'required|integer|min:0', 'etapes.*.fin' => 'required|integer|gt:etapes.*.debut',
+                'etapes.*.x' => 'required|numeric|between:-1,1', 'etapes.*.y' => 'required|numeric|between:-1,1',
+                'etapes.*.idee' => 'sometimes|nullable|string|max:300', 'etapes.*.avant' => 'required|boolean', 'etapes.*.apres' => 'required|boolean'],
             'citations' => ['etapes.*.sourceId' => 'required|uuid'],
             'verification' => ['etapes.*.enonceId' => 'required|uuid'],
             'resume', 'revision', 'sections' => ['etapes.*.chapitreId' => 'required|uuid'],
             'extrait', 'chapitre' => ['etapes.*.chapitreId' => 'required|uuid', 'etapes.*.section' => 'required|string|max:2000',
                 'etapes.*.referenceIds' => 'sometimes|list|max:200', 'etapes.*.referenceIds.*' => 'uuid'],
         };
-        $request->validate(['etapes' => ['required', 'list', 'max:'.($type === 'extrait' ? 1 : 50)], 'etapes.*' => 'array'] + $regles);
+        $request->validate(['etapes' => ['required', 'list', 'max:'.(in_array($type, ['extrait', 'roue'], true) ? 1 : 50)], 'etapes.*' => 'array'] + $regles);
         // Une étape vide désigne tout le livre : la validation de Laravel l'omettrait.
-        $permis = ['passageIds' => 1, 'chapitreId' => 1, 'intention' => 1, 'sourceId' => 1, 'enonceId' => 1, 'section' => 1, 'referenceIds' => 1];
+        $permis = ['passageIds' => 1, 'chapitreId' => 1, 'intention' => 1, 'sourceId' => 1, 'enonceId' => 1, 'section' => 1, 'referenceIds' => 1,
+            'debut' => 1, 'fin' => 1, 'x' => 1, 'y' => 1, 'idee' => 1, 'avant' => 1, 'apres' => 1];
 
         return [$type, array_map(fn (array $e) => array_intersect_key($e, $permis), $request->input('etapes'))];
     }

@@ -264,6 +264,40 @@ class IaTest extends TestCase
         $this->assertDatabaseHas('projets', ['id' => $this->projet, 'cout_ia' => 0]);
     }
 
+    public function test_roue_selection_portee_et_reglage(): void
+    {
+        $this->auteur();
+        $this->projet = $this->projet('fiction');
+        $livre = $this->livre();
+        // Un émoji compte pour deux positions dans le navigateur.
+        $texte = 'Début 😀 été. Léa quitte la ville. Fin du paragraphe.';
+        $livre['passages'][0]['texte'] = $texte;
+        $this->envoyer($this->projet, 0, $livre)->assertOk();
+        $utf16 = fn (string $t) => strlen(mb_convert_encoding($t, 'UTF-16LE', 'UTF-8')) / 2;
+        $debut = $utf16('Début 😀 été. ');
+        $entree = ['passageIds' => [$livre['passages'][0]['id']], 'debut' => $debut, 'fin' => $debut + $utf16('Léa quitte la ville.'), 'x' => 0.37, 'y' => -0.8, 'idee' => 'la gare', 'avant' => true, 'apres' => false];
+        $projet = Projet::findOrFail($this->projet);
+
+        $demande = app(Contexte::class)->construire($projet, 'roue', $entree);
+        $this->assertSame('Léa quitte la ville.', $demande->contexte['selection']);
+        $this->assertStringEndsWith('Début 😀 été.', $demande->contexte['avantTexte']);
+        $this->assertSame('', $demande->contexte['apresTexte']);
+        $r = app(Consignes::class)->requete($demande);
+        $this->assertStringContainsString('registre : +37 ; couleur : -80', $r->variable);
+        $this->assertStringContainsString('Idée ou mot à intégrer : la gare', $r->variable);
+        $this->assertStringNotContainsString('<suite', $r->variable);
+
+        $apres = app(Contexte::class)->construire($projet, 'roue', ['avant' => false, 'apres' => true] + $entree)->contexte;
+        $this->assertSame(['', true], [$apres['avantTexte'], str_starts_with($apres['apresTexte'], 'Fin du paragraphe.')]);
+
+        $this->appel('generations/estimation', ['type' => 'roue', 'etapes' => [['debut' => 0, 'fin' => 900] + $entree]])->assertStatus(422)->assertJsonPath('code', 'selection_introuvable');
+        $this->appel('generations/estimation', ['type' => 'roue', 'etapes' => [['x' => 1.5] + $entree]])->assertStatus(422);
+        $g = $this->appel('generations', ['type' => 'roue', 'etapes' => [$entree]])->assertSuccessful()->json('id');
+        $resultat = $this->appel("generations/{$g}/etape-suivante")->assertOk()->json('etapes.0.resultat');
+        $this->assertSame([$debut, 'Léa quitte la ville.'], [$resultat['debut'], $resultat['avant']]);
+        $this->assertStringEndsWith('Léa quitte la ville.', $resultat['texte']);
+    }
+
     public function test_toutes_les_fonctions_en_simulation(): void
     {
         foreach (['documentaire', 'fiction'] as $type) {
@@ -276,6 +310,7 @@ class IaTest extends TestCase
                 ['type' => 'correction', 'etapes' => [['passageIds' => [$passage]]]], ['type' => 'reformulation', 'etapes' => [['passageIds' => [$passage], 'intention' => 'plus_court']]],
                 ['type' => 'extrait', 'etapes' => [['chapitreId' => $chapitre, 'section' => 'S']]], ['type' => 'chapitre', 'etapes' => [['chapitreId' => $chapitre, 'section' => 'S']]],
                 ['type' => 'revision', 'etapes' => [['chapitreId' => $chapitre]]], ['type' => 'sections', 'etapes' => [['chapitreId' => $chapitre]]],
+                ['type' => 'roue', 'etapes' => [['passageIds' => [$passage], 'debut' => 0, 'fin' => 5, 'x' => 0.42, 'y' => -1, 'idee' => 'la gare', 'avant' => true, 'apres' => false]]],
             ];
             $this->assertEqualsCanonicalizing(array_keys(config('ia.fonctions')), array_column($demandes, 'type'));
             config(['bookalvo.etapes_decouverte' => 100]);

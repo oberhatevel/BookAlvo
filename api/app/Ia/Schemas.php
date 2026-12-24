@@ -27,6 +27,7 @@ class Schemas
                 'paragraphe' => $numero, 'preuve' => $texte, 'faits' => $faits,
             ]))],
             'resume' => ['resume' => $texte],
+            'roue' => ['texte' => $texte, 'explication' => $texte],
             'verification' => ['avis' => self::liste(self::objet([
                 'reference' => $numero, 'relation' => self::choix('soutient', 'nuance', 'contredit', 'sans_rapport'),
                 'extrait' => $texte, 'explication' => $texte,

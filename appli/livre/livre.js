@@ -38,6 +38,11 @@ export class Livre {
   versionIa = 0;
   /** Fourni par l'éditeur : transmet au moteur les dernières frappes. @type {() => void} */
   vider = () => {};
+  /**
+   * Remplace une partie d'un paragraphe dans l'éditeur ouvert, en gardant la mise en forme autour. Faux si le texte a changé.
+   * @type {((passageId: string, debut: number, fin: number, avant: string, texte: string) => boolean) | undefined}
+   */
+  remplacer;
   /** Modifications retrouvées sur l'appareil à l'ouverture. @type {{ date: number, nombre: number } | undefined} */
   retrouve;
   /** @type {ReturnType<typeof setTimeout> | undefined} */

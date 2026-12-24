@@ -305,3 +305,36 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
 .plan-detaille { margin-bottom: 24px; }
 .options-section label > span { display: grid; gap: 4px; }
 .options-section small { color: var(--ba-muted); }
+
+/* Roue Alvo */
+.picto-alvo { position: relative; flex: none; display: inline-block; width: 20px; height: 20px; border-radius: 50%; background: var(--ba-ink); }
+.picto-alvo::after { content: ""; position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; border-radius: 50%; background: var(--ba-action); border: 2px solid var(--ba-surface); }
+.roue-alvo { display: grid; gap: 16px; }
+.roue-reglage { display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center; }
+.roue-cadre { position: relative; width: 264px; height: 264px; padding: 28px 0; margin-inline: 40px; }
+.roue-disque { position: absolute; inset: 32px; border-radius: 50%; background: var(--ba-ink); cursor: crosshair; touch-action: none; }
+.roue-disque::before, .roue-disque::after { content: ""; position: absolute; background: rgb(255 255 255 / .18); pointer-events: none; }
+.roue-disque::before { left: 50%; top: 8px; bottom: 8px; width: 1px; }
+.roue-disque::after { top: 50%; left: 8px; right: 8px; height: 1px; }
+.roue-point { position: absolute; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: var(--ba-action); box-shadow: 0 0 0 3px var(--ba-mint); pointer-events: none; }
+.roue-axe { position: absolute; font: 600 .8125rem/1.2 var(--ba-ui); text-align: center; }
+.roue-axe.haut, .roue-axe.bas { left: 0; right: 0; }
+.roue-axe.haut { top: 4px; }
+.roue-axe.bas { bottom: 4px; }
+.roue-axe.gauche, .roue-axe.droite { top: 50%; width: 64px; transform: translateY(-50%); }
+.roue-axe.gauche { left: -40px; }
+.roue-axe.droite { right: -40px; }
+.roue-lecture { font-weight: 600; margin: 0 0 8px; min-height: 3em; }
+.roue-curseur input[type="range"] { width: 100%; min-height: var(--ba-target); accent-color: var(--ba-action); }
+.roue-curseur small { display: flex; justify-content: space-between; }
+.roue-portee { border: 1px solid var(--ba-line); border-radius: var(--ba-radius); padding: 8px 16px 12px; margin: 0; }
+.roue-portee legend { font-weight: 600; padding: 0 4px; }
+.bascule-roue { display: flex; align-items: center; gap: 12px; min-height: var(--ba-target); cursor: pointer; font-weight: 400; }
+.bascule-roue input[role="switch"] { appearance: none; position: relative; flex: none; width: 44px; min-height: 26px; height: 26px; margin: 0; border-radius: 13px; background: var(--ba-edge); cursor: pointer; transition: background .15s; }
+.bascule-roue input[role="switch"]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--ba-surface); transition: transform .15s; }
+.bascule-roue input[role="switch"]:checked { background: var(--ba-action); }
+.bascule-roue input[role="switch"]:checked::after { transform: translateX(18px); }
+.bascule-roue input[role="switch"]:focus-visible { outline: 3px solid var(--ba-info); outline-offset: 3px; }
+.proposition-roue { background: var(--ba-soft); border-left-color: var(--ba-action); }
+@media (max-width: 640px) { .roue-reglage { grid-template-columns: 1fr; } .roue-cadre { margin-inline: auto; } }
+@media (prefers-reduced-motion: reduce) { .bascule-roue input[role="switch"], .bascule-roue input[role="switch"]::after { transition: none; } }

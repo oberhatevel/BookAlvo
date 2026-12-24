@@ -146,6 +146,8 @@ return [
         'verification' => ['profil' => 'courant', 'effort' => 'medium', 'nature' => 'interpretation', 'sortie_max' => 5_000, 'sortie_probable' => 1_200, 'differe' => true],
         'coherence' => ['profil' => 'courant', 'effort' => 'medium', 'nature' => 'interpretation', 'sortie_max' => 16_000, 'sortie_probable' => 6_000, 'differe' => true],
         'correction' => ['profil' => 'courant', 'effort' => 'low', 'nature' => 'redaction', 'sortie_max' => 10_000, 'sortie_probable' => 2_500, 'differe' => true],
+        // Roue Alvo : réécriture d'une sélection selon deux axes continus.
+        'roue' => ['profil' => 'courant', 'effort' => 'low', 'nature' => 'redaction', 'sortie_max' => 4_000, 'sortie_probable' => 600, 'differe' => false],
         'reformulation' => ['profil' => 'courant', 'effort' => 'low', 'nature' => 'redaction', 'sortie_max' => 6_000, 'sortie_probable' => 1_200, 'differe' => false],
         // Rédaction
         'extrait' => ['profil' => 'avance', 'effort' => 'medium', 'nature' => 'redaction', 'sortie_max' => 8_000, 'sortie_probable' => 3_500, 'differe' => false],
@@ -155,6 +157,9 @@ return [
 
     // Volumes transmis, en caractères.
     'volumes' => [
+        // Roue Alvo : longueur maximale de la sélection, et du contexte transmis de chaque côté.
+        'roue_selection' => (int) env('BOOKALVO_ROUE_SELECTION', 6_000),
+        'roue_contexte' => (int) env('BOOKALVO_ROUE_CONTEXTE', 1_500),
         'partie_source' => 40_000,
         'groupe_passages' => 6_000,
         'sources_du_plan' => 120_000,

@@ -349,6 +349,7 @@ Les étapes **E1 à E4** renvoient à la [feuille de route](#7-feuille-de-route)
 - **Mises en forme** : gras, italique, barré, surligné en jaune. L'export Word les conserve.
 - **Notes de l'auteur** sur un passage : visibles dans l'éditeur seulement, jamais exportées ni envoyées à l'IA.
 - **IA sur un paragraphe** : le développer, ou le résumer en une phrase. La proposition n'est appliquée qu'après accord, et l'ancienne version reste dans l'historique.
+- **Roue Alvo**, dans le menu d'actions (pictogramme : rond noir, point vert) : réécrit la sélection selon deux axes continus, de -100 à +100. Horizontal : plus simple à gauche, plus soutenu à droite. Vertical : plus d'action en bas, plus d'émotion en haut. La distance au centre règle l'ampleur. Le point se glisse dans le disque ou se règle par deux curseurs. Un champ ajoute un mot ou une idée. Deux interrupteurs, actifs par défaut, transmettent à l'IA ce qui précède et ce qui suit, pour le raccord ; seule la sélection est réécrite. Demande `roue` dans `api/config/ia.php`.
 - **Bloc-notes** du livre : passages copiés ou déplacés hors du texte, titrés librement, réinsérables au curseur. Jamais exportés ni envoyés à l'IA.
 
 - **Plan détaillé du chapitre**, dans « Rédiger » : l'IA propose 3 à 7 sections, avec 2 ou 3 options chacune (demande `sections`, réglée dans `api/config/ia.php`). L'auteur choisit une option par section, puis rédige section par section.

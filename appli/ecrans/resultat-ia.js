@@ -7,8 +7,9 @@ import { trouverCitation } from "../../src/index.js";
 import { decrireFait } from "../livre/etat.js";
 import { dire, h, pluriel, remplir, signaler, statut, zone } from "../noyau/dom.js";
 import { lien } from "../noyau/routeur.js";
-import { nature } from "./assistance.js";
+import { lancerIa, nature } from "./assistance.js";
 import { garderPlan } from "./plan-detaille.js";
+import { decrireReglage, ouvrirRoue } from "./roue.js";
 
 /** @param {Livre} livre @param {Generation} g @param {() => void} fermer @returns {Enfant} */
 export function resultatIa(livre, g, fermer) {
@@ -21,6 +22,7 @@ export function resultatIa(livre, g, fermer) {
   const contenu = () => {
     switch (g.type) {
       case "plan": return plan(livre, lire("plan").flatMap((r) => r.chapitres), fermer);
+      case "roue": return roue(livre, g, lire("roue")[0], fermer);
       case "sections": return sections(livre, g, lire("sections").flatMap((r) => r.sections), fermer);
       case "faits": return faits(livre, lire("faits").flatMap((r) => r.enonces), fermer);
       case "citations": return citations(livre, lire("citations"), fermer);
@@ -136,6 +138,46 @@ function citations(livre, lots, fermer) {
       fermer();
     },
   });
+}
+
+/** @param {Livre} livre @param {Generation} g @param {Resultats["roue"] | undefined} r @param {() => void} fermer */
+function roue(livre, g, r, fermer) {
+  if (!r) return null;
+  const e = g.etapes[0]?.entree ?? {};
+  const reglage = { x: e.x ?? 0, y: e.y ?? 0, idee: e.idee ?? "", avant: e.avant !== false, apres: e.apres !== false };
+  const cible = { passageId: r.passageId, debut: r.debut, fin: r.fin, texte: r.avant };
+  const element = h("div", { class: "roue-alvo" });
+  const rendre = (applique = false) => {
+    const p = livre.moteur.trouverPassage(r.passageId);
+    const intact = !!p && !p.archive && p.texte.slice(r.debut, r.fin) === r.avant;
+    remplir(element,
+      h("p", { class: "note" }, decrireReglage(reglage), reglage.idee && ` Idée ajoutée : « ${reglage.idee} ».`),
+      h("div", null, h("small", null, "Texte original"), h("p", { class: "citation" }, r.avant)),
+      h("div", null, h("small", null, "Proposition"), h("p", { class: "citation proposition-roue" }, r.texte)),
+      h("p", { class: "note" }, r.explication),
+      chiffres(r.chiffresAjoutes),
+      applique ? statut("bon", "Sélection remplacée. La version précédente reste dans l'historique.")
+        : !intact ? h("p", { class: "attention" }, "Ce passage a changé depuis la demande. La proposition ne peut plus s'appliquer.")
+        : h("div", { class: "actions" },
+            h("button", {
+              onclick: () => {
+                livre.vider();
+                // Sans éditeur ouvert sur ce chapitre, le paragraphe est réécrit en entier.
+                if (!livre.remplacer?.(r.passageId, r.debut, r.fin, r.avant, r.texte)) {
+                  const texte = livre.moteur.passage(r.passageId).texte;
+                  livre.reecrire(r.passageId, texte.slice(0, r.debut) + r.texte + texte.slice(r.fin));
+                }
+                livre.vider();
+                rendre(true);
+              },
+            }, "Remplacer la sélection"),
+            h("button", { class: "discret", onclick: () => { fermer(); lancerIa(livre, { type: "roue", etapes: [{ passageIds: [r.passageId], debut: r.debut, fin: r.fin, ...reglage }] }); } }, "Autre proposition"),
+            h("button", { class: "discret", onclick: () => { fermer(); ouvrirRoue(livre, cible, reglage); } }, "Changer le réglage"),
+          ),
+    );
+  };
+  rendre();
+  return element;
 }
 
 /** @param {Livre} livre @param {Generation} g @param {Resultats["sections"]["sections"]} proposees @param {() => void} fermer */
