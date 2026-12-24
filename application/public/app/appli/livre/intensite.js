@@ -62,3 +62,80 @@ export function moyenne(mesures, poids) {
   const m = (c) => Math.round(10 * mesures.reduce((s, x, i) => s + x[c] * (poids[i] ?? 0), 0) / total) / 10;
   return { action: m("action"), emotion: m("emotion"), rythme: m("rythme"), complexite: m("complexite"), description: m("description") };
 }
+
+/**
+ * @typedef {{ id: string, mots: number, mesure: Mesure }} Point
+ * @typedef {{ titre: string, texte: string, passageId?: string }} Conseil
+ */
+
+/**
+ * Conseils de lecture tirés des mesures : des pistes, pas des règles. Les plus utiles d'abord, cinq au plus.
+ * @param {Point[]} points les paragraphes du chapitre, dans l'ordre
+ * @param {boolean} fiction
+ * @returns {Conseil[]}
+ */
+export function conseils(points, fiction) {
+  /** @type {(Conseil & { poids: number })[]} */
+  const trouves = [];
+  const n = points.length;
+  if (n === 0) return [];
+  const mots = points.reduce((a, p) => a + p.mots, 0);
+  /** @param {keyof Mesure} c */
+  const moy = (c) => points.reduce((a, p) => a + p.mesure[c] * p.mots, 0) / (mots || 1);
+  /** @param {keyof Mesure} c */
+  const ecart = (c) => Math.sqrt(points.reduce((a, p) => a + (p.mesure[c] - moy(c)) ** 2, 0) / n);
+  /**
+   * La plus longue suite de paragraphes qui vérifient une condition.
+   * @param {(m: Mesure) => boolean} condition
+   */
+  const suite = (condition) => {
+    let meilleure = { debut: 0, longueur: 0, mots: 0 };
+    let courante = { debut: 0, longueur: 0, mots: 0 };
+    points.forEach((p, i) => {
+      courante = condition(p.mesure) ? { debut: courante.longueur ? courante.debut : i, longueur: courante.longueur + 1, mots: courante.mots + p.mots } : { debut: 0, longueur: 0, mots: 0 };
+      if (courante.mots > meilleure.mots) meilleure = courante;
+    });
+    return { ...meilleure, id: points[meilleure.debut]?.id };
+  };
+  /** @param {number} poids @param {string} titre @param {string} texte @param {string} [passageId] */
+  const dire = (poids, titre, texte, passageId) => trouves.push({ poids, titre, texte, ...(passageId ? { passageId } : {}) });
+  /** @param {{ longueur: number }} s */
+  const combien = (s) => `${s.longueur} paragraphes de suite`;
+
+  const dense = suite((m) => m.complexite >= 7);
+  if (dense.longueur >= 2 && dense.mots >= 120) {
+    dire(8 + dense.mots / 100, "Un passage dense", `${combien(dense)} demandent un effort soutenu. Coupez une ou deux longues phrases, ou glissez une phrase courte pour laisser le lecteur reprendre son souffle.`, dense.id);
+  }
+  const lent = suite((m) => m.description >= 6.5 && m.action <= 3);
+  if (lent.longueur >= 2 && lent.mots >= 150) {
+    dire(7 + lent.mots / 100, "Une description qui dure", `${combien(lent)} décrivent sans que rien ne se passe. ${fiction ? "Un geste, une réplique ou une pensée du personnage au milieu relancerait la lecture." : "Un exemple, un chiffre ou une question au milieu relancerait la lecture."}`, lent.id);
+  }
+  if (fiction) {
+    const tendu = suite((m) => m.action >= 7 && m.emotion <= 2.5);
+    if (tendu.longueur >= 3) {
+      dire(6 + tendu.longueur, "De l'action sans réaction", `${combien(tendu)} enchaînent les événements sans laisser voir ce que ressent le personnage. Une réaction brève donnerait du poids à ce qui arrive.`, tendu.id);
+    }
+    const debut = points[0];
+    if (n >= 4 && debut && debut.mesure.description >= 6.5 && debut.mesure.action <= 2.5 && debut.mots >= 60) {
+      dire(5, "Une entrée en matière lente", "Le chapitre s'ouvre sur une description. Commencer dans la scène, puis décrire par touches, accroche mieux le lecteur.", debut.id);
+    }
+    const fin = points.slice(-2);
+    const finale = fin.reduce((a, p) => a + Math.max(p.mesure.action, p.mesure.emotion), 0) / fin.length;
+    if (n >= 5 && finale <= 2.5 && Math.max(moy("action"), moy("emotion")) >= 3.5) {
+      dire(5.5, "Une fin de chapitre qui retombe", "Les derniers paragraphes sont moins intenses que le reste. Une question ouverte, une image forte ou un événement en suspens donne envie de tourner la page.", fin[0]?.id);
+    }
+    if (n >= 5 && moy("emotion") < 1.5) {
+      dire(4, "Peu d'émotion visible", "Le chapitre montre peu ce que ressentent les personnages. Si c'est voulu, ignorez ce conseil ; sinon, une sensation ou une pensée par scène suffit souvent.");
+    }
+  } else if (moy("complexite") >= 6.5) {
+    dire(6, "Un chapitre exigeant", "La complexité moyenne est élevée. Des phrases plus courtes, un terme défini à sa première apparition et un exemple par idée facilitent la lecture.");
+  }
+  if (n >= 6 && ecart("rythme") < 0.9) {
+    const r = moy("rythme");
+    dire(5, "Un rythme uniforme", r >= 6.5 ? "Le rythme reste rapide d'un bout à l'autre. Un paragraphe plus posé ferait ressortir les moments forts." : r <= 3.5 ? "Le rythme reste lent d'un bout à l'autre. Quelques phrases brèves aux moments clés réveilleraient la lecture." : "Le rythme varie peu. Alterner phrases longues et phrases brèves crée du relief.");
+  }
+  const long = points.reduce((a, p) => (p.mots > (a?.mots ?? 0) ? p : a), /** @type {Point | undefined} */ (undefined));
+  if (long && long.mots >= 220) dire(3 + long.mots / 200, "Un très long paragraphe", `Ce paragraphe fait ${long.mots} mots. Le couper à un changement d'idée, de lieu ou de voix allège la page.`, long.id);
+
+  return trouves.sort((a, b) => b.poids - a.poids).slice(0, 5).map(({ poids: _poids, ...c }) => c);
+}

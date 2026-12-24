@@ -1,11 +1,11 @@
 // Panneau « Intensité » : action, émotion, rythme, complexité et description, du début à la fin du chapitre ou par section.
 // Estimation locale par défaut ; l'IA affine à la demande, et ses mesures valent tant que le paragraphe n'a pas changé.
-/** @import { Livre } from "../livre/livre.js?v=7291038f3e" */
-/** @import { Mesure } from "../livre/intensite.js?v=7291038f3e" */
-import { MESURES, empreinte, estimer, moyenne } from "../livre/intensite.js?v=7291038f3e";
-import { h, pluriel, remplir, signaler } from "../noyau/dom.js?v=7291038f3e";
-import { lancerIa } from "./assistance.js?v=7291038f3e";
-import { pastilleSection, sectionsDuChapitre } from "./plan-detaille.js?v=7291038f3e";
+/** @import { Livre } from "../livre/livre.js?v=9adb20999b" */
+/** @import { Mesure } from "../livre/intensite.js?v=9adb20999b" */
+import { MESURES, conseils, empreinte, estimer, moyenne } from "../livre/intensite.js?v=9adb20999b";
+import { h, pluriel, remplir, signaler } from "../noyau/dom.js?v=9adb20999b";
+import { lancerIa } from "./assistance.js?v=9adb20999b";
+import { pastilleSection, sectionsDuChapitre } from "./plan-detaille.js?v=9adb20999b";
 
 const CLE = "bookalvo.intensite";
 const SVG = "http://www.w3.org/2000/svg";
@@ -172,6 +172,17 @@ export function panneauIntensite(livre, chapitreId, montrer) {
     groupes.size === 1 && groupes.has("") && h("p", { class: "note" }, "Ce chapitre n'a pas de section : créez un plan détaillé dans « Rédiger » pour comparer ses parties.")];
   };
 
+  /** @param {ReturnType<typeof mesurer>} points */
+  const pistes = (points) => {
+    const liste = conseils(points, livre.fiction);
+    return h("section", { class: "conseils-lecture" },
+      h("h3", null, "Pour améliorer la lecture"),
+      liste.length === 0 ? h("p", { class: "note" }, "Rien à signaler sur ce chapitre.")
+        : h("ul", null, liste.map((c) => h("li", null, h("strong", null, c.titre), h("p", null, c.texte),
+          c.passageId && h("button", { class: "lien", onclick: () => c.passageId && montrer(c.passageId) }, "Voir le passage")))),
+      liste.length > 0 && h("p", { class: "note" }, "Des pistes tirées des mesures, pas des règles : vous restez juge de l'effet voulu."));
+  };
+
   function dessiner() {
     const points = reglage.actif ? mesurer(livre, chapitreId) : [];
     const cle = JSON.stringify([reglage, points.map((p) => [p.id, p.mots, p.mesure, p.section?.section.id, p.section?.couleur])]);
@@ -191,6 +202,7 @@ export function panneauIntensite(livre, chapitreId, montrer) {
       reglage.actif && points.length > 0 && [
         h("div", { class: "segments", role: "group", "aria-label": "Vue" }, choix("chapitre", "Chapitre"), choix("sections", "Par section")),
         reglage.vue === "sections" ? parSection(points) : courbes(points),
+        pistes(points),
         h("div", { class: "origine-mesures" },
           h("p", { class: "note" }, parIa === 0 ? "Estimation calculée sur votre appareil, sans IA : elle repère le vocabulaire, la ponctuation et la longueur des phrases, pas le sens."
             : parIa === points.length ? "Mesures affinées par l'IA pour tout le chapitre."

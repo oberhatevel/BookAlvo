@@ -449,3 +449,7 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
 .puce-mention.inconnue { border-color: var(--ba-line); background: transparent; color: var(--ba-muted); }
 .fiche-citee > div { display: grid; grid-template-columns: 9rem 1fr; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--ba-line); }
 .fiche-citee dt { color: var(--ba-muted); }
+.conseils-lecture { border-top: 1px solid var(--ba-line); padding-top: 12px; }
+.conseils-lecture ul { display: grid; gap: 8px; margin-top: 8px; }
+.conseils-lecture li { border-left: 4px solid var(--ba-info); background: var(--ba-sky); border-radius: 6px; padding: 8px 12px; font-size: .9375rem; }
+.conseils-lecture li strong { display: block; }
