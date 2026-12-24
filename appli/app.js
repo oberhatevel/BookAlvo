@@ -1,4 +1,5 @@
 // Point d'entrée : session, puis écran correspondant à l'adresse.
+import "./noyau/theme.js";
 /** @import { Profil } from "./types.d.ts" */
 import { api, ErreurApi } from "./api.js";
 import { acces, reinitialisation } from "./ecrans/acces.js";

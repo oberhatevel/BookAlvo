@@ -93,7 +93,7 @@ export function ecrire(livre) {
     const nomContexte = livre.fiction ? "Bible et contrôle" : "Preuves et contrôle";
     const pourPlan = h("button", { class: "discret pour-plan", "aria-expanded": "false" }, "Chapitres");
     const pourContexte = h("button", { class: "discret pour-contexte", "aria-expanded": "false" }, nomContexte);
-    const pourConcentration = h("button", { class: "discret", onclick: () => concentrer(!concentration) });
+    const pourConcentration = h("button", { class: "discret pour-concentration", onclick: () => concentrer(!concentration) });
     const meta = h("p", { class: "ba-meta" });
     const titre = h("h1", { class: "ba-title" });
     const menu = h("ol", { class: "menu" });

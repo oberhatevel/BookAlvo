@@ -1,5 +1,6 @@
 // Liste des livres : créer, reprendre, archiver, supprimer.
 /** @import { Profil, ResumeProjet } from "../types.d.ts" */
+import { boutonTheme } from "../noyau/theme.js";
 import { api } from "../api.js";
 import { champ, date, formulaire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js";
 import { accueil, lien, naviguer } from "../noyau/routeur.js";
@@ -83,5 +84,5 @@ export function bibliotheque({ profil }) {
 
   rendre();
   void charger();
-  return h("div", { class: "ecran" }, h("header", { class: "barre" }, accueil(), h("nav", null, lien("/compte", null, profil.name))), page);
+  return h("div", { class: "ecran" }, h("header", { class: "barre" }, accueil(), h("nav", null, lien("/compte", null, profil.name)), boutonTheme()), page);
 }

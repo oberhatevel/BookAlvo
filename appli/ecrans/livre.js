@@ -2,6 +2,7 @@
 /** @import { Vue } from "../types.d.ts" */
 import { exporterTexte, exporterWord } from "../livre/exporter.js";
 import { Livre } from "../livre/livre.js";
+import { boutonTheme } from "../noyau/theme.js";
 import { dire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js";
 import { BASE, accueil, lien, naviguer } from "../noyau/routeur.js";
 import { assistance } from "./assistance.js";
@@ -162,6 +163,7 @@ export function ecranLivre({ id, racine }) {
         logo, titre,
         h("nav", { class: "onglets" }, Object.values(onglets)),
         sauvegarde,
+        boutonTheme(),
         h("button", { class: "discret", onclick: () => exporter(l) }, "Exporter"),
       ),
       alerte, retrouve, zoneVue,

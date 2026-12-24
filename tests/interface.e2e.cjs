@@ -579,8 +579,26 @@ mkdirSync(DOSSIER, { recursive: true });
     await page.setViewportSize({ width: 1440, height: 900 });
     await bouton("Se concentrer").click();
     assert.equal(await page.getByRole("complementary").count(), 0);
+    // Le texte seul : ni menu du livre, ni titre, ni barre de mise en forme, ni couleur de section.
+    for (const cache of [".barre", ".outils", ".feuille .ba-title", ".feuille .ba-meta"]) assert.equal(await page.locator(cache).isVisible(), false, cache);
+    assert.equal(await bouton("Actions").count(), 0);
+    assert.equal(await bouton("Quitter la concentration").isVisible(), true);
+    assert.ok(parseFloat(await page.locator(".manuscrit").evaluate((e) => getComputedStyle(e).fontSize)) >= 22);
+    assert.ok((await page.locator(".manuscrit").boundingBox()).width > 800);
+    await capture("11-concentration");
     await page.keyboard.press("Escape");
     assert.equal(await page.getByRole("complementary").count(), 2);
+    // Mode sombre : choisi par un bouton, gardé au rechargement, lisible.
+    await bouton("Passer en mode sombre").click();
+    await page.reload();
+    await bouton("Passer en mode clair").waitFor();
+    const lum = (c) => { const [r, g, b] = c.match(/\d+/g).map(Number); return (r * 299 + g * 587 + b * 114) / 1000; };
+    assert.ok(lum(await page.locator("body").evaluate((e) => getComputedStyle(e).backgroundColor)) < 60);
+    assert.ok(lum(await editeur.evaluate((e) => getComputedStyle(e).color)) > 190);
+    await capture("12-mode-sombre");
+    await page.getByRole("tab", { name: "Rédiger" }).click();
+    await capture("12-mode-sombre-rediger");
+    await bouton("Passer en mode clair").click();
     await bouton("Exporter").click();
     await page.keyboard.press("Escape");
     await page.waitForTimeout(50);

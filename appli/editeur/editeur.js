@@ -116,8 +116,16 @@ export function creerEditeur({ livre, chapitreId, selectionner, sections }) {
   const italique = bouton(h("i", null, "Italique"), () => editor.chain().focus().toggleItalic().run());
   const barre = bouton(h("s", null, "Barré"), () => editor.chain().focus().toggleMark("barre").run());
   const surligne = bouton(h("mark", null, "Surligné"), () => editor.chain().focus().toggleMark("surligne").run());
-  const annuler = bouton("Annuler", () => editor.chain().focus().undo().run());
-  const retablir = bouton("Rétablir", () => editor.chain().focus().redo().run());
+  /** @param {string} nom @param {string} fleche @param {() => void} action */
+  const icone = (nom, fleche, action) => {
+    const b = bouton(h("span", { "aria-hidden": "true" }, fleche), action);
+    b.className = "icone";
+    b.setAttribute("aria-label", nom);
+    b.title = nom;
+    return b;
+  };
+  const annuler = icone("Annuler", "↶", () => editor.chain().focus().undo().run());
+  const retablir = icone("Rétablir", "↷", () => editor.chain().focus().redo().run());
   const outils = h("div", { class: "outils", role: "toolbar", "aria-label": "Mise en forme" }, style, gras, italique, barre, surligne, annuler, retablir);
   function majOutils() {
     if (editor.isDestroyed) return;

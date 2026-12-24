@@ -1,5 +1,6 @@
 // Compte : crédits, déconnexion, suppression.
 /** @import { Profil } from "../types.d.ts" */
+import { boutonTheme } from "../noyau/theme.js";
 import { api } from "../api.js";
 import { champ, formulaire, h, signaler } from "../noyau/dom.js";
 import { accueil, lien } from "../noyau/routeur.js";
@@ -7,7 +8,7 @@ import { accueil, lien } from "../noyau/routeur.js";
 /** @param {{ profil: Profil, quitter: () => void }} o */
 export function compte({ profil, quitter }) {
   return h("div", { class: "ecran" },
-    h("header", { class: "barre" }, accueil(), h("nav", null, lien("/", null, "Vos livres"))),
+    h("header", { class: "barre" }, accueil(), h("nav", null, lien("/", null, "Vos livres")), boutonTheme()),
     h("main", { class: "page etroite" },
       h("h1", null, "Votre compte"),
       h("p", null, `${profil.name}, ${profil.email}`),
