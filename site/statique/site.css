@@ -265,3 +265,14 @@ html[data-parcours="pro"] .parcours-carte[data-carte="pro"], html[data-parcours=
 html[data-parcours] .collections { grid-template-columns: minmax(0, 36rem); }
 html[data-parcours] .collections figure[data-pour] { display: grid; }
 html[data-parcours="pro"] .collections figure:not([data-pour~="pro"]), html[data-parcours="fiction"] .collections figure:not([data-pour~="fiction"]) { display: none; }
+
+/* La carte entière est le choix : son titre est un bouton étendu à toute la carte. */
+.parcours-section .consigne { text-align: center; margin: -12px 0 24px; }
+.parcours-carte { position: relative; cursor: pointer; }
+.parcours-carte:hover { border-color: var(--ba-action); }
+.choix-carte { font: inherit; letter-spacing: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 0; min-height: var(--ba-target); cursor: pointer; }
+.choix-carte::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.choix-carte:focus-visible { outline: none; }
+.choix-carte:focus-visible::after { outline: 3px solid var(--ba-action); outline-offset: 2px; }
+.choix-carte[aria-pressed="true"]::before { content: "✓ Votre choix"; position: absolute; top: 12px; left: 12px; z-index: 1; padding: 4px 12px; font: 600 .875rem/1.5 var(--ba-ui); color: var(--ba-surface); background: var(--ba-action); border-radius: 999px; }
+.parcours-carte .ba-btn { position: relative; z-index: 1; }

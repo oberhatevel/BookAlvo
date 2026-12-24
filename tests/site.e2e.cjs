@@ -74,7 +74,7 @@ const PAGES = ["/", OUTILS, `${OUTILS}verificateur-de-citations/`, `${OUTILS}cal
     assert.equal(await page.getByText("Léa Morel · 32 ans à cette date").isVisible(), true, "le choix est retenu");
     await page.getByRole("button", { name: "Tout afficher" }).click();
     assert.equal(await page.getByText("Affirmation partiellement étayée").isVisible(), true);
-    await page.getByRole("button", { name: "Adapter la page à ce projet" }).first().click();
+    await page.locator(".parcours-carte[data-carte=pro]").click({ position: { x: 60, y: 60 } }); // un clic n'importe où sur la carte la choisit
     assert.equal(await page.getByRole("heading", { name: "Transformez votre expertise en livre", exact: true }).isVisible(), true);
     await page.getByText("BookAlvo écrit-il le livre à ma place ?").click();
     await page.getByText("Vous pouvez écrire sans aucune IA.").waitFor();

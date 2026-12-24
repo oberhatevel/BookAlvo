@@ -5,14 +5,10 @@ script: site.js
 ---
 <div class="largeur hero-centre">
   <h1>Votre prochain livre commence ici.</h1>
-  <p class="chapo" data-pour="tous">Transformez vos idées, vos connaissances ou votre imagination en un livre structuré, cohérent et prêt à publier.</p>
-  <p class="chapo" data-pour="pro">Transformez vos documents et votre expertise en un livre structuré, où chaque affirmation renvoie à sa source.</p>
-  <p class="chapo" data-pour="fiction">Donnez vie à votre histoire : intrigue, personnages et chronologie restent cohérents d’un chapitre à l’autre.</p>
+  <p class="chapo">Transformez vos idées, vos connaissances ou votre imagination en un livre structuré, cohérent et prêt à publier.</p>
   <p class="chapo second">De la première idée au dernier chapitre, gardez le contrôle de chaque mot.</p>
   <p class="actions">
-    <a class="ba-btn primary" href="/app/" data-pour="tous">Créer mon livre</a>
-    <a class="ba-btn primary" href="/app/" data-pour="pro" data-retenir="pro">Créer mon livre professionnel</a>
-    <a class="ba-btn primary" href="/app/" data-pour="fiction" data-retenir="fiction">Commencer mon roman</a>
+    <a class="ba-btn primary" href="/app/">Créer mon livre</a>
     <a class="ba-btn" href="#demonstration">Voir la démonstration</a>
   </p>
   <p class="ba-meta">La création d’un compte est gratuite.</p>
@@ -20,11 +16,12 @@ script: site.js
 
 <section class="largeur section parcours-section" id="parcours" aria-labelledby="titre-parcours">
   <h2 id="titre-parcours">Quel livre souhaitez-vous écrire ?</h2>
+  <p class="ba-meta consigne">Choisissez votre projet : la page vous présente ce qui le concerne.</p>
   <div class="parcours">
     <article class="parcours-carte" data-carte="pro">
       {{photo:01-consultant|(min-width: 1264px) 588px, (min-width: 760px) 46vw, 92vw||pos-consultant}}
       <div class="parcours-texte">
-        <h3>Livre professionnel</h3>
+        <h3><button type="button" class="choix-carte" data-choisir="pro" aria-pressed="false">Livre professionnel</button></h3>
         <p>Transformez vos documents en chapitres et retrouvez la source de chaque affirmation.</p>
         <ul class="coches">
           <li>Import de documents PDF, Word et texte</li>
@@ -34,14 +31,13 @@ script: site.js
         </ul>
         <p class="actions">
           <a class="ba-btn primary" href="/app/" data-retenir="pro">Créer mon livre professionnel</a>
-          <button type="button" class="ba-btn" data-choisir="pro" aria-pressed="false">Adapter la page à ce projet</button>
         </p>
       </div>
     </article>
     <article class="parcours-carte" data-carte="fiction">
       {{photo:02-romanciere|(min-width: 1264px) 588px, (min-width: 760px) 46vw, 92vw||pos-romanciere}}
       <div class="parcours-texte">
-        <h3>Roman et fiction</h3>
+        <h3><button type="button" class="choix-carte" data-choisir="fiction" aria-pressed="false">Roman et fiction</button></h3>
         <p>Développez votre intrigue et suivez vos personnages d’un chapitre à l’autre.</p>
         <ul class="coches">
           <li>Fiches de personnages, de lieux et d’événements</li>
@@ -51,7 +47,6 @@ script: site.js
         </ul>
         <p class="actions">
           <a class="ba-btn primary" href="/app/" data-retenir="fiction">Commencer mon roman</a>
-          <button type="button" class="ba-btn" data-choisir="fiction" aria-pressed="false">Adapter la page à ce projet</button>
         </p>
       </div>
     </article>
@@ -277,11 +272,7 @@ script: site.js
   <div class="bandeau-cadre">
     <div class="bandeau-texte">
       <h2 id="titre-bandeau">Votre prochain chapitre commence aujourd’hui.</h2>
-      <p class="actions">
-        <a class="ba-btn" href="/app/" data-pour="tous">Créer mon livre</a>
-        <a class="ba-btn" href="/app/" data-pour="pro" data-retenir="pro">Créer mon livre professionnel</a>
-        <a class="ba-btn" href="/app/" data-pour="fiction" data-retenir="fiction">Commencer mon roman</a>
-      </p>
+      <p class="actions"><a class="ba-btn" href="/app/">Créer mon livre</a></p>
     </div>
     {{photo:08-bandeau|100vw||}}
   </div>
