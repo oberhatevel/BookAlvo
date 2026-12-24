@@ -23,7 +23,6 @@ function appliquer(choix) {
     const sien = bouton.dataset["choisir"] === choix;
     // Les onglets de la démonstration montrent toujours une vue : le livre professionnel par défaut.
     bouton.setAttribute("aria-pressed", String(sien || (bouton.classList.contains("onglet") && !choix && bouton.dataset["choisir"] === "pro")));
-    if (!bouton.classList.contains("onglet")) bouton.textContent = sien ? "Page adaptée à ce projet" : "Adapter la page à ce projet";
   }
   const annonce = document.getElementById("choix-courant");
   if (annonce) {
