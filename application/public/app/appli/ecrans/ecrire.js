@@ -1,21 +1,21 @@
 // Écrire : le chapitre, son éditeur, et le panneau de contrôle, de rédaction et d'historique.
-/** @import { Fait } from "../../src/index.js?v=c4f43b97e2" */
-/** @import { Enfant } from "../noyau/dom.js?v=c4f43b97e2" */
+/** @import { Fait } from "../../src/index.js?v=41bcde6b23" */
+/** @import { Enfant } from "../noyau/dom.js?v=41bcde6b23" */
 /** @import { Selection, VersionPassage, Vue } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=c4f43b97e2" */
-import { api } from "../api.js?v=c4f43b97e2";
-import { creerEditeur } from "../editeur/editeur.js?v=c4f43b97e2";
-import { decrireFait } from "../livre/etat.js?v=c4f43b97e2";
-import { champ, date, dire, formulaire, h, nombre, ouvrirDialogue, ouvrirMenu, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js?v=c4f43b97e2";
-import { lien, naviguer } from "../noyau/routeur.js?v=c4f43b97e2";
-import { affirmation } from "./affirmation.js?v=c4f43b97e2";
-import { lancerIa } from "./assistance.js?v=c4f43b97e2";
-import { champsFait, lireFait } from "./champs-fait.js?v=c4f43b97e2";
-import { ETATS } from "./plan.js?v=c4f43b97e2";
-import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattacher, sectionsDuChapitre } from "./plan-detaille.js?v=c4f43b97e2";
-import { ouvrirRoue, pictoAlvo } from "./roue.js?v=c4f43b97e2";
-import { conseilsPourRedaction, panneauIntensite } from "./intensite.js?v=c4f43b97e2";
-import { panneauBlocNotes } from "./bloc-notes.js?v=c4f43b97e2";
+/** @import { Livre } from "../livre/livre.js?v=41bcde6b23" */
+import { api } from "../api.js?v=41bcde6b23";
+import { creerEditeur } from "../editeur/editeur.js?v=41bcde6b23";
+import { decrireFait } from "../livre/etat.js?v=41bcde6b23";
+import { champ, date, dire, formulaire, h, nombre, ouvrirDialogue, ouvrirMenu, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js?v=41bcde6b23";
+import { lien, naviguer } from "../noyau/routeur.js?v=41bcde6b23";
+import { affirmation } from "./affirmation.js?v=41bcde6b23";
+import { lancerIa } from "./assistance.js?v=41bcde6b23";
+import { champsFait, lireFait } from "./champs-fait.js?v=41bcde6b23";
+import { ETATS } from "./plan.js?v=41bcde6b23";
+import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattacher, sectionsDuChapitre } from "./plan-detaille.js?v=41bcde6b23";
+import { ouvrirRoue, pictoAlvo } from "./roue.js?v=41bcde6b23";
+import { conseilsPourRedaction, panneauIntensite } from "./intensite.js?v=41bcde6b23";
+import { panneauBlocNotes } from "./bloc-notes.js?v=41bcde6b23";
 
 const INTENTIONS = { plus_clair: "Plus clair", plus_court: "Plus court", plus_vivant: "Plus vivant", plus_soutenu: "Plus soutenu" };
 const PANNEAUX = /** @type {const} */ ({ verifier: "Vérifier", rediger: "Rédiger", historique: "Historique", notes: "Bloc-notes", intensite: "Intensité" });
@@ -107,7 +107,10 @@ export function ecrire(livre) {
       concentration = actif;
       element.className = `atelier ${concentration ? "concentration" : ""}`;
       pourConcentration.setAttribute("aria-pressed", String(concentration));
-      pourConcentration.textContent = concentration ? "Quitter la concentration" : "Se concentrer";
+      pourConcentration.textContent = concentration ? "✕" : "Se concentrer";
+      if (concentration) pourConcentration.setAttribute("aria-label", "Quitter la concentration");
+      else pourConcentration.removeAttribute("aria-label");
+      pourConcentration.title = concentration ? "Quitter la concentration (Échap)" : "";
     }
 
     const editeur = creerEditeur({
@@ -282,12 +285,17 @@ export function ecrire(livre) {
         menuActions(cadre.left, cadre.bottom + 4, true);
       },
     }, "Actions");
+    // Clic droit sur une sélection : le menu d'actions. Clic droit sans sélection : le menu du navigateur,
+    // avec ses corrections d'orthographe. L'état est lu avant le clic, car certains navigateurs sélectionnent le mot visé.
+    let choixAvantClic = false;
+    editeur.montage.addEventListener("mousedown", (e) => {
+      if (e.button === 2) choixAvantClic = !!editeur.texteChoisi().trim();
+    }, true);
     editeur.montage.addEventListener("contextmenu", (e) => {
-      // Ctrl ou Maj : le menu du navigateur, pour ses suggestions d'orthographe.
-      if (e.ctrlKey || e.shiftKey || e.metaKey) return;
-      e.preventDefault();
       // Ouvert au clavier, l'événement n'a pas de position.
       const clavier = e.button !== 2 && !e.clientX && !e.clientY;
+      if (e.ctrlKey || e.shiftKey || e.metaKey || (!clavier && !choixAvantClic)) return;
+      e.preventDefault();
       const cadre = editeur.montage.getBoundingClientRect();
       menuActions(clavier ? cadre.left + 24 : e.clientX, clavier ? Math.max(cadre.top, 80) : e.clientY, clavier);
     });
