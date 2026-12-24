@@ -107,7 +107,10 @@ export function ecrire(livre) {
       concentration = actif;
       element.className = `atelier ${concentration ? "concentration" : ""}`;
       pourConcentration.setAttribute("aria-pressed", String(concentration));
-      pourConcentration.textContent = concentration ? "Quitter la concentration" : "Se concentrer";
+      pourConcentration.textContent = concentration ? "✕" : "Se concentrer";
+      if (concentration) pourConcentration.setAttribute("aria-label", "Quitter la concentration");
+      else pourConcentration.removeAttribute("aria-label");
+      pourConcentration.title = concentration ? "Quitter la concentration (Échap)" : "";
     }
 
     const editeur = creerEditeur({
@@ -282,12 +285,17 @@ export function ecrire(livre) {
         menuActions(cadre.left, cadre.bottom + 4, true);
       },
     }, "Actions");
+    // Clic droit sur une sélection : le menu d'actions. Clic droit sans sélection : le menu du navigateur,
+    // avec ses corrections d'orthographe. L'état est lu avant le clic, car certains navigateurs sélectionnent le mot visé.
+    let choixAvantClic = false;
+    editeur.montage.addEventListener("mousedown", (e) => {
+      if (e.button === 2) choixAvantClic = !!editeur.texteChoisi().trim();
+    }, true);
     editeur.montage.addEventListener("contextmenu", (e) => {
-      // Ctrl ou Maj : le menu du navigateur, pour ses suggestions d'orthographe.
-      if (e.ctrlKey || e.shiftKey || e.metaKey) return;
-      e.preventDefault();
       // Ouvert au clavier, l'événement n'a pas de position.
       const clavier = e.button !== 2 && !e.clientX && !e.clientY;
+      if (e.ctrlKey || e.shiftKey || e.metaKey || (!clavier && !choixAvantClic)) return;
+      e.preventDefault();
       const cadre = editeur.montage.getBoundingClientRect();
       menuActions(clavier ? cadre.left + 24 : e.clientX, clavier ? Math.max(cadre.top, 80) : e.clientY, clavier);
     });

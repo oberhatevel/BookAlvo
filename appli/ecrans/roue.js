@@ -20,7 +20,12 @@ const dire = (v, plus, moins) => {
   return `${ampleur < 0.35 ? "un peu " : ampleur < 0.7 ? "" : "beaucoup "}${v > 0 ? plus : moins}`;
 };
 /** @param {Pick<ReglageRoue, "x" | "y">} r */
-export const decrireReglage = ({ x, y }) => `Registre : ${dire(x, "plus soutenu", "plus simple")}. Couleur : ${dire(y, "plus d'émotion", "plus d'action")}.`;
+export const decrireReglage = ({ x, y }) => `Style : ${styleDe({ x, y })}. Registre : ${dire(x, "plus soutenu", "plus simple")}. Couleur : ${dire(y, "plus d'émotion", "plus d'action")}.`;
+
+/** Les huit directions de la roue, en partant de la droite et en tournant vers le haut. Les diagonales mêlent deux axes. */
+export const STYLES_ROUE = /** @type {const} */ (["Soutenu", "Lyrique", "Émouvant", "Intime", "Simple", "Percutant", "Vif", "Épique"]);
+/** Le style que désigne un réglage : « Neutre » au centre. @param {Pick<ReglageRoue, "x" | "y">} r */
+export const styleDe = ({ x, y }) => (Math.hypot(x, y) < 0.15 ? "Neutre" : STYLES_ROUE[((Math.round(Math.atan2(y, x) / (Math.PI / 4)) % 8) + 8) % 8] ?? "Neutre");
 
 function dernierReglage() {
   try {
@@ -41,7 +46,7 @@ export function ouvrirRoue(livre, cible, depart, alaFermeture) {
   let lance = false;
 
   const point = h("span", { class: "roue-point" });
-  const disque = h("div", { class: "roue-disque" }, point);
+  const disque = h("div", { class: "roue-disque" }, h("span", { class: "roue-centre" }, "Neutre"), point);
   const lecture = h("p", { class: "roue-lecture", role: "status" });
   /** @param {"x" | "y"} axe @param {string} nom @param {string} moins @param {string} plus */
   const curseur = (axe, nom, moins, plus) => {
@@ -114,6 +119,8 @@ export function ouvrirRoue(livre, cible, depart, alaFermeture) {
         h("div", { class: "roue-cadre", "aria-hidden": "true" },
           h("span", { class: "roue-axe haut" }, "Plus d'émotion"), h("span", { class: "roue-axe bas" }, "Plus d'action"),
           h("span", { class: "roue-axe gauche" }, "Plus simple"), h("span", { class: "roue-axe droite" }, "Plus soutenu"),
+          h("span", { class: "roue-coin haut droite" }, "Lyrique"), h("span", { class: "roue-coin haut gauche" }, "Intime"),
+          h("span", { class: "roue-coin bas gauche" }, "Percutant"), h("span", { class: "roue-coin bas droite" }, "Épique"),
           disque),
         h("div", null,
           lecture, registre.bloc, couleur.bloc,

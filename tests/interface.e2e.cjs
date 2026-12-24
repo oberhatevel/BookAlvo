@@ -291,7 +291,16 @@ mkdirSync(DOSSIER, { recursive: true });
     await page.getByRole("tab", { name: "Bloc-notes" }).click();
     assert.equal(await page.getByLabel("Titre de la note").inputValue(), "Mis de côté");
     // L'IA depuis le menu : la proposition attend l'accord de l'auteur.
-    await premier.click({ button: "right" });
+    // Sans sélection, le clic droit laisse la main au navigateur (corrections d'orthographe) : les actions passent par le bouton.
+    await premier.click();
+    const natif = await premier.evaluate((p) => new Promise((ok) => {
+      p.addEventListener("contextmenu", (e) => { ok(!e.defaultPrevented); e.preventDefault(); }, { once: true });
+      p.dispatchEvent(new MouseEvent("mousedown", { button: 2, bubbles: true }));
+      p.dispatchEvent(new MouseEvent("contextmenu", { button: 2, clientX: 400, clientY: 300, bubbles: true, cancelable: true }));
+    }));
+    assert.equal(natif, true, "menu du navigateur attendu sans sélection");
+    assert.equal(await editeur.getAttribute("spellcheck"), "true");
+    await bouton("Actions").click();
     await menu.getByRole("menuitem", { name: "Résumer ce paragraphe en une phrase…" }).click();
     await lancer();
     await bouton("Appliquer").waitFor();
@@ -328,7 +337,9 @@ mkdirSync(DOSSIER, { recursive: true });
     assert.equal(await page.getByLabel("Registre").inputValue(), "0");
     await page.getByLabel("Couleur").fill("-80");
     await page.getByLabel("Registre").fill("37");
-    await page.getByText("Registre : plus soutenu. Couleur : beaucoup plus d'action.").waitFor();
+    await page.getByText("Style : Épique. Registre : plus soutenu. Couleur : beaucoup plus d'action.").waitFor();
+    assert.deepEqual(await dialogue.locator(".roue-coin").allInnerTexts(), ["Lyrique", "Intime", "Percutant", "Épique"]);
+    assert.equal(await dialogue.locator(".roue-centre").innerText(), "Neutre");
     await page.getByLabel("Mot ou idée à ajouter (facultatif)").fill("la gare");
     assert.equal(await page.getByRole("switch", { name: "Tenir compte de ce qui précède" }).isChecked(), true);
     await page.getByRole("switch", { name: "Tenir compte de ce qui suit" }).uncheck();
