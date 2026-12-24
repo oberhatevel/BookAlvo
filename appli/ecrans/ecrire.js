@@ -15,6 +15,7 @@ import { ETATS } from "./plan.js";
 import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattacher, sectionsDuChapitre } from "./plan-detaille.js";
 import { ouvrirRoue, pictoAlvo } from "./roue.js";
 import { panneauIntensite } from "./intensite.js";
+import { panneauBlocNotes } from "./bloc-notes.js";
 
 const INTENTIONS = { plus_clair: "Plus clair", plus_court: "Plus court", plus_vivant: "Plus vivant", plus_soutenu: "Plus soutenu" };
 const PANNEAUX = /** @type {const} */ ({ verifier: "Vérifier", rediger: "Rédiger", historique: "Historique", notes: "Bloc-notes", intensite: "Intensité" });
@@ -224,7 +225,9 @@ export function ecrire(livre) {
       const texte = editeur.texteChoisi().trim();
       if (!texte) return;
       const titre = (texte.split("\n")[0] ?? "").slice(0, 60);
-      void enregistrerNotes([{ id: crypto.randomUUID(), titre, texte, creeLe: new Date().toISOString() }, ...livre.projet.blocNotes]).then((fait) => {
+      // La note garde le lien vers la sélection d'où elle vient, sauf si le passage quitte le livre.
+      const origine = !deplacer && selection.passageId ? { chapitreId, passageId: selection.passageId, extrait: texte.slice(0, 300) } : null;
+      void enregistrerNotes([{ id: crypto.randomUUID(), titre, texte, creeLe: new Date().toISOString(), lien: origine }, ...livre.projet.blocNotes]).then((fait) => {
         if (!fait) return;
         if (deplacer) editeur.retirerSelection();
         dire(deplacer ? "Passage déplacé dans le bloc-notes." : "Passage copié dans le bloc-notes.");
@@ -296,30 +299,12 @@ export function ecrire(livre) {
       return false;
     });
     function panneauNotes() {
-      const bloc = h("div", { style: "display: contents" });
-      const redessiner = zone(bloc, () => {
-        const notes = livre.projet.blocNotes;
-        /** @param {string} id @param {Partial<import("../types.d.ts").NoteMiseDeCote>} champs */
-        const modifier = (id, champs) => void enregistrerNotes(notes.map((n) => (n.id === id ? { ...n, ...champs } : n)));
-        return [
-          h("p", { class: "note" }, "Passages mis de côté. Ils ne font pas partie du livre : ni exportés, ni envoyés à l'IA."),
-          h("p", { class: "actions" }, h("button", { class: "discret", onclick: () => void enregistrerNotes([{ id: crypto.randomUUID(), titre: "", texte: "", creeLe: new Date().toISOString() }, ...notes]) }, "Nouvelle note")),
-          !notes.length && h("p", { class: "note" }, "Rien pour l'instant. Sélectionnez du texte, puis « Actions », ou un clic droit, et « Copier dans le bloc-notes »."),
-          h("ul", { class: "fiches bloc-notes" }, notes.map((n) => {
-            const titre = h("input", { type: "text", value: n.titre ?? "", maxlength: 200, placeholder: "Titre", "aria-label": "Titre de la note", onchange: () => modifier(n.id, { titre: titre.value }) });
-            const texte = h("textarea", { rows: Math.min(8, Math.max(2, Math.ceil((n.texte ?? "").length / 60))), maxlength: 20000, "aria-label": `Texte de la note ${n.titre ?? ""}`, onchange: () => modifier(n.id, { texte: texte.value }) }, n.texte ?? "");
-            return h("li", null,
-              titre, texte,
-              h("small", null, date(n.creeLe)),
-              h("p", { class: "actions" },
-                h("button", { class: "lien", disabled: !(n.texte ?? "").trim(), onmousedown: (/** @type {Event} */ e) => e.preventDefault(), onclick: () => { editeur.inserer(n.texte ?? ""); dire("Texte inséré à l'endroit du curseur."); } }, "Insérer au curseur"),
-                h("button", { class: "lien", onclick: () => { if (!(n.texte ?? "").trim() || confirm("Supprimer cette note ?")) void enregistrerNotes(notes.filter((x) => x.id !== n.id)); } }, "Supprimer"),
-              ));
-          })),
-        ];
-      }, () => JSON.stringify(livre.projet.blocNotes));
-      actualiserPanneau = (contenu) => contenu && redessiner();
-      remplir(zonePanneau, bloc);
+      const p = panneauBlocNotes({
+        livre, chapitreId, curseur: () => passageId, selection: () => selection,
+        montrer: (id) => { droite.basculer(false); editeur.montrer(id); }, inserer: (texte) => editeur.inserer(texte),
+      });
+      actualiserPanneau = p.actualiser;
+      remplir(zonePanneau, p.element);
     }
 
     function panneauVerifier() {

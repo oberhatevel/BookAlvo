@@ -76,11 +76,16 @@ export interface PlanDetaille {
 }
 
 /** Passage mis de côté, hors du livre. */
+/** Ce à quoi une note est liée : une section, un paragraphe, ou une sélection dans un paragraphe. */
+export interface LienDeNote { chapitreId: string; sectionId?: string | undefined; passageId?: string | undefined; extrait?: string | undefined }
+
 export interface NoteMiseDeCote {
   id: string;
   titre: string | null;
   texte: string | null;
   creeLe: string;
+  /** Absent ou null : note libre. */
+  lien?: LienDeNote | null;
 }
 
 export interface ResumeProjet {

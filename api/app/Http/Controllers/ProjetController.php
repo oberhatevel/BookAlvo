@@ -69,7 +69,11 @@ class ProjetController extends Controller
             'personnages.*.enneagramme' => 'present|nullable|integer|between:1,9',
             'personnages.*.majLe' => 'required|string|max:40',
             'blocNotes' => 'sometimes|list|max:300',
-            'blocNotes.*' => 'array:id,titre,texte,creeLe',
+            'blocNotes.*' => 'array:id,titre,texte,creeLe,lien',
+            // Lien d'une note vers une section, un paragraphe ou une sélection.
+            'blocNotes.*.lien' => 'sometimes|nullable|array:chapitreId,sectionId,passageId,extrait',
+            'blocNotes.*.lien.chapitreId' => 'required_with:blocNotes.*.lien|uuid', 'blocNotes.*.lien.sectionId' => 'sometimes|uuid',
+            'blocNotes.*.lien.passageId' => 'sometimes|uuid', 'blocNotes.*.lien.extrait' => 'sometimes|string|max:300',
             'blocNotes.*.id' => 'required|uuid',
             'blocNotes.*.titre' => 'present|nullable|string|max:200',
             'blocNotes.*.texte' => 'present|nullable|string|max:20000',
