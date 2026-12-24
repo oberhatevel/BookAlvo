@@ -1,11 +1,11 @@
-// Panneau « Intensité » : action, émotion, rythme, complexité et description, du début à la fin du chapitre ou par section.
+// Panneau « Intensité » : action, émotion, rythme, style soutenu, complexité et description, du début à la fin du chapitre ou par section.
 // Estimation locale par défaut ; l'IA affine à la demande, et ses mesures valent tant que le paragraphe n'a pas changé.
-/** @import { Livre } from "../livre/livre.js?v=9adb20999b" */
-/** @import { Mesure } from "../livre/intensite.js?v=9adb20999b" */
-import { MESURES, conseils, empreinte, estimer, moyenne } from "../livre/intensite.js?v=9adb20999b";
-import { h, pluriel, remplir, signaler } from "../noyau/dom.js?v=9adb20999b";
-import { lancerIa } from "./assistance.js?v=9adb20999b";
-import { pastilleSection, sectionsDuChapitre } from "./plan-detaille.js?v=9adb20999b";
+/** @import { Livre } from "../livre/livre.js?v=c4f43b97e2" */
+/** @import { Mesure } from "../livre/intensite.js?v=c4f43b97e2" */
+import { MESURES, conseils, empreinte, estimer, moyenne } from "../livre/intensite.js?v=c4f43b97e2";
+import { h, pluriel, remplir, signaler } from "../noyau/dom.js?v=c4f43b97e2";
+import { lancerIa } from "./assistance.js?v=c4f43b97e2";
+import { pastilleSection, sectionsDuChapitre } from "./plan-detaille.js?v=c4f43b97e2";
 
 const CLE = "bookalvo.intensite";
 const SVG = "http://www.w3.org/2000/svg";
@@ -71,11 +71,18 @@ export function mesurer(livre, chapitreId) {
     const parIa = !!ia && ia.empreinte === empreinte(p.texte);
     /** @type {Mesure} */
     const estimee = estimer(p.texte);
-    // Les analyses faites avant l'ajout du rythme n'en ont pas : il reste estimé.
-    const mesure = parIa && ia ? { action: ia.action, emotion: ia.emotion, rythme: ia.rythme ?? estimee.rythme, complexite: ia.complexite, description: ia.description } : estimee;
+    // Les analyses faites avant l'ajout du rythme ou du style soutenu n'en ont pas : ils restent estimés.
+    const mesure = parIa && ia ? { action: ia.action, emotion: ia.emotion, rythme: ia.rythme ?? estimee.rythme, soutenu: ia.soutenu ?? estimee.soutenu, complexite: ia.complexite, description: ia.description } : estimee;
     return { id: p.id, mots: p.texte.trim().split(/\s+/).length, mesure, parIa, section: courante };
   });
 }
+
+/**
+ * Les conseils de lecture du chapitre, en une ligne chacun, pour guider la rédaction des sections suivantes.
+ * @param {Livre} livre @param {string} chapitreId
+ */
+export const conseilsPourRedaction = (livre, chapitreId) =>
+  conseils(mesurer(livre, chapitreId), livre.fiction).map((c) => `${c.titre} : ${c.texte}`.slice(0, 500));
 
 /**
  * Range les mesures de l'IA dans le livre, liées au texte qu'elle a lu.
@@ -180,7 +187,7 @@ export function panneauIntensite(livre, chapitreId, montrer) {
       liste.length === 0 ? h("p", { class: "note" }, "Rien à signaler sur ce chapitre.")
         : h("ul", null, liste.map((c) => h("li", null, h("strong", null, c.titre), h("p", null, c.texte),
           c.passageId && h("button", { class: "lien", onclick: () => c.passageId && montrer(c.passageId) }, "Voir le passage")))),
-      liste.length > 0 && h("p", { class: "note" }, "Des pistes tirées des mesures, pas des règles : vous restez juge de l'effet voulu."));
+      liste.length > 0 && h("p", { class: "note" }, "Des pistes tirées des mesures, pas des règles : vous restez juge de l'effet voulu. Elles sont transmises à l'IA quand elle rédige une section de ce chapitre, pour qu'elle en tienne compte."));
   };
 
   function dessiner() {
@@ -197,7 +204,7 @@ export function panneauIntensite(livre, chapitreId, montrer) {
     const parIa = points.filter((p) => p.parIa).length;
     remplir(element,
       h("label", { class: "bascule-roue" }, interrupteur, h("span", null, "Afficher l'intensité du texte")),
-      !reglage.actif && h("p", { class: "note" }, "Cinq mesures, paragraphe par paragraphe : action, émotion, rythme, complexité et description. Rien ne change dans votre texte."),
+      !reglage.actif && h("p", { class: "note" }, "Six mesures, paragraphe par paragraphe : action, émotion, rythme, style soutenu, complexité et description. Rien ne change dans votre texte."),
       reglage.actif && points.length === 0 && h("p", { class: "note" }, "Ce chapitre n'a pas encore de texte."),
       reglage.actif && points.length > 0 && [
         h("div", { class: "segments", role: "group", "aria-label": "Vue" }, choix("chapitre", "Chapitre"), choix("sections", "Par section")),

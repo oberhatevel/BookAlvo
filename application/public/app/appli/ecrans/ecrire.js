@@ -1,21 +1,21 @@
 // Écrire : le chapitre, son éditeur, et le panneau de contrôle, de rédaction et d'historique.
-/** @import { Fait } from "../../src/index.js?v=5e15038e43" */
-/** @import { Enfant } from "../noyau/dom.js?v=5e15038e43" */
+/** @import { Fait } from "../../src/index.js?v=c4f43b97e2" */
+/** @import { Enfant } from "../noyau/dom.js?v=c4f43b97e2" */
 /** @import { Selection, VersionPassage, Vue } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=5e15038e43" */
-import { api } from "../api.js?v=5e15038e43";
-import { creerEditeur } from "../editeur/editeur.js?v=5e15038e43";
-import { decrireFait } from "../livre/etat.js?v=5e15038e43";
-import { champ, date, dire, formulaire, h, nombre, ouvrirDialogue, ouvrirMenu, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js?v=5e15038e43";
-import { lien, naviguer } from "../noyau/routeur.js?v=5e15038e43";
-import { affirmation } from "./affirmation.js?v=5e15038e43";
-import { lancerIa } from "./assistance.js?v=5e15038e43";
-import { champsFait, lireFait } from "./champs-fait.js?v=5e15038e43";
-import { ETATS } from "./plan.js?v=5e15038e43";
-import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattacher, sectionsDuChapitre } from "./plan-detaille.js?v=5e15038e43";
-import { ouvrirRoue, pictoAlvo } from "./roue.js?v=5e15038e43";
-import { panneauIntensite } from "./intensite.js?v=5e15038e43";
-import { panneauBlocNotes } from "./bloc-notes.js?v=5e15038e43";
+/** @import { Livre } from "../livre/livre.js?v=c4f43b97e2" */
+import { api } from "../api.js?v=c4f43b97e2";
+import { creerEditeur } from "../editeur/editeur.js?v=c4f43b97e2";
+import { decrireFait } from "../livre/etat.js?v=c4f43b97e2";
+import { champ, date, dire, formulaire, h, nombre, ouvrirDialogue, ouvrirMenu, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js?v=c4f43b97e2";
+import { lien, naviguer } from "../noyau/routeur.js?v=c4f43b97e2";
+import { affirmation } from "./affirmation.js?v=c4f43b97e2";
+import { lancerIa } from "./assistance.js?v=c4f43b97e2";
+import { champsFait, lireFait } from "./champs-fait.js?v=c4f43b97e2";
+import { ETATS } from "./plan.js?v=c4f43b97e2";
+import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattacher, sectionsDuChapitre } from "./plan-detaille.js?v=c4f43b97e2";
+import { ouvrirRoue, pictoAlvo } from "./roue.js?v=c4f43b97e2";
+import { conseilsPourRedaction, panneauIntensite } from "./intensite.js?v=c4f43b97e2";
+import { panneauBlocNotes } from "./bloc-notes.js?v=c4f43b97e2";
 
 const INTENTIONS = { plus_clair: "Plus clair", plus_court: "Plus court", plus_vivant: "Plus vivant", plus_soutenu: "Plus soutenu" };
 const PANNEAUX = /** @type {const} */ ({ verifier: "Vérifier", rediger: "Rédiger", historique: "Historique", notes: "Bloc-notes", intensite: "Intensité" });
@@ -411,7 +411,7 @@ export function ecrire(livre) {
             if (!sections.length) throw new Error("Indiquez au moins une section.");
             if (!valide && sections.length > 1) throw new Error("Une seule section pour un extrait. Validez le plan pour rédiger tout le chapitre.");
             const referenceIds = references.filter((r) => d[r.id]).map((r) => r.id);
-            lancerIa(livre, { type: valide ? "chapitre" : "extrait", etapes: sections.map((section) => ({ chapitreId, section, referenceIds })) });
+            lancerIa(livre, { type: valide ? "chapitre" : "extrait", etapes: sections.map((section) => ({ chapitreId, section, referenceIds, conseils: conseilsPourRedaction(livre, chapitreId) })) });
           },
         },
           champ({

@@ -2,9 +2,10 @@
 // Un choix ajoute ses éléments à la bible ; en changer les retire, sauf ceux que l'auteur a retouchés.
 // Les paragraphes rédigés pour une section lui restent rattachés : même couleur dans le texte et dans les listes.
 /** @import { PlanDetaille, SectionDetaillee } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=4e52a31260" */
-import { champ, dire, formulaire, h, ouvrirDialogue, pluriel, signaler } from "../noyau/dom.js?v=4e52a31260";
-import { lancerIa } from "./assistance.js?v=4e52a31260";
+/** @import { Livre } from "../livre/livre.js?v=c4f43b97e2" */
+import { champ, dire, formulaire, h, ouvrirDialogue, pluriel, signaler } from "../noyau/dom.js?v=c4f43b97e2";
+import { lancerIa } from "./assistance.js?v=c4f43b97e2";
+import { conseilsPourRedaction } from "./intensite.js?v=c4f43b97e2";
 
 /** Nombre de couleurs de section ; au-delà, elles reviennent. */
 const COULEURS = 6;
@@ -207,7 +208,7 @@ export function blocPlanDetaille(livre, chapitreId, montrer) {
               livre.vider();
               lancerIa(livre, {
                 type: livre.projet.planValideLe ? "chapitre" : "extrait",
-                etapes: [{ chapitreId, sectionId: s.id, section: `${s.titre} : ${retenue.titre}. ${retenue.resume}`.slice(0, 2000), referenceIds: s.fiches.map((f) => f.id).filter((id) => confirmees.has(id)) }],
+                etapes: [{ chapitreId, sectionId: s.id, conseils: conseilsPourRedaction(livre, chapitreId), section: `${s.titre} : ${retenue.titre}. ${retenue.resume}`.slice(0, 2000), referenceIds: s.fiches.map((f) => f.id).filter((id) => confirmees.has(id)) }],
               });
             },
           }, `Rédiger la section ${numero}`),
