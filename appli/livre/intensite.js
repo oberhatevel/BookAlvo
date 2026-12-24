@@ -1,10 +1,10 @@
-// Intensité d'un paragraphe, estimée dans le navigateur : action, émotion, complexité, description, de 0 à 10.
+// Intensité d'un paragraphe, estimée dans le navigateur : action, émotion, rythme, complexité, description, de 0 à 10.
 // C'est une estimation par indices (vocabulaire, ponctuation, longueur des phrases), pas une lecture du sens :
 // l'analyse par l'IA, à la demande, la remplace paragraphe par paragraphe tant que le texte n'a pas changé.
 
-/** @typedef {{ action: number, emotion: number, complexite: number, description: number }} Mesure */
+/** @typedef {{ action: number, emotion: number, rythme: number, complexite: number, description: number }} Mesure */
 
-export const MESURES = /** @type {const} */ ({ action: "Action", emotion: "Émotion", complexite: "Complexité", description: "Description" });
+export const MESURES = /** @type {const} */ ({ action: "Action", emotion: "Émotion", rythme: "Rythme", complexite: "Complexité", description: "Description" });
 
 // Débuts de mots, sans accents. « cour » couvre courir, courut, courait, course.
 const ACTION = "cour saut bond frapp cogn cri hurl ouvr ferm claqu tomb chut pouss tir attrap saisi lanc jet fui fuit fuy surg arrach heurt bouscul gliss grimp roul plong fonc ruer rua precipit degain brandi gifl mord griff tranch coup explos eclat bris cass tu poursui rattrap esquiv ripost attaqu combat lutt batt echapp enfui demarr freina accel tourn retourn lev dress recul avanc entr sorti arriv parti partit depart rejoign brusqu soudain aussitot vite hate depech".split(" ");
@@ -25,7 +25,7 @@ export function estimer(texte) {
   const net = sansAccents(texte);
   const mots = net.match(/[a-z]+/g) ?? [];
   const n = mots.length;
-  if (n < 3) return { action: 0, emotion: 0, complexite: 0, description: 0 };
+  if (n < 3) return { action: 0, emotion: 0, rythme: 0, complexite: 0, description: 0 };
   const phrases = Math.max(1, (texte.match(/[.!?…]+(?=\s|$|[»"])/g) ?? []).length);
   const parPhrase = n / phrases;
   const part = (/** @type {number} */ k) => k / n;
@@ -40,6 +40,8 @@ export function estimer(texte) {
   const brievete = Math.max(0, (18 - parPhrase) / 18);
   return {
     action: noter(part(compter(mots, ACTION)) + part(passesSimples) * 0.35 + brievete * 0.035 + vifs * 0.01, 0.07),
+    // Rythme : 10 pour des phrases très courtes et peu ponctuées, 0 pour de longues périodes. Le dialogue l'accélère.
+    rythme: Math.round(10 * Math.max(0, Math.min(10, (34 - parPhrase) / 2.8 - virgules * 0.6 + dialogue * 0.8 + Math.min(1, vifs)))) / 10,
     emotion: noter(part(compter(mots, EMOTION)) + vifs * 0.03 + dialogue * 0.01, 0.055),
     complexite: noter((parPhrase - 6) / 60 + part(longs) * 0.5 + part(mots.filter((m) => LIAISONS.has(m)).length) * 0.5 + virgules * 0.02, 0.2),
     description: noter(part(compter(mots, DESCRIPTION)) + part(imparfaits) * 0.35 - dialogue * 0.02, 0.075),
@@ -58,5 +60,5 @@ export function moyenne(mesures, poids) {
   const total = poids.reduce((a, b) => a + b, 0) || 1;
   /** @param {keyof Mesure} c */
   const m = (c) => Math.round(10 * mesures.reduce((s, x, i) => s + x[c] * (poids[i] ?? 0), 0) / total) / 10;
-  return { action: m("action"), emotion: m("emotion"), complexite: m("complexite"), description: m("description") };
+  return { action: m("action"), emotion: m("emotion"), rythme: m("rythme"), complexite: m("complexite"), description: m("description") };
 }

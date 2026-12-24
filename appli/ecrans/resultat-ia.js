@@ -354,7 +354,7 @@ function redaction(livre, g, resultats, fermer) {
 function intensite(livre, g, lignes, fermer) {
   const chapitreId = g.etapes[0]?.entree.chapitreId;
   return [
-    h("p", null, `L'IA a noté ${pluriel(lignes.length, "paragraphe", "paragraphes")} sur quatre mesures. Ces notes remplacent l'estimation tant que le paragraphe n'est pas modifié.`),
+    h("p", null, `L'IA a noté ${pluriel(lignes.length, "paragraphe", "paragraphes")} sur cinq mesures. Ces notes remplacent l'estimation tant que le paragraphe n'est pas modifié.`),
     h("div", { class: "actions" },
       h("button", {
         disabled: !chapitreId || lignes.length === 0,

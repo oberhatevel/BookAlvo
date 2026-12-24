@@ -273,7 +273,7 @@ export interface VersionPassage {
   creeLe: string;
 }
 
-export interface MesureIa { passageId: string; empreinte: string; action: number; emotion: number; complexite: number; description: number }
+export interface MesureIa { passageId: string; empreinte: string; action: number; emotion: number; rythme?: number; complexite: number; description: number }
 
 export interface Resultats {
   intensite: { paragraphes: Omit<MesureIa, "empreinte">[] };

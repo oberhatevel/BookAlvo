@@ -1,4 +1,4 @@
-// Panneau « Intensité » : action, émotion, complexité et description, du début à la fin du chapitre ou par section.
+// Panneau « Intensité » : action, émotion, rythme, complexité et description, du début à la fin du chapitre ou par section.
 // Estimation locale par défaut ; l'IA affine à la demande, et ses mesures valent tant que le paragraphe n'a pas changé.
 /** @import { Livre } from "../livre/livre.js" */
 /** @import { Mesure } from "../livre/intensite.js" */
@@ -31,6 +31,31 @@ const garder = (r) => {
 };
 
 /**
+ * Courbe lissée passant par tous les points, sans dépasser leurs valeurs (interpolation cubique monotone).
+ * @param {[number, number][]} p
+ */
+export function lisser(p) {
+  const n = p.length;
+  const f = (/** @type {number} */ v) => v.toFixed(1);
+  const pente = p.slice(0, -1).map(([x, y], i) => ((p[i + 1]?.[1] ?? y) - y) / (((p[i + 1]?.[0] ?? x) - x) || 1));
+  const m = p.map((_, i) => {
+    const a = pente[i - 1];
+    const b = pente[i];
+    if (a === undefined) return b ?? 0;
+    if (b === undefined) return a;
+    return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+  });
+  let d = `M${f(p[0]?.[0] ?? 0)},${f(p[0]?.[1] ?? 0)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const [x0, y0] = /** @type {[number, number]} */ (p[i]);
+    const [x1, y1] = /** @type {[number, number]} */ (p[i + 1]);
+    const t = (x1 - x0) / 3;
+    d += ` C${f(x0 + t)},${f(y0 + (m[i] ?? 0) * t)} ${f(x1 - t)},${f(y1 - (m[i + 1] ?? 0) * t)} ${f(x1)},${f(y1)}`;
+  }
+  return d;
+}
+
+/**
  * Les paragraphes du chapitre avec leur mesure, leur section et leur origine.
  * @param {Livre} livre @param {string} chapitreId
  */
@@ -45,7 +70,9 @@ export function mesurer(livre, chapitreId) {
     const ia = affinees.get(p.id);
     const parIa = !!ia && ia.empreinte === empreinte(p.texte);
     /** @type {Mesure} */
-    const mesure = parIa && ia ? { action: ia.action, emotion: ia.emotion, complexite: ia.complexite, description: ia.description } : estimer(p.texte);
+    const estimee = estimer(p.texte);
+    // Les analyses faites avant l'ajout du rythme n'en ont pas : il reste estimé.
+    const mesure = parIa && ia ? { action: ia.action, emotion: ia.emotion, rythme: ia.rythme ?? estimee.rythme, complexite: ia.complexite, description: ia.description } : estimee;
     return { id: p.id, mots: p.texte.trim().split(/\s+/).length, mesure, parIa, section: courante };
   });
 }
@@ -74,7 +101,7 @@ export function panneauIntensite(livre, chapitreId, montrer) {
     const L = 300;
     const H = 46;
     const pas = H + 30;
-    const hauteur = 4 * pas + 8;
+    const hauteur = Object.keys(MESURES).length * pas + 8;
     const total = points.reduce((a, p) => a + p.mots, 0) || 1;
     // L'abscisse suit la longueur du texte : un long paragraphe occupe plus de place.
     let x = 0;
@@ -96,7 +123,7 @@ export function panneauIntensite(livre, chapitreId, montrer) {
       const premier = pts[0];
       const dernier = pts[pts.length - 1];
       if (!premier || !dernier) return;
-      const trait = pts.length === 1 ? `M0,${premier[1]} L${L},${premier[1]}` : `M${pts.map(([a, b]) => `${a?.toFixed(1)},${b?.toFixed(1)}`).join(" L")}`;
+      const trait = pts.length === 1 ? `M0,${premier[1]} L${L},${premier[1]}` : lisser(/** @type {[number, number][]} */ (pts));
       const aire = pts.length === 1 ? `${trait} L${L},${y + H - 2} L0,${y + H - 2} Z` : `${trait} L${dernier[0]?.toFixed(1)},${y + H - 2} L${premier[0]?.toFixed(1)},${y + H - 2} Z`;
       const nom = s("text", { x: 0, y: y - 6, class: "nom" });
       nom.textContent = MESURES[c];
@@ -159,7 +186,7 @@ export function panneauIntensite(livre, chapitreId, montrer) {
     const parIa = points.filter((p) => p.parIa).length;
     remplir(element,
       h("label", { class: "bascule-roue" }, interrupteur, h("span", null, "Afficher l'intensité du texte")),
-      !reglage.actif && h("p", { class: "note" }, "Quatre mesures, paragraphe par paragraphe : action, émotion, complexité et description. Rien ne change dans votre texte."),
+      !reglage.actif && h("p", { class: "note" }, "Cinq mesures, paragraphe par paragraphe : action, émotion, rythme, complexité et description. Rien ne change dans votre texte."),
       reglage.actif && points.length === 0 && h("p", { class: "note" }, "Ce chapitre n'a pas encore de texte."),
       reglage.actif && points.length > 0 && [
         h("div", { class: "segments", role: "group", "aria-label": "Vue" }, choix("chapitre", "Chapitre"), choix("sections", "Par section")),

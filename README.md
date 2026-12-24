@@ -361,7 +361,7 @@ Les étapes **E1 à E4** renvoient à la [feuille de route](#7-feuille-de-route)
   - Une section rédigée se replie et n'offre plus de bouton « Rédiger ». On peut insérer ou supprimer une section, et rattacher à la main un paragraphe à une section par le menu d'actions.
   - Mode concentration : le texte seul, plus large et plus gros, sans menu du livre, titre, barre de mise en forme ni couleur de section. Échap ou le bouton pour en sortir.
   - Mode sombre au choix de l'auteur (bouton dans la barre), gardé sur l'appareil. Le clair reste le mode d'origine de la charte.
-  - Panneau « Intensité », éteint par défaut : action, émotion, complexité et description, paragraphe par paragraphe, en courbes sur le chapitre ou en moyennes par section. L'estimation est calculée dans le navigateur, sans IA (`appli/livre/intensite.js`). L'IA affine à la demande (type `intensite`) ; ses notes sont gardées dans le projet et ne valent que tant que le paragraphe n'a pas changé.
+  - Panneau « Intensité », éteint par défaut : action, émotion, rythme, complexité et description, paragraphe par paragraphe, en courbes lissées sur le chapitre ou en moyennes par section. L'estimation est calculée dans le navigateur, sans IA (`appli/livre/intensite.js`). L'IA affine à la demande (type `intensite`) ; ses notes sont gardées dans le projet et ne valent que tant que le paragraphe n'a pas changé.
 
 ### F05. Rédaction assistée (E1 un chapitre, E2 livre complet, E3 fiction)
 

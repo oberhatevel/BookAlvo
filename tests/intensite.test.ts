@@ -19,11 +19,12 @@ test("notes entre 0 et 10, texte vide à zéro", () => {
   for (const t of [action, description, emotion, complexe, "", "Oui.", "!!! ??? !!!", "a ".repeat(5000)]) {
     for (const v of Object.values(estimer(t))) assert.ok(v >= 0 && v <= 10 && Number.isFinite(v), `${t.slice(0, 20)} : ${v}`);
   }
-  assert.deepEqual(estimer(""), { action: 0, emotion: 0, complexite: 0, description: 0 });
+  assert.deepEqual(estimer(""), { action: 0, emotion: 0, rythme: 0, complexite: 0, description: 0 });
+  assert.ok(estimer(action).rythme > 7 && estimer(complexe).rythme < 3 && estimer(action).rythme > estimer(description).rythme, JSON.stringify([estimer(action), estimer(complexe)]));
 });
 
 test("empreinte liée au texte, moyenne pondérée", () => {
   assert.equal(empreinte(action), empreinte(action));
   assert.notEqual(empreinte(action), empreinte(action + " "));
-  assert.equal(moyenne([{ action: 10, emotion: 0, complexite: 0, description: 0 }, { action: 0, emotion: 0, complexite: 0, description: 0 }], [3, 1]).action, 7.5);
+  assert.equal(moyenne([{ action: 10, emotion: 0, rythme: 0, complexite: 0, description: 0 }, { action: 0, emotion: 0, rythme: 0, complexite: 0, description: 0 }], [3, 1]).action, 7.5);
 });
