@@ -1,11 +1,11 @@
 // L'éditeur de texte d'un chapitre et sa barre de mise en forme.
 /** @import { Marque, Selection } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=a54e930d63" */
-import { Editor } from "../bibliotheques/tiptap.js?v=a54e930d63";
-import { etatEnonce } from "../livre/etat.js?v=a54e930d63";
-import { h, signaler } from "../noyau/dom.js?v=a54e930d63";
-import { actualiser as transmettrePassage, reconcilier } from "./reconcilier.js?v=a54e930d63";
-import { cleMarques, depuisEditeur, extensions, versEditeur } from "./schema.js?v=a54e930d63";
+/** @import { Livre } from "../livre/livre.js?v=08f1207933" */
+import { Editor } from "../bibliotheques/tiptap.js?v=08f1207933";
+import { etatEnonce } from "../livre/etat.js?v=08f1207933";
+import { h, signaler } from "../noyau/dom.js?v=08f1207933";
+import { actualiser as transmettrePassage, reconcilier } from "./reconcilier.js?v=08f1207933";
+import { cleMarques, depuisEditeur, extensions, versEditeur } from "./schema.js?v=08f1207933";
 
 const INTERNE = "bookalvo";
 const STYLES = { "": "Texte", titre: "Intertitre", citation: "Citation", puce: "Liste", scene: "Séparation de scène" };
@@ -91,7 +91,7 @@ export function creerEditeur({ livre, chapitreId, selectionner }) {
     "aria-label": "Style du paragraphe",
     onchange: () => editor.chain().focus().updateAttributes("passage", { style: style.value || null }).run(),
   }, Object.entries(STYLES).map(([v, l]) => h("option", { value: v }, l)));
-  /** @param {import("../noyau/dom.js?v=a54e930d63").Enfant} libelle @param {() => void} action */
+  /** @param {import("../noyau/dom.js?v=08f1207933").Enfant} libelle @param {() => void} action */
   const bouton = (libelle, action) => h("button", { type: "button", onmousedown: garder, onclick: action }, libelle);
   const gras = bouton(h("b", null, "Gras"), () => editor.chain().focus().toggleBold().run());
   const italique = bouton(h("i", null, "Italique"), () => editor.chain().focus().toggleItalic().run());

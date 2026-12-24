@@ -1,8 +1,9 @@
 // Le livre ouvert : moteur, chapitres et sources, enregistrés automatiquement.
-/** @import { Enonce, Source } from "../../src/index.js?v=a54e930d63" */
-/** @import { Bloc, Chapitre, EtatServeur, Lot, ResumeProjet, Sauvegarde, SourceLivre, TypeObjet } from "../types.d.ts" */
-import { ModeDocumentaire, ModeFiction, Moteur } from "../../src/index.js?v=a54e930d63";
-import { api, ErreurApi } from "../api.js?v=a54e930d63";
+/** @import { Enonce, Source } from "../../src/index.js?v=08f1207933" */
+/** @import { Bloc, Brouillon, Chapitre, EtatServeur, Lot, ResumeProjet, Sauvegarde, SourceLivre, TypeObjet } from "../types.d.ts" */
+import { ModeDocumentaire, ModeFiction, Moteur } from "../../src/index.js?v=08f1207933";
+import { api, ErreurApi } from "../api.js?v=08f1207933";
+import { garder, lire, oublier, reserver } from "./brouillon.js?v=08f1207933";
 
 /** @typedef {Record<TypeObjet, Map<string, string>>} Photo */
 
@@ -12,6 +13,8 @@ const TYPES = /** @type {const} */ (["chapitres", "sources", "references", "pass
 const OBJETS_MAX = { chapitres: 200, sources: 50, references: 900, passages: 900, enonces: 900, verdicts: 900 };
 const CARACTERES_MAX = 1_500_000;
 const DELAI = 3000;
+/** Délai avant de garder les dernières frappes sur l'appareil. */
+const DELAI_BROUILLON = 500;
 
 export class Livre {
   /** @type {Moteur} */
@@ -35,6 +38,12 @@ export class Livre {
   versionIa = 0;
   /** Fourni par l'éditeur : transmet au moteur les dernières frappes. @type {() => void} */
   vider = () => {};
+  /** Modifications retrouvées sur l'appareil à l'ouverture. @type {{ date: number, nombre: number } | undefined} */
+  retrouve;
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  #minuteurBrouillon;
+  /** Rend le brouillon aux autres onglets. @type {(() => void) | undefined} */
+  #liberer;
 
   /** @type {Photo} */
   #photo;
@@ -53,14 +62,40 @@ export class Livre {
   static #fermetures = new Map();
 
   /** @param {string} id @returns {Promise<Livre>} */
-  static async ouvrir(id) {
+  /**
+   * @param {string} id
+   * @param {(b: Brouillon) => Promise<boolean>} [reprendre] Appelé si le livre a changé ailleurs depuis le brouillon : vrai pour le reprendre quand même.
+   * @returns {Promise<Livre>}
+   */
+  static async ouvrir(id, reprendre) {
     // Rouvrir aussitôt un livre quitté : on attend la fin de son enregistrement.
     await Livre.#fermetures.get(id);
-    return new Livre(await api("GET", `projets/${id}`));
+    /** @type {EtatServeur} */
+    const etat = await api("GET", `projets/${id}`);
+    // Un autre onglet ouvert sur ce livre garde la main sur son brouillon.
+    const liberer = await reserver(id);
+    const brouillon = liberer && (await lire(id));
+    const nombre = brouillon ? [...Object.values(brouillon.objets), ...Object.values(brouillon.supprimes)].reduce((n, l) => n + l.length, 0) : 0;
+    const avec = (/** @type {Livre} */ livre) => {
+      livre.#liberer = liberer;
+      return livre;
+    };
+    if (!brouillon || !nombre) return avec(new Livre(etat));
+    const ajour = brouillon.revision === etat.projet.revision;
+    if (!ajour && !(await reprendre?.(brouillon))) {
+      await oublier(id);
+      return avec(new Livre(etat));
+    }
+    // La photo reste celle du serveur : tout le brouillon part au prochain envoi.
+    const photo = new Livre(structuredClone(etat)).#photo;
+    const livre = new Livre(fusionner(etat, brouillon, ajour), photo);
+    livre.retrouve = { date: brouillon.date, nombre };
+    livre.change();
+    return avec(livre);
   }
 
-  /** @param {EtatServeur} etat */
-  constructor(etat) {
+  /** @param {EtatServeur} etat @param {Photo} [photo] */
+  constructor(etat, photo) {
     this.moteur = new Moteur({ documentaire: this.documentaire, fiction: new ModeFiction() });
     this.projet = etat.projet;
     this.chapitres = etat.chapitres;
@@ -68,7 +103,7 @@ export class Livre {
     this.#revision = etat.projet.revision;
     for (const s of etat.sources) if (s.statut !== "retiree") this.documentaire.chargerSource(versMoteur(s));
     this.moteur.charger(etat.projet, etat);
-    this.#photo = this.#photographier();
+    this.#photo = photo ?? this.#photographier();
   }
 
   get id() {
@@ -95,7 +130,28 @@ export class Livre {
     this.contenu++;
     if (["enregistre", "refuse"].includes(this.sauvegarde.etat)) this.sauvegarde = { etat: "en_attente" };
     if (this.sauvegarde.etat === "en_attente") this.#planifier(DELAI);
+    clearTimeout(this.#minuteurBrouillon);
+    this.#minuteurBrouillon = setTimeout(() => this.garderBrouillon(), DELAI_BROUILLON);
     this.#prevenir();
+  }
+
+  /** Garde sur l'appareil ce que le serveur n'a pas encore reçu. À appeler aussi quand la page se cache ou se ferme. */
+  garderBrouillon() {
+    clearTimeout(this.#minuteurBrouillon);
+    // Sans la main sur le brouillon, cet onglet écraserait celui de l'onglet qui l'a.
+    if (!this.#liberer || !this.enAttente || this.sauvegarde.etat === "conflit") return;
+    this.vider();
+    const contenu = this.#contenu();
+    /** @type {Brouillon} */
+    const brouillon = { projetId: this.id, revision: this.#revision, date: Date.now(), objets: {}, supprimes: {} };
+    for (const type of TYPES) {
+      const presents = new Set(contenu[type].map((o) => o.id));
+      const changes = contenu[type].filter((o) => this.#photo[type].get(o.id) !== JSON.stringify(o));
+      const disparus = [...this.#photo[type].keys()].filter((id) => !presents.has(id));
+      if (changes.length) brouillon.objets[type] = changes;
+      if (disparus.length) brouillon.supprimes[type] = disparus;
+    }
+    void garder(brouillon);
   }
 
   // --- Chapitres -----------------------------------------------------------
@@ -280,6 +336,13 @@ export class Livre {
   /** @param {Sauvegarde} s */
   #etat(s) {
     this.sauvegarde = s;
+    // Tout est sur le serveur : le brouillon n'a plus d'objet. Après un envoi partiel, il se remet à jour.
+    if (s.etat === "enregistre") {
+      clearTimeout(this.#minuteurBrouillon);
+      if (this.#liberer) void oublier(this.id);
+    } else if (s.etat !== "en_cours") {
+      this.garderBrouillon();
+    }
     this.#prevenir();
   }
 
@@ -338,17 +401,50 @@ export class Livre {
     return lot.envoyes.length || lot.supprimes.length ? lot : undefined;
   }
 
+  /** L'auteur renonce à ses modifications non envoyées. @returns {Promise<unknown>} */
+  abandonnerBrouillon() {
+    clearTimeout(this.#minuteurBrouillon);
+    return oublier(this.id);
+  }
+
   fermer() {
     // Avant tout : les dernières frappes ne sont peut-être pas encore dans le moteur.
     this.vider();
     clearTimeout(this.#minuteur);
+    this.garderBrouillon();
     if (this.enAttente && this.sauvegarde.etat !== "conflit") {
       const fin = this.enregistrer().catch(() => {}).finally(() => {
         if (Livre.#fermetures.get(this.id) === fin) Livre.#fermetures.delete(this.id);
+        this.#liberer?.();
       });
       Livre.#fermetures.set(this.id, fin);
+    } else {
+      this.#liberer?.();
     }
   }
+}
+
+/**
+ * L'état du serveur, avec les modifications du brouillon par-dessus.
+ * @param {EtatServeur} etat @param {Brouillon} brouillon @param {boolean} suppressions Faux si le livre a changé ailleurs : rien n'est alors retiré.
+ * @returns {EtatServeur}
+ */
+function fusionner(etat, brouillon, suppressions) {
+  /** @type {Record<string, unknown>} */
+  const fusion = { ...etat };
+  for (const type of TYPES) {
+    const remplaces = new Map((brouillon.objets[type] ?? []).map((o) => [o.id, o]));
+    const retires = new Set(suppressions ? brouillon.supprimes[type] : []);
+    /** @type {{ id: string }[]} */
+    const objets = etat[type] ?? [];
+    const gardes = objets.filter((o) => !retires.has(o.id)).map((o) => {
+      const nouveau = remplaces.get(o.id);
+      remplaces.delete(o.id);
+      return nouveau ?? o;
+    });
+    fusion[type] = [...gardes, ...remplaces.values()];
+  }
+  return /** @type {EtatServeur} */ (/** @type {unknown} */ (fusion));
 }
 
 /** @param {SourceLivre} s @returns {Source} */

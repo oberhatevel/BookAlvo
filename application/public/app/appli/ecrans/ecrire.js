@@ -1,17 +1,17 @@
 // Écrire : le chapitre, son éditeur, et le panneau de contrôle, de rédaction et d'historique.
-/** @import { Fait } from "../../src/index.js?v=a54e930d63" */
-/** @import { Enfant } from "../noyau/dom.js?v=a54e930d63" */
+/** @import { Fait } from "../../src/index.js?v=08f1207933" */
+/** @import { Enfant } from "../noyau/dom.js?v=08f1207933" */
 /** @import { Selection, VersionPassage, Vue } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=a54e930d63" */
-import { api } from "../api.js?v=a54e930d63";
-import { creerEditeur } from "../editeur/editeur.js?v=a54e930d63";
-import { decrireFait } from "../livre/etat.js?v=a54e930d63";
-import { champ, date, formulaire, h, nombre, ouvrirDialogue, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js?v=a54e930d63";
-import { lien, naviguer } from "../noyau/routeur.js?v=a54e930d63";
-import { affirmation } from "./affirmation.js?v=a54e930d63";
-import { lancerIa } from "./assistance.js?v=a54e930d63";
-import { champsFait, lireFait } from "./champs-fait.js?v=a54e930d63";
-import { ETATS } from "./plan.js?v=a54e930d63";
+/** @import { Livre } from "../livre/livre.js?v=08f1207933" */
+import { api } from "../api.js?v=08f1207933";
+import { creerEditeur } from "../editeur/editeur.js?v=08f1207933";
+import { decrireFait } from "../livre/etat.js?v=08f1207933";
+import { champ, date, formulaire, h, nombre, ouvrirDialogue, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js?v=08f1207933";
+import { lien, naviguer } from "../noyau/routeur.js?v=08f1207933";
+import { affirmation } from "./affirmation.js?v=08f1207933";
+import { lancerIa } from "./assistance.js?v=08f1207933";
+import { champsFait, lireFait } from "./champs-fait.js?v=08f1207933";
+import { ETATS } from "./plan.js?v=08f1207933";
 
 const INTENTIONS = { plus_clair: "Plus clair", plus_court: "Plus court", plus_vivant: "Plus vivant", plus_soutenu: "Plus soutenu" };
 const PANNEAUX = /** @type {const} */ ({ verifier: "Vérifier", rediger: "Rédiger", historique: "Historique" });

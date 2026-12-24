@@ -1,13 +1,13 @@
 // Ce que l'IA propose. Rien n'entre dans le livre sans un geste de l'auteur.
-/** @import { Fait } from "../../src/index.js?v=a54e930d63" */
-/** @import { Enfant, Ton } from "../noyau/dom.js?v=a54e930d63" */
+/** @import { Fait } from "../../src/index.js?v=08f1207933" */
+/** @import { Enfant, Ton } from "../noyau/dom.js?v=08f1207933" */
 /** @import { Generation, Resultats } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=a54e930d63" */
-import { trouverCitation } from "../../src/index.js?v=a54e930d63";
-import { decrireFait } from "../livre/etat.js?v=a54e930d63";
-import { dire, h, pluriel, remplir, signaler, statut, zone } from "../noyau/dom.js?v=a54e930d63";
-import { lien } from "../noyau/routeur.js?v=a54e930d63";
-import { nature } from "./assistance.js?v=a54e930d63";
+/** @import { Livre } from "../livre/livre.js?v=08f1207933" */
+import { trouverCitation } from "../../src/index.js?v=08f1207933";
+import { decrireFait } from "../livre/etat.js?v=08f1207933";
+import { dire, h, pluriel, remplir, signaler, statut, zone } from "../noyau/dom.js?v=08f1207933";
+import { lien } from "../noyau/routeur.js?v=08f1207933";
+import { nature } from "./assistance.js?v=08f1207933";
 
 /** @param {Livre} livre @param {Generation} g @param {() => void} fermer @returns {Enfant} */
 export function resultatIa(livre, g, fermer) {

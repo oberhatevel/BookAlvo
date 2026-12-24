@@ -1,10 +1,10 @@
 // Une affirmation, son verdict et ce que l'auteur peut en faire.
-/** @import { Enonce } from "../../src/index.js?v=a54e930d63" */
-/** @import { Livre } from "../livre/livre.js?v=a54e930d63" */
-import { decrireFait, etatEnonce } from "../livre/etat.js?v=a54e930d63";
-import { champ, formulaire, h, remplir, signaler, statut, tenter } from "../noyau/dom.js?v=a54e930d63";
-import { lien } from "../noyau/routeur.js?v=a54e930d63";
-import { lancerIa } from "./assistance.js?v=a54e930d63";
+/** @import { Enonce } from "../../src/index.js?v=08f1207933" */
+/** @import { Livre } from "../livre/livre.js?v=08f1207933" */
+import { decrireFait, etatEnonce } from "../livre/etat.js?v=08f1207933";
+import { champ, formulaire, h, remplir, signaler, statut, tenter } from "../noyau/dom.js?v=08f1207933";
+import { lien } from "../noyau/routeur.js?v=08f1207933";
+import { lancerIa } from "./assistance.js?v=08f1207933";
 
 /** @param {Livre} livre @param {Enonce} e @param {{ lien?: boolean }} [o] */
 export function affirmation(livre, e, { lien: versPassage } = {}) {
