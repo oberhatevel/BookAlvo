@@ -353,13 +353,15 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
 
 /* Sections du plan détaillé : une même couleur dans le texte, à gauche et à droite.
    Teintes propres aux sections, distinctes des couleurs de contrôle (ambre, rose, menthe). */
-.couleur-1 { --section: #DCE8FB; --section-trait: #5B7FC2; }
-.couleur-2 { --section: #F3E3F7; --section-trait: #9A62AE; }
-.couleur-3 { --section: #DDF0EE; --section-trait: #3F8F88; }
-.couleur-4 { --section: #F7E8D8; --section-trait: #B07A3C; }
-.couleur-5 { --section: #E6E5F8; --section-trait: #6C68B8; }
-.couleur-6 { --section: #EAF0D8; --section-trait: #7C8F3A; }
-.manuscrit .de-section { background: var(--section); box-shadow: -8px 0 0 var(--section), 8px 0 0 var(--section), -12px 0 0 var(--section-trait); }
+.couleur-1 { --section: #EDF3FD; --section-trait: #5B7FC2; }
+.couleur-2 { --section: #F9F0FB; --section-trait: #9A62AE; }
+.couleur-3 { --section: #ECF7F5; --section-trait: #3F8F88; }
+.couleur-4 { --section: #FBF2E8; --section-trait: #B07A3C; }
+.couleur-5 { --section: #F1F0FB; --section-trait: #6C68B8; }
+.couleur-6 { --section: #F3F7E8; --section-trait: #7C8F3A; }
+/* Le fond est continu : l'espace entre deux paragraphes d'une section est du remplissage, pas une marge. */
+.manuscrit .de-section { background: var(--section); margin-bottom: 0; padding-block: .5em; --debord: clamp(12px, 3vw, 24px); box-shadow: calc(-1 * var(--debord)) 0 0 var(--section), var(--debord) 0 0 var(--section), calc(-1 * var(--debord) - 4px) 0 0 var(--section-trait); }
+.manuscrit .de-section[data-style="titre"] { margin-top: 0; padding-top: 1.2em; }
 .pastille-section { flex: none; display: inline-block; width: 14px; height: 14px; border-radius: 4px; background: var(--section); border: 2px solid var(--section-trait); }
 .sections-du-chapitre { list-style: none; margin: 4px 0 8px; padding: 0 0 0 12px; display: grid; gap: 2px; }
 .lien-section { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--ba-target); padding: 6px 8px; text-align: left; justify-content: flex-start; font: 400 .875rem/1.3 var(--ba-ui); color: var(--ba-ink); background: var(--section); border: 0; border-left: 4px solid var(--section-trait); border-radius: 6px; cursor: pointer; }
@@ -372,3 +374,40 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
 .sections-detaillees fieldset { border: 0; padding: 0; margin-top: 8px; }
 .masque { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .detail-erreur { white-space: pre-wrap; overflow-wrap: anywhere; font: 400 .8125rem/1.5 ui-monospace, monospace; padding: 12px; background: var(--ba-surface); border: 1px solid var(--ba-line); border-radius: var(--ba-radius); }
+
+/* Annuler et rétablir : des flèches, nommées pour les lecteurs d'écran et au survol. */
+.outils .icone { min-width: var(--ba-target); padding-inline: 8px; font-size: 1.5rem; line-height: 1; }
+
+/* Concentration : le texte seul, plus large et plus gros. Échap ou le bouton pour en sortir. */
+.livre:has(.atelier.concentration) > .barre { display: none; }
+.atelier.concentration :is(.outils, .ba-meta, .ba-title) { display: none; }
+.atelier.concentration .commandes > :not(.pour-concentration) { display: none; }
+.atelier.concentration .commandes { justify-content: flex-end; margin-bottom: 8px; }
+.atelier.concentration .pour-concentration { border-color: transparent; color: var(--ba-muted); font-weight: 400; }
+.atelier.concentration .feuille > * { max-width: 54rem; }
+.atelier.concentration .manuscrit { font-size: 1.5rem; line-height: 1.7; }
+.atelier.concentration .manuscrit .de-section { background: none; box-shadow: none; margin-bottom: 1em; padding-block: 0; }
+.atelier.concentration .manuscrit [data-style="titre"] { font-size: 2rem; }
+
+/* Mode sombre, choisi par l'auteur. Mêmes rôles de couleur que la charte, contrastes revérifiés. */
+:root[data-theme="sombre"] {
+  color-scheme: dark;
+  --ba-ink: #E6EAF0; --ba-paper: #10161F; --ba-surface: #19212D; --ba-muted: #A6B1C0; --ba-line: #2F3A4A; --ba-edge: #8795A8;
+  --ba-action: #56D3A8; --ba-hover: #74DDB9; --ba-pressed: #92EAC5; --ba-soft: #1D3A33; --ba-mint: #92EAC5;
+  --ba-warn: #F1BC6E; --ba-amber: #3A2D14; --ba-danger: #FF98A0; --ba-rose: #40202A; --ba-info: #A3BDF2; --ba-sky: #1D2B47;
+}
+:root[data-theme="sombre"] body { background: var(--ba-paper); color: var(--ba-ink); }
+:root[data-theme="sombre"] :is(.vitrine, .roue-disque, .picto-alvo) { background: #0C1118; }
+:root[data-theme="sombre"] .vitrine { color: #E6EAF0; }
+:root[data-theme="sombre"] .picto-alvo { box-shadow: 0 0 0 1px var(--ba-edge); }
+:root[data-theme="sombre"] .messages p { background: #E6EAF0; color: #10161F; }
+:root[data-theme="sombre"] img[src*="charte/logo.svg"], :root[data-theme="sombre"] img.compact { filter: invert(1) hue-rotate(180deg); }
+:root[data-theme="sombre"] :is(.manuscrit, .menu-actions, .outils) mark { background: #6A5D00; color: #FFF8C9; }
+:root[data-theme="sombre"] .couleur-1 { --section: #1B2942; --section-trait: #7FA2E6; }
+:root[data-theme="sombre"] .couleur-2 { --section: #2E2036; --section-trait: #C08AD4; }
+:root[data-theme="sombre"] .couleur-3 { --section: #17302E; --section-trait: #5FB8B0; }
+:root[data-theme="sombre"] .couleur-4 { --section: #33281A; --section-trait: #D6A062; }
+:root[data-theme="sombre"] .couleur-5 { --section: #24233F; --section-trait: #9793E0; }
+:root[data-theme="sombre"] .couleur-6 { --section: #262E17; --section-trait: #A7BB5E; }
+.pour-theme { font-size: 1.25rem; line-height: 1; padding-inline: 8px; }
+.atelier.concentration .manuscrit { max-width: none; }

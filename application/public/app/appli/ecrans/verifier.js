@@ -1,11 +1,11 @@
 // Contrôle : toutes les affirmations du livre, par état et par chapitre.
-/** @import { Enonce } from "../../src/index.js?v=cfd4c63791" */
-/** @import { Ton } from "../noyau/dom.js?v=cfd4c63791" */
+/** @import { Enonce } from "../../src/index.js?v=40502f0406" */
+/** @import { Ton } from "../noyau/dom.js?v=40502f0406" */
 /** @import { Vue } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=cfd4c63791" */
-import { etatEnonce } from "../livre/etat.js?v=cfd4c63791";
-import { h, pluriel, signaler, zone } from "../noyau/dom.js?v=cfd4c63791";
-import { affirmation } from "./affirmation.js?v=cfd4c63791";
+/** @import { Livre } from "../livre/livre.js?v=40502f0406" */
+import { etatEnonce } from "../livre/etat.js?v=40502f0406";
+import { h, pluriel, signaler, zone } from "../noyau/dom.js?v=40502f0406";
+import { affirmation } from "./affirmation.js?v=40502f0406";
 
 /** @type {Ton[]} */
 const ORDRE = ["mauvais", "doute", "info", "neutre", "bon"];

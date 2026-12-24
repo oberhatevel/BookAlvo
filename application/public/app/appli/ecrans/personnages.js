@@ -1,8 +1,8 @@
 // Fiches de personnages d'un roman : elles se complètent au fil de l'écriture et guident la rédaction par l'IA.
 /** @import { Personnage } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=cfd4c63791" */
-import { ENNEAGRAMME } from "../livre/enneagramme.js?v=cfd4c63791";
-import { champ, dire, formulaire, h, ouvrirDialogue, remplir, signaler } from "../noyau/dom.js?v=cfd4c63791";
+/** @import { Livre } from "../livre/livre.js?v=40502f0406" */
+import { ENNEAGRAMME } from "../livre/enneagramme.js?v=40502f0406";
+import { champ, dire, formulaire, h, ouvrirDialogue, remplir, signaler } from "../noyau/dom.js?v=40502f0406";
 
 /** Rubriques d'une fiche, dans l'ordre d'affichage. */
 const RUBRIQUES = /** @type {const} */ ({

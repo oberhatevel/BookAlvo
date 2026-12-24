@@ -1,10 +1,10 @@
 // Écrans hors session : présentation, connexion, inscription, mot de passe oublié ou à redéfinir.
 /** @import { Profil } from "../types.d.ts" */
-import { api } from "../api.js?v=cfd4c63791";
-import { champ, dire, formulaire, h, remplir, statut } from "../noyau/dom.js?v=cfd4c63791";
-import { BASE, chemin, lien, naviguer, parametres } from "../noyau/routeur.js?v=cfd4c63791";
+import { api } from "../api.js?v=40502f0406";
+import { champ, dire, formulaire, h, remplir, statut } from "../noyau/dom.js?v=40502f0406";
+import { BASE, chemin, lien, naviguer, parametres } from "../noyau/routeur.js?v=40502f0406";
 
-/** @param {...import("../noyau/dom.js?v=cfd4c63791").Enfant} enfants */
+/** @param {...import("../noyau/dom.js?v=40502f0406").Enfant} enfants */
 const cadre = (...enfants) =>
   h("main", { class: "acces" }, h("img", { src: `${BASE}charte/logo.svg`, alt: "BookAlvo", width: 165, height: 40 }), h("section", null, enfants));
 

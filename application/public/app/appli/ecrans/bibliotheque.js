@@ -1,8 +1,9 @@
 // Liste des livres : créer, reprendre, archiver, supprimer.
 /** @import { Profil, ResumeProjet } from "../types.d.ts" */
-import { api } from "../api.js?v=cfd4c63791";
-import { champ, date, formulaire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js?v=cfd4c63791";
-import { accueil, lien, naviguer } from "../noyau/routeur.js?v=cfd4c63791";
+import { boutonTheme } from "../noyau/theme.js?v=40502f0406";
+import { api } from "../api.js?v=40502f0406";
+import { champ, date, formulaire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js?v=40502f0406";
+import { accueil, lien, naviguer } from "../noyau/routeur.js?v=40502f0406";
 
 /** Choix fait sur la page d'accueil du site. */
 function romanChoisi() {
@@ -83,5 +84,5 @@ export function bibliotheque({ profil }) {
 
   rendre();
   void charger();
-  return h("div", { class: "ecran" }, h("header", { class: "barre" }, accueil(), h("nav", null, lien("/compte", null, profil.name))), page);
+  return h("div", { class: "ecran" }, h("header", { class: "barre" }, accueil(), h("nav", null, lien("/compte", null, profil.name)), boutonTheme()), page);
 }

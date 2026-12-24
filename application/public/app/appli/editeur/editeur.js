@@ -1,11 +1,11 @@
 // L'éditeur de texte d'un chapitre et sa barre de mise en forme.
 /** @import { Marque, Selection } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=cfd4c63791" */
-import { Editor } from "../bibliotheques/tiptap.js?v=cfd4c63791";
-import { etatEnonce } from "../livre/etat.js?v=cfd4c63791";
-import { h, signaler } from "../noyau/dom.js?v=cfd4c63791";
-import { actualiser as transmettrePassage, reconcilier } from "./reconcilier.js?v=cfd4c63791";
-import { cleMarques, cleSections, depuisEditeur, extensions, versEditeur } from "./schema.js?v=cfd4c63791";
+/** @import { Livre } from "../livre/livre.js?v=40502f0406" */
+import { Editor } from "../bibliotheques/tiptap.js?v=40502f0406";
+import { etatEnonce } from "../livre/etat.js?v=40502f0406";
+import { h, signaler } from "../noyau/dom.js?v=40502f0406";
+import { actualiser as transmettrePassage, reconcilier } from "./reconcilier.js?v=40502f0406";
+import { cleMarques, cleSections, depuisEditeur, extensions, versEditeur } from "./schema.js?v=40502f0406";
 
 const INTERNE = "bookalvo";
 /** Mises en forme que l'auteur peut poser sur une sélection. */
@@ -110,14 +110,22 @@ export function creerEditeur({ livre, chapitreId, selectionner, sections }) {
     "aria-label": "Style du paragraphe",
     onchange: () => editor.chain().focus().updateAttributes("passage", { style: style.value || null }).run(),
   }, Object.entries(STYLES).map(([v, l]) => h("option", { value: v }, l)));
-  /** @param {import("../noyau/dom.js?v=cfd4c63791").Enfant} libelle @param {() => void} action */
+  /** @param {import("../noyau/dom.js?v=40502f0406").Enfant} libelle @param {() => void} action */
   const bouton = (libelle, action) => h("button", { type: "button", onmousedown: garder, onclick: action }, libelle);
   const gras = bouton(h("b", null, "Gras"), () => editor.chain().focus().toggleBold().run());
   const italique = bouton(h("i", null, "Italique"), () => editor.chain().focus().toggleItalic().run());
   const barre = bouton(h("s", null, "Barré"), () => editor.chain().focus().toggleMark("barre").run());
   const surligne = bouton(h("mark", null, "Surligné"), () => editor.chain().focus().toggleMark("surligne").run());
-  const annuler = bouton("Annuler", () => editor.chain().focus().undo().run());
-  const retablir = bouton("Rétablir", () => editor.chain().focus().redo().run());
+  /** @param {string} nom @param {string} fleche @param {() => void} action */
+  const icone = (nom, fleche, action) => {
+    const b = bouton(h("span", { "aria-hidden": "true" }, fleche), action);
+    b.className = "icone";
+    b.setAttribute("aria-label", nom);
+    b.title = nom;
+    return b;
+  };
+  const annuler = icone("Annuler", "↶", () => editor.chain().focus().undo().run());
+  const retablir = icone("Rétablir", "↷", () => editor.chain().focus().redo().run());
   const outils = h("div", { class: "outils", role: "toolbar", "aria-label": "Mise en forme" }, style, gras, italique, barre, surligne, annuler, retablir);
   function majOutils() {
     if (editor.isDestroyed) return;
