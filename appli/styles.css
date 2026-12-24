@@ -338,3 +338,15 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
 .proposition-roue { background: var(--ba-soft); border-left-color: var(--ba-action); }
 @media (max-width: 640px) { .roue-reglage { grid-template-columns: 1fr; } .roue-cadre { margin-inline: auto; } }
 @media (prefers-reduced-motion: reduce) { .bascule-roue input[role="switch"], .bascule-roue input[role="switch"]::after { transition: none; } }
+
+/* Bible : fiches de personnages */
+.personnages { margin-bottom: 32px; }
+.cartes-personnages { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 16px; }
+.cartes-personnages li { display: grid; gap: 8px; align-content: start; }
+.cartes-personnages :is(h3, p) { margin: 0; }
+.cartes-personnages details summary { min-height: var(--ba-target); display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.cartes-personnages .avancement { display: grid; gap: 4px; }
+.enneagramme { display: grid; gap: 8px; margin: 0 0 16px; padding: 12px 16px; background: var(--ba-paper); border: 1px solid var(--ba-line); border-radius: var(--ba-radius); }
+.enneagramme dt { font-weight: 600; }
+.enneagramme dd { margin: 0; }
+.deux-champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0 16px; }

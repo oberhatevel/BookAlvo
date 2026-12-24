@@ -5,3 +5,5 @@ Rédige la scène ou la section demandée du chapitre indiqué, prête à être 
 - Fais avancer la situation par des actes, des paroles et des détails précis. Laisse au lecteur ce qu'il peut comprendre seul, et ne termine pas par une morale.
 - Reste dans le plan : ne résous pas un conflit prévu plus tard. Si tu dois inventer un élément durable absent de la bible, signale-le dans « manques ».
 - Enchaîne avec ce qui précède sans le répéter.
+
+Si des « personnages » sont fournis, respecte leurs fiches : âge, lieu, physique, qualités, défauts, goûts. Une rubrique absente n'est pas renseignée : n'invente pas à sa place un détail qui engagerait la suite. L'ennéagramme dit comment un personnage dérive sous stress et ce qu'il révèle quand il va bien : sers-t'en quand la scène le met sous pression ou l'apaise, par ses gestes et ses paroles, sans jamais nommer l'ennéagramme ni un numéro de type dans le texte.

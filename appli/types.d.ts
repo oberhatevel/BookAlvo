@@ -16,6 +16,24 @@ export interface Brief {
   ton?: string;
 }
 
+/** Fiche d'un personnage de roman. Une rubrique à null n'est pas encore renseignée. */
+export interface Personnage {
+  id: string;
+  prenom: string | null;
+  nom: string | null;
+  age: string | null;
+  lieu: string | null;
+  physique: string | null;
+  qualites: string | null;
+  defauts: string | null;
+  loisirs: string | null;
+  /** Notes de travail de l'auteur, jamais transmises à l'IA. */
+  notes: string | null;
+  /** Type de l'ennéagramme, de 1 à 9. */
+  enneagramme: number | null;
+  majLe: string;
+}
+
 /** Sélection à réécrire : positions dans le texte du paragraphe. */
 export interface CibleRoue {
   passageId: string;
@@ -70,6 +88,7 @@ export interface ResumeProjet {
   brief: Brief | null;
   revision: number;
   blocNotes: NoteMiseDeCote[];
+  personnages: Personnage[];
   /** Par identifiant de chapitre. */
   plansDetailles: Record<string, PlanDetaille>;
   planValideLe: string | null;

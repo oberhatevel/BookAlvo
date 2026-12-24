@@ -8,6 +8,7 @@ import { lireSource } from "../livre/importer.js";
 import { champ, date, dire, fichier, formulaire, h, nombre, ouvrirDialogue, pluriel, remplir, tenter, zone } from "../noyau/dom.js";
 import { lancerIa } from "./assistance.js";
 import { champsFait, lireFait } from "./champs-fait.js";
+import { sectionPersonnages } from "./personnages.js";
 
 /** @param {Livre} livre @returns {Vue} */
 export const references = (livre) => (livre.fiction ? bible(livre) : sources(livre));
@@ -69,6 +70,9 @@ function bible(livre) {
           h("button", { class: "discret", onclick: () => lancerIa(livre, { type: "bible", etapes: [{}] }) }, "Relever dans mon texte avec l'IA"),
         ),
       ),
+      sectionPersonnages(livre),
+      h("h2", null, "Faits établis"),
+      h("p", { class: "note" }, "Ce que le récit établit et que vos chapitres doivent respecter. Ces éléments servent aux contrôles de cohérence."),
       proposees.length > 0 && h("section", null,
         h("h2", null, "Propositions à confirmer"),
         h("p", { class: "note" }, "Elles ne servent à aucun contrôle avant votre confirmation."),

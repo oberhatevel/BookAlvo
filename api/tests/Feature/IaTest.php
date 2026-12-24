@@ -25,6 +25,7 @@ use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class IaTest extends TestCase
@@ -296,6 +297,25 @@ class IaTest extends TestCase
         $resultat = $this->appel("generations/{$g}/etape-suivante")->assertOk()->json('etapes.0.resultat');
         $this->assertSame([$debut, 'Léa quitte la ville.'], [$resultat['debut'], $resultat['avant']]);
         $this->assertStringEndsWith('Léa quitte la ville.', $resultat['texte']);
+    }
+
+    public function test_fiches_de_personnages_transmises_a_la_redaction(): void
+    {
+        $this->preparer(1, 'fiction');
+        $fiche = ['id' => (string) Str::uuid(), 'prenom' => 'Léa', 'nom' => 'Morel', 'age' => '32 ans en 2020', 'lieu' => 'Nantes', 'qualites' => 'Loyale', 'defauts' => null,
+            'physique' => null, 'loisirs' => null, 'notes' => 'Secret : à ne pas transmettre', 'enneagramme' => 4, 'majLe' => '2026-12-24T10:00:00.000Z'];
+        $vide = ['prenom' => 'Paul', 'nom' => null, 'age' => null, 'lieu' => null, 'qualites' => null, 'enneagramme' => null, 'notes' => null, 'id' => (string) Str::uuid()] + $fiche;
+        $this->patchJson("/api/projets/{$this->projet}", ['personnages' => [$fiche, $vide]])->assertOk()->assertJsonPath('personnages.0.enneagramme', 4);
+        $this->patchJson("/api/projets/{$this->projet}", ['personnages' => [['enneagramme' => 12] + $fiche]])->assertStatus(422);
+
+        $projet = Projet::findOrFail($this->projet);
+        $entree = ['chapitreId' => $this->livre['chapitres'][0]['id'], 'section' => 'S'];
+        $r = app(Consignes::class)->requete(app(Contexte::class)->construire($projet, 'chapitre', $entree));
+        $envoi = $r->stable.$r->variable;
+        $this->assertStringContainsString("Léa Morel\n- Âge : 32 ans en 2020\n- Habite : Nantes\n- Qualités : Loyale\n- Ennéagramme : type 4, le romantique ; sous stress, dérive vers le type 2 (l'altruiste) ; quand il va bien, rejoint le type 1 (le perfectionniste)", $envoi);
+        $this->assertStringNotContainsString('Secret', $envoi);
+        $this->assertStringNotContainsString('Paul', $envoi);
+        $this->assertStringContainsString('sans jamais nommer l\'ennéagramme', $r->consigne);
     }
 
     public function test_toutes_les_fonctions_en_simulation(): void
