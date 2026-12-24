@@ -92,6 +92,7 @@ const PAGES = ["/", OUTILS, `${OUTILS}verificateur-de-citations/`, `${OUTILS}cal
       assert.equal(await page.locator(".demo-mode:visible h3").textContent(), titre);
       assert.match(await page.locator(".demo-mode:visible img").getAttribute("src"), new RegExp(photo));
     }
+    await page.getByRole("button", { name: "Tout afficher" }).click();
     await page.evaluate(async () => {
       for (let y = 0; y < document.body.scrollHeight; y += 500) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 50)); }
     });
@@ -101,8 +102,27 @@ const PAGES = ["/", OUTILS, `${OUTILS}verificateur-de-citations/`, `${OUTILS}cal
     assert.deepEqual(photos.filter((p) => !p.charge), [], "aucune image cassée");
     assert.ok(photos.every((p) => p.src.endsWith(".webp")));
     assert.equal(await page.locator(".bandeau a.ba-btn").getAttribute("href"), "/app/");
+    // Toute la page suit le choix : haut de page, étapes, exemples, tarifs et boutons.
+    const ordre = await page.evaluate(() => [...document.querySelectorAll("main > *")].slice(0, 3).map((e) => e.id || e.className));
+    assert.deepEqual(ordre.slice(1), ["parcours", "demonstration"], "la question et les photos précèdent la démonstration");
+    for (const [mode, bouton, exemple] of [["pro", "Créer mon livre professionnel", "06-guides"], ["fiction", "Commencer mon roman", "07-romans"]]) {
+      await page.locator(`.parcours [data-choisir=${mode}]`).click();
+      const etat = await page.evaluate(() => {
+        const visible = (e) => !!e.offsetParent;
+        const choix = document.documentElement.dataset.parcours;
+        return {
+          etrangers: [...document.querySelectorAll("main [data-pour]")].filter(visible).filter((e) => !e.dataset.pour.split(" ").includes(choix)).length,
+          boutons: [...new Set([...document.querySelectorAll("a.ba-btn[data-pour]")].filter(visible).map((e) => e.textContent.trim()))],
+          exemples: [...document.querySelectorAll(".collections img")].filter(visible).map((i) => i.getAttribute("src")),
+        };
+      });
+      assert.equal(etat.etrangers, 0, `aucun texte de l'autre parcours en mode ${mode}`);
+      assert.deepEqual(etat.boutons, [bouton]);
+      assert.equal(etat.exemples.length, 1);
+      assert.match(etat.exemples[0], new RegExp(exemple));
+    }
     await page.evaluate(() => localStorage.clear());
-    console.log("- accueil : photos chargées, démonstration illustrée selon le mode, bandeau final");
+    console.log("- accueil : photos chargées, démonstration illustrée selon le mode, page entière adaptée au choix");
 
     // --- Vérificateur de citations ---
     await page.goto(`${BASE}${OUTILS}verificateur-de-citations/`);

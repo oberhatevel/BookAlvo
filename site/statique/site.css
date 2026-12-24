@@ -191,8 +191,8 @@ textarea.ba-input { min-height: 200px; resize: vertical; line-height: 1.6; }
 [data-pour="pro"], [data-pour="fiction"] { display: none; }
 html[data-parcours="pro"] [data-pour~="pro"], html[data-parcours="fiction"] [data-pour~="fiction"] { display: revert; }
 html[data-parcours="pro"] [data-pour]:not([data-pour~="pro"]), html[data-parcours="fiction"] [data-pour]:not([data-pour~="fiction"]) { display: none; }
-html[data-parcours] a.ba-btn[data-pour]:not([data-pour="tous"]) { display: inline-flex; }
-html[data-parcours="pro"] a.ba-btn[data-pour="fiction"], html[data-parcours="fiction"] a.ba-btn[data-pour="pro"] { display: none; }
+a.ba-btn[data-pour="pro"], a.ba-btn[data-pour="fiction"], html[data-parcours] a.ba-btn[data-pour="tous"] { display: none; }
+html[data-parcours="pro"] a.ba-btn[data-pour="pro"], html[data-parcours="fiction"] a.ba-btn[data-pour="fiction"] { display: inline-flex; }
 html:not([data-parcours="fiction"]) .studio[data-vue="fiction"], html[data-parcours="fiction"] .studio[data-vue="pro"] { display: none; }
 
 @media (max-width: 759px) {
@@ -256,3 +256,12 @@ html.js:not([data-parcours="fiction"]) .demo-mode[data-vue="fiction"], html.js[d
   .bandeau .photo { aspect-ratio: 1914 / 822; object-position: 50% 50%; }
   .bandeau-texte { position: absolute; inset: 0 auto 0 6%; width: 40%; align-content: center; padding: 0; }
 }
+
+/* Accueil adapté au projet choisi */
+.parcours-section { padding-top: 16px; }
+.parcours-section > h2 { text-align: center; }
+html[data-parcours="pro"] .parcours-carte[data-carte="pro"], html[data-parcours="fiction"] .parcours-carte[data-carte="fiction"] { border-color: var(--ba-action); box-shadow: 0 0 0 2px var(--ba-action); }
+#choix-courant { text-align: center; }
+html[data-parcours] .collections { grid-template-columns: minmax(0, 36rem); }
+html[data-parcours] .collections figure[data-pour] { display: grid; }
+html[data-parcours="pro"] .collections figure:not([data-pour~="pro"]), html[data-parcours="fiction"] .collections figure:not([data-pour~="fiction"]) { display: none; }

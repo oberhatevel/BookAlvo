@@ -5,14 +5,59 @@ script: site.js
 ---
 <div class="largeur hero-centre">
   <h1>Votre prochain livre commence ici.</h1>
-  <p class="chapo">Transformez vos idées, vos connaissances ou votre imagination en un livre structuré, cohérent et prêt à publier.</p>
+  <p class="chapo" data-pour="tous">Transformez vos idées, vos connaissances ou votre imagination en un livre structuré, cohérent et prêt à publier.</p>
+  <p class="chapo" data-pour="pro">Transformez vos documents et votre expertise en un livre structuré, où chaque affirmation renvoie à sa source.</p>
+  <p class="chapo" data-pour="fiction">Donnez vie à votre histoire : intrigue, personnages et chronologie restent cohérents d’un chapitre à l’autre.</p>
   <p class="chapo second">De la première idée au dernier chapitre, gardez le contrôle de chaque mot.</p>
   <p class="actions">
-    <a class="ba-btn primary" href="/app/">Créer mon livre</a>
+    <a class="ba-btn primary" href="/app/" data-pour="tous">Créer mon livre</a>
+    <a class="ba-btn primary" href="/app/" data-pour="pro" data-retenir="pro">Créer mon livre professionnel</a>
+    <a class="ba-btn primary" href="/app/" data-pour="fiction" data-retenir="fiction">Commencer mon roman</a>
     <a class="ba-btn" href="#demonstration">Voir la démonstration</a>
   </p>
   <p class="ba-meta">La création d’un compte est gratuite.</p>
 </div>
+
+<section class="largeur section parcours-section" id="parcours" aria-labelledby="titre-parcours">
+  <h2 id="titre-parcours">Quel livre souhaitez-vous écrire ?</h2>
+  <div class="parcours">
+    <article class="parcours-carte" data-carte="pro">
+      {{photo:01-consultant|(min-width: 1264px) 588px, (min-width: 760px) 46vw, 92vw||pos-consultant}}
+      <div class="parcours-texte">
+        <h3>Livre professionnel</h3>
+        <p>Transformez vos documents en chapitres et retrouvez la source de chaque affirmation.</p>
+        <ul class="coches">
+          <li>Import de documents PDF, Word et texte</li>
+          <li>Citations vérifiées mot pour mot</li>
+          <li>Affirmations non étayées signalées</li>
+          <li>Sources en notes de bas de page</li>
+        </ul>
+        <p class="actions">
+          <a class="ba-btn primary" href="/app/" data-retenir="pro">Créer mon livre professionnel</a>
+          <button type="button" class="ba-btn" data-choisir="pro" aria-pressed="false">Adapter la page à ce projet</button>
+        </p>
+      </div>
+    </article>
+    <article class="parcours-carte" data-carte="fiction">
+      {{photo:02-romanciere|(min-width: 1264px) 588px, (min-width: 760px) 46vw, 92vw||pos-romanciere}}
+      <div class="parcours-texte">
+        <h3>Roman et fiction</h3>
+        <p>Développez votre intrigue et suivez vos personnages d’un chapitre à l’autre.</p>
+        <ul class="coches">
+          <li>Fiches de personnages, de lieux et d’événements</li>
+          <li>Mémoire narrative</li>
+          <li>Cohérence chronologique, retours en arrière compris</li>
+          <li>Votre texte, jamais réécrit sans votre accord</li>
+        </ul>
+        <p class="actions">
+          <a class="ba-btn primary" href="/app/" data-retenir="fiction">Commencer mon roman</a>
+          <button type="button" class="ba-btn" data-choisir="fiction" aria-pressed="false">Adapter la page à ce projet</button>
+        </p>
+      </div>
+    </article>
+  </div>
+  <p class="ba-meta" id="choix-courant" role="status"></p>
+</section>
 
 <section class="largeur apercu" id="demonstration" aria-labelledby="titre-demonstration">
   <h2 class="masque" id="titre-demonstration">Démonstration</h2>
@@ -67,54 +112,13 @@ script: site.js
   <p class="ba-meta centre-texte">Exemples fictifs, composés pour la démonstration.</p>
 </section>
 
-<section class="largeur section" id="parcours" aria-labelledby="titre-parcours">
-  <h2 id="titre-parcours">Quel livre souhaitez-vous écrire ?</h2>
-  <div class="parcours">
-    <article class="parcours-carte">
-      {{photo:01-consultant|(min-width: 1264px) 588px, (min-width: 760px) 46vw, 92vw||pos-consultant}}
-      <div class="parcours-texte">
-        <h3>Livre professionnel</h3>
-        <p>Transformez vos documents en chapitres et retrouvez la source de chaque affirmation.</p>
-        <ul class="coches">
-          <li>Import de documents PDF, Word et texte</li>
-          <li>Citations vérifiées mot pour mot</li>
-          <li>Affirmations non étayées signalées</li>
-          <li>Sources en notes de bas de page</li>
-        </ul>
-        <p class="actions">
-          <a class="ba-btn primary" href="/app/" data-retenir="pro">Créer mon livre professionnel</a>
-          <button type="button" class="ba-btn" data-choisir="pro" aria-pressed="false">Adapter la page à ce projet</button>
-        </p>
-      </div>
-    </article>
-    <article class="parcours-carte">
-      {{photo:02-romanciere|(min-width: 1264px) 588px, (min-width: 760px) 46vw, 92vw||pos-romanciere}}
-      <div class="parcours-texte">
-        <h3>Roman et fiction</h3>
-        <p>Développez votre intrigue et suivez vos personnages d’un chapitre à l’autre.</p>
-        <ul class="coches">
-          <li>Fiches de personnages, de lieux et d’événements</li>
-          <li>Mémoire narrative</li>
-          <li>Cohérence chronologique, retours en arrière compris</li>
-          <li>Votre texte, jamais réécrit sans votre accord</li>
-        </ul>
-        <p class="actions">
-          <a class="ba-btn primary" href="/app/" data-retenir="fiction">Commencer mon roman</a>
-          <button type="button" class="ba-btn" data-choisir="fiction" aria-pressed="false">Adapter la page à ce projet</button>
-        </p>
-      </div>
-    </article>
-  </div>
-  <p class="ba-meta" id="choix-courant" role="status"></p>
-</section>
-
 <section class="largeur section" id="etapes" aria-labelledby="titre-etapes">
   <h2 id="titre-etapes">De l’idée au livre en quatre étapes</h2>
   <ol class="etapes">
-    <li><h3>Commencez avec ce que vous avez</h3><p>Importez vos documents ou un manuscrit existant, décrivez votre expertise ou présentez votre idée de roman. Vous pouvez aussi partir d’une page blanche.</p></li>
-    <li><h3>Construisez votre plan</h3><p>Organisez vos idées en chapitres. Définissez votre progression, vos objectifs et les éléments essentiels de votre ouvrage.</p></li>
+    <li><h3>Commencez avec ce que vous avez</h3><p data-pour="tous">Importez vos documents ou un manuscrit existant, décrivez votre expertise ou présentez votre idée de roman. Vous pouvez aussi partir d’une page blanche.</p><p data-pour="pro">Importez vos documents, vos études et vos notes, ou un manuscrit existant. Vous pouvez aussi partir d’une page blanche.</p><p data-pour="fiction">Importez un manuscrit en cours ou présentez votre idée de roman. Vous pouvez aussi partir d’une page blanche.</p></li>
+    <li><h3>Construisez votre plan</h3><p data-pour="tous">Organisez vos idées en chapitres. Définissez votre progression, vos objectifs et les éléments essentiels de votre ouvrage.</p><p data-pour="pro">Organisez votre expertise en chapitres, avec un objectif pour chacun et les sources qui l’appuient.</p><p data-pour="fiction">Découpez votre intrigue en chapitres et notez dans la bible ce qui est établi : personnages, lieux, événements.</p></li>
     <li><h3>Écrivez à votre rythme</h3><p>Rédigez dans un éditeur sobre, qui enregistre seul et garde chaque version de chaque paragraphe.</p></li>
-    <li><h3>Préparez votre publication</h3><p>Contrôlez la cohérence de votre manuscrit, puis exportez-le au format Word. L’export EPUB est en préparation.</p></li>
+    <li><h3>Préparez votre publication</h3><p data-pour="tous">Contrôlez la cohérence de votre manuscrit, puis exportez-le au format Word. L’export EPUB est en préparation.</p><p data-pour="pro">Vérifiez que chaque affirmation est étayée, puis exportez au format Word, vos sources en notes de bas de page. L’export EPUB est en préparation.</p><p data-pour="fiction">Contrôlez la continuité de votre récit, puis exportez votre manuscrit au format Word. L’export EPUB est en préparation.</p></li>
   </ol>
 </section>
 
@@ -124,7 +128,9 @@ script: site.js
     <span data-pour="pro">Transformez votre expertise en livre</span>
     <span data-pour="fiction">Donnez vie à votre histoire</span>
   </h2>
-  <p class="chapo etroit">Un assistant généraliste répond à une question à la fois. BookAlvo garde en mémoire le plan, les sources et les faits établis de tout votre ouvrage.</p>
+  <p class="chapo etroit" data-pour="tous">Un assistant généraliste répond à une question à la fois. BookAlvo garde en mémoire le plan, les sources et les faits établis de tout votre ouvrage.</p>
+  <p class="chapo etroit" data-pour="pro">Un assistant généraliste répond à une question à la fois. BookAlvo garde en mémoire le plan, vos sources et chaque affirmation de votre ouvrage.</p>
+  <p class="chapo etroit" data-pour="fiction">Un assistant généraliste répond à une question à la fois. BookAlvo garde en mémoire le plan, vos personnages et les faits établis de votre récit.</p>
   <ul class="principes">
     <li><h3>Mémoire du livre</h3><p>Retrouvez les informations établies au fil des chapitres.</p></li>
     <li><h3>Plan éditorial</h3><p>Gardez une vision globale de votre ouvrage.</p></li>
@@ -173,13 +179,17 @@ script: site.js
 </section>
 
 <section class="largeur section" id="exemples" aria-labelledby="titre-exemples">
-  <h2 id="titre-exemples">Un espace pour chaque projet d’écriture</h2>
+  <h2 id="titre-exemples">
+    <span data-pour="tous">Un espace pour chaque projet d’écriture</span>
+    <span data-pour="pro">Guides, essais, manuels : votre expertise en livre</span>
+    <span data-pour="fiction">Romans, nouvelles, sagas : votre histoire en livre</span>
+  </h2>
   <div class="collections">
-    <figure>
+    <figure data-pour="tous pro">
       <div class="cadre contenu">{{photo:06-guides|(min-width: 1264px) 588px, (min-width: 760px) 46vw, 92vw||}}</div>
       <figcaption><strong>Livres professionnels</strong> Décider · Transmettre · Faire équipe</figcaption>
     </figure>
-    <figure>
+    <figure data-pour="tous fiction">
       <div class="cadre contenu">{{photo:07-romans|(min-width: 1264px) 588px, (min-width: 760px) 46vw, 92vw||}}</div>
       <figcaption><strong>Romans et fiction</strong> Les Marées · Le Phare · La Lisière</figcaption>
     </figure>
@@ -190,7 +200,8 @@ script: site.js
 <section class="largeur section resultat" id="publication" aria-labelledby="titre-publication">
   <div class="texte">
     <h2 id="titre-publication">Préparez votre livre pour la publication</h2>
-    <p>Quand votre manuscrit est prêt, exportez-le au format Word, avec vos sources en notes de bas de page. L’export EPUB est en préparation.</p>
+    <p data-pour="tous pro">Quand votre manuscrit est prêt, exportez-le au format Word, avec vos sources en notes de bas de page. L’export EPUB est en préparation.</p>
+    <p data-pour="fiction">Quand votre roman est prêt, exportez-le au format Word, chapitre par chapitre, italiques et gras conservés. L’export EPUB est en préparation.</p>
     <p>Vous confiez ensuite ce fichier à l’éditeur, à l’imprimeur ou à la plateforme de votre choix : BookAlvo n’imprime pas et ne diffuse pas les livres.</p>
   </div>
   {{photo:03-premier-livre|(min-width: 1264px) 640px, (min-width: 960px) 52vw, 92vw|Une autrice découvre son premier exemplaire imprimé.|pos-livre}}
@@ -198,7 +209,9 @@ script: site.js
 
 <section class="largeur section" id="tarifs" aria-labelledby="titre-tarifs">
   <h2 id="titre-tarifs">Tarifs</h2>
-  <p class="chapo etroit">Les mêmes offres pour les livres professionnels et pour les romans.</p>
+  <p class="chapo etroit" data-pour="tous">Les mêmes offres pour les livres professionnels et pour les romans.</p>
+  <p class="chapo etroit" data-pour="pro">Une offre par livre, et un pack de dix livres pour les cabinets et les organismes de formation.</p>
+  <p class="chapo etroit" data-pour="fiction">Commencez gratuitement, puis choisissez une offre par roman.</p>
   <div class="defilement" tabindex="0" role="region" aria-labelledby="titre-tarifs">
     <table class="tarifs">
       <thead>
@@ -216,7 +229,11 @@ script: site.js
     </table>
   </div>
   <p class="ba-meta">Tarifs de lancement indicatifs, hors taxes. Les offres payantes ne sont pas encore ouvertes à l’achat : l’offre Découverte est disponible dès maintenant.</p>
-  <p class="actions"><a class="ba-btn primary" href="/app/">Créer mon livre</a></p>
+  <p class="actions">
+    <a class="ba-btn primary" href="/app/" data-pour="tous">Créer mon livre</a>
+    <a class="ba-btn primary" href="/app/" data-pour="pro" data-retenir="pro">Créer mon livre professionnel</a>
+    <a class="ba-btn primary" href="/app/" data-pour="fiction" data-retenir="fiction">Commencer mon roman</a>
+  </p>
 </section>
 
 <section class="largeur section duo" id="confiance" aria-labelledby="titre-confiance">
@@ -226,6 +243,8 @@ script: site.js
   </div>
   <ul class="coches">
     <li>Vous décidez de chaque modification apportée à votre manuscrit.</li>
+    <li data-pour="pro">Vos documents sont lus dans votre navigateur : seul leur texte est enregistré.</li>
+    <li data-pour="fiction">Votre style n’est jamais réécrit sans votre accord.</li>
     <li>Vous pouvez écrire sans aucune assistance par IA.</li>
     <li>Vous pouvez exporter votre travail à tout moment.</li>
     <li>Les conditions de traitement vous sont présentées avant tout envoi à une IA.</li>
@@ -258,7 +277,11 @@ script: site.js
   <div class="bandeau-cadre">
     <div class="bandeau-texte">
       <h2 id="titre-bandeau">Votre prochain chapitre commence aujourd’hui.</h2>
-      <p class="actions"><a class="ba-btn" href="/app/">Créer mon livre</a></p>
+      <p class="actions">
+        <a class="ba-btn" href="/app/" data-pour="tous">Créer mon livre</a>
+        <a class="ba-btn" href="/app/" data-pour="pro" data-retenir="pro">Créer mon livre professionnel</a>
+        <a class="ba-btn" href="/app/" data-pour="fiction" data-retenir="fiction">Commencer mon roman</a>
+      </p>
     </div>
     {{photo:08-bandeau|100vw||}}
   </div>
