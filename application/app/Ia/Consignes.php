@@ -16,10 +16,10 @@ class Consignes
     public function __construct(private readonly Tarifs $tarifs) {}
 
     /** @param string|null $profil Remplace le profil configuré : sert au banc d'essai. */
-    public function requete(DemandeIa $demande, ?string $profil = null, bool $differe = false): Requete
+    public function requete(DemandeIa $demande, ?string $profil = null, bool $differe = false, ?string $fournisseur = null): Requete
     {
         $reglages = config("ia.fonctions.{$demande->type}");
-        $profil ??= $reglages['profil'];
+        $profil ??= $this->tarifs->profilPour($reglages['profil'], (string) $fournisseur);
         $modele = $this->tarifs->profil($profil);
         $c = $demande->contexte;
         $fiction = $c['typeProjet'] === 'fiction';

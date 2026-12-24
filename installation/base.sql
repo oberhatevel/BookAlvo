@@ -280,6 +280,7 @@ CREATE TABLE `projets` (
   `cout_ia` bigint unsigned NOT NULL DEFAULT '0',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `fournisseur_ia` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `projets_user_id_foreign` (`user_id`),
   CONSTRAINT `projets_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
@@ -439,7 +440,7 @@ CREATE TABLE `versions_references` (
 
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'2026_12_23_000001_creer_tables_du_livre',1),(4,'2026_12_23_000002_creer_tables_credits_et_ia',1),(5,'2026_12_23_000003_ajouter_forme_aux_passages',1),(6,'2026_12_23_000004_suivi_de_l_ia',1);
+INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'2026_12_23_000001_creer_tables_du_livre',1),(4,'2026_12_23_000002_creer_tables_credits_et_ia',1),(5,'2026_12_23_000003_ajouter_forme_aux_passages',1),(6,'2026_12_23_000004_suivi_de_l_ia',1),(7,'2026_12_24_000001_fournisseur_ia_du_projet',1);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

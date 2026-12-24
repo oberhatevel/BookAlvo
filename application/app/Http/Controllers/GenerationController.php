@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\ErreurMetier;
 use App\Ia\Budget;
 use App\Ia\Consignes;
+use App\Ia\Fournisseurs;
 use App\Ia\Generations;
 use App\Models\AppelIa;
 use App\Models\Generation;
@@ -75,6 +76,7 @@ class GenerationController extends Controller
         return [
             'budget' => $budget->etat($modele),
             'simulation' => config('ia.fournisseur') === 'simule',
+            'fournisseurs' => Fournisseurs::etat($modele),
             'parFonction' => $lignes('fonction'),
             'parModele' => $lignes('modele'),
             'parChapitre' => $lignes('chapitre_id'),

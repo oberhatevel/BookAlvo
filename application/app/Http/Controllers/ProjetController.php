@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\ErreurMetier;
+use App\Ia\Fournisseurs;
 use App\Ia\Generations;
 use App\Livre\Credits;
 use App\Livre\EtatProjet;
@@ -50,6 +51,7 @@ class ProjetController extends Controller
             'brief' => 'sometimes|nullable|array',
             'planValide' => 'sometimes|boolean',
             'archive' => 'sometimes|boolean',
+            'fournisseurIa' => 'sometimes|string|max:20',
         ]);
 
         return DB::transaction(function () use ($projet, $donnees) {
@@ -58,6 +60,22 @@ class ProjetController extends Controller
             if (isset($donnees['type']) && $donnees['type'] !== $modele->type
                 && ($contient('passages') || $contient('references_livre'))) {
                 throw new ErreurMetier('type_fige', 'Le type ne peut plus changer : ce livre a déjà du contenu.');
+            }
+            if (isset($donnees['fournisseurIa'])) {
+                $choix = $donnees['fournisseurIa'];
+                unset($donnees['fournisseurIa']);
+                $defaut = $choix === config('ia.fournisseur');
+                if (! $defaut && ! in_array($choix, Fournisseurs::auChoix(), true)) {
+                    throw new ErreurMetier('fournisseur_inconnu', "Ce fournisseur d'IA n'est pas proposé.");
+                }
+                if (! $defaut && ! Fournisseurs::choixOuvert($modele)) {
+                    throw new ErreurMetier('choix_reserve', "Le choix du fournisseur d'IA est réservé aux livres payés.", 402);
+                }
+                // Une demande en cours a réservé son coût au tarif du fournisseur actuel.
+                if ($modele->generations()->where('statut', 'en_cours')->exists()) {
+                    throw new ErreurMetier('generation_en_cours', "Une demande d'IA est en cours : attendez sa fin pour changer de fournisseur.", 409);
+                }
+                $donnees['fournisseur_ia'] = $defaut ? null : $choix;
             }
             if (($donnees['planValide'] ?? false) && ! $contient('chapitres')) {
                 throw new ErreurMetier('plan_vide', 'Le plan ne contient aucun chapitre.');

@@ -5649,6 +5649,7 @@ class ComposerStaticInit5419841ac99c0a77569af234abbeb2b3
         'App\\Ia\\FournisseurAbsent' => __DIR__ . '/../..' . '/app/Ia/FournisseurAbsent.php',
         'App\\Ia\\FournisseurAnthropic' => __DIR__ . '/../..' . '/app/Ia/FournisseurAnthropic.php',
         'App\\Ia\\FournisseurIa' => __DIR__ . '/../..' . '/app/Ia/FournisseurIa.php',
+        'App\\Ia\\FournisseurMistral' => __DIR__ . '/../..' . '/app/Ia/FournisseurMistral.php',
         'App\\Ia\\FournisseurSimule' => __DIR__ . '/../..' . '/app/Ia/FournisseurSimule.php',
         'App\\Ia\\Fournisseurs' => __DIR__ . '/../..' . '/app/Ia/Fournisseurs.php',
         'App\\Ia\\Generations' => __DIR__ . '/../..' . '/app/Ia/Generations.php',

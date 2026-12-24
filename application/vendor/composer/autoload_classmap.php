@@ -5131,6 +5131,7 @@ return array(
     'App\\Ia\\FournisseurAbsent' => $baseDir . '/app/Ia/FournisseurAbsent.php',
     'App\\Ia\\FournisseurAnthropic' => $baseDir . '/app/Ia/FournisseurAnthropic.php',
     'App\\Ia\\FournisseurIa' => $baseDir . '/app/Ia/FournisseurIa.php',
+    'App\\Ia\\FournisseurMistral' => $baseDir . '/app/Ia/FournisseurMistral.php',
     'App\\Ia\\FournisseurSimule' => $baseDir . '/app/Ia/FournisseurSimule.php',
     'App\\Ia\\Fournisseurs' => $baseDir . '/app/Ia/Fournisseurs.php',
     'App\\Ia\\Generations' => $baseDir . '/app/Ia/Generations.php',

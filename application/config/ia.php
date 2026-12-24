@@ -44,8 +44,17 @@ return [
 
     'fournisseurs' => [
         'anthropic' => [
+            'nom' => 'Claude (Anthropic)',
             'cle' => env('ANTHROPIC_API_KEY'),
             'adresse' => env('ANTHROPIC_BASE_URL'),
+        ],
+        // Proposé au choix pour les livres payés dès qu'une clé est renseignée.
+        'mistral' => [
+            'nom' => 'Mistral',
+            'cle' => env('MISTRAL_API_KEY'),
+            'adresse' => env('MISTRAL_BASE_URL', 'https://api.mistral.ai/v1'),
+            // Profil utilisé à la place de celui que nomme chaque fonction.
+            'profils' => ['economique' => 'mistral_economique', 'courant' => 'mistral_courant', 'avance' => 'mistral_avance'],
         ],
     ],
 
@@ -73,6 +82,38 @@ return [
             'cache_minimum' => 512,
             'paliers' => [
                 ['jusqua' => null, 'entree' => 2.0, 'ecriture_5m' => 2.5, 'ecriture_1h' => 4.0, 'lecture' => 0.10, 'sortie' => 10.0],
+            ],
+        ],
+        /*
+         * Profils de Mistral. Tarifs relevés à la mi-2025, à vérifier sur la grille de Mistral avant toute vente :
+         * les plafonds étant en euros, un tarif faux fausse la dépense réelle. Pas de cache : l'écriture et la
+         * lecture sont au prix de l'entrée, et cache_minimum l'écarte.
+         */
+        'mistral_economique' => [
+            'modele' => env('BOOKALVO_MISTRAL_ECONOMIQUE', 'mistral-small-latest'),
+            'nom' => env('BOOKALVO_MISTRAL_NOM_ECONOMIQUE', 'Mistral Small'),
+            'entree_max' => (int) env('BOOKALVO_MISTRAL_ENTREE_MAX', 100_000),
+            'cache_minimum' => PHP_INT_MAX,
+            'paliers' => [
+                ['jusqua' => null, 'entree' => (float) env('BOOKALVO_MISTRAL_ECONOMIQUE_ENTREE', 0.10), 'ecriture_5m' => (float) env('BOOKALVO_MISTRAL_ECONOMIQUE_ENTREE', 0.10), 'ecriture_1h' => (float) env('BOOKALVO_MISTRAL_ECONOMIQUE_ENTREE', 0.10), 'lecture' => (float) env('BOOKALVO_MISTRAL_ECONOMIQUE_ENTREE', 0.10), 'sortie' => (float) env('BOOKALVO_MISTRAL_ECONOMIQUE_SORTIE', 0.30)],
+            ],
+        ],
+        'mistral_courant' => [
+            'modele' => env('BOOKALVO_MISTRAL_COURANT', 'mistral-medium-latest'),
+            'nom' => env('BOOKALVO_MISTRAL_NOM_COURANT', 'Mistral Medium'),
+            'entree_max' => (int) env('BOOKALVO_MISTRAL_ENTREE_MAX', 100_000),
+            'cache_minimum' => PHP_INT_MAX,
+            'paliers' => [
+                ['jusqua' => null, 'entree' => (float) env('BOOKALVO_MISTRAL_COURANT_ENTREE', 0.40), 'ecriture_5m' => (float) env('BOOKALVO_MISTRAL_COURANT_ENTREE', 0.40), 'ecriture_1h' => (float) env('BOOKALVO_MISTRAL_COURANT_ENTREE', 0.40), 'lecture' => (float) env('BOOKALVO_MISTRAL_COURANT_ENTREE', 0.40), 'sortie' => (float) env('BOOKALVO_MISTRAL_COURANT_SORTIE', 2.00)],
+            ],
+        ],
+        'mistral_avance' => [
+            'modele' => env('BOOKALVO_MISTRAL_AVANCE', 'mistral-large-latest'),
+            'nom' => env('BOOKALVO_MISTRAL_NOM_AVANCE', 'Mistral Large'),
+            'entree_max' => (int) env('BOOKALVO_MISTRAL_ENTREE_MAX', 100_000),
+            'cache_minimum' => PHP_INT_MAX,
+            'paliers' => [
+                ['jusqua' => null, 'entree' => (float) env('BOOKALVO_MISTRAL_AVANCE_ENTREE', 2.00), 'ecriture_5m' => (float) env('BOOKALVO_MISTRAL_AVANCE_ENTREE', 2.00), 'ecriture_1h' => (float) env('BOOKALVO_MISTRAL_AVANCE_ENTREE', 2.00), 'lecture' => (float) env('BOOKALVO_MISTRAL_AVANCE_ENTREE', 2.00), 'sortie' => (float) env('BOOKALVO_MISTRAL_AVANCE_SORTIE', 6.00)],
             ],
         ],
         'avance' => [
@@ -124,10 +165,11 @@ return [
      * N'annoncer aucun hébergement européen sans garantie contractuelle vérifiée.
      */
     'conditions' => [
-        'version' => '2026-12-23',
+        'version' => '2026-12-24',
         'points' => [
             "Les textes nécessaires à la demande (paragraphes, extraits, sources, plan, intention) sont envoyés à notre fournisseur d'IA, Anthropic. Rien n'est envoyé sans une action de votre part.",
             "Le traitement peut avoir lieu hors de l'Union européenne, notamment aux États-Unis. Nous ne garantissons pas un traitement en Europe.",
+            "Pour un livre payé, vous pouvez choisir Mistral AI, société française, à la place d'Anthropic : les mêmes textes lui sont alors envoyés. Nous ne garantissons pas non plus un traitement limité à l'Union européenne.",
             "Anthropic indique supprimer les textes reçus et produits sous 30 jours, sauf obligation légale ou contrôle d'un abus, et ne pas entraîner ses modèles avec, sauf accord explicite.",
             "BookAlvo n'inscrit aucun texte de votre livre dans ses journaux techniques. Les propositions de l'IA sont conservées avec votre livre et supprimées avec lui.",
             "N'envoyez pas de données personnelles sensibles ni de documents que vous n'avez pas le droit d'utiliser.",
