@@ -5,7 +5,7 @@ namespace App\Ia;
 /** Transforme une demande en requête : consigne versionnée, données balisées, réglages de la fonction. */
 class Consignes
 {
-    private const BALISES = 'livre|intention|plan|chapitre|bible|references|reference|document|paragraphe|style|precedent|section|affirmation|demande|selection|suite';
+    private const BALISES = 'livre|intention|plan|chapitre|bible|references|reference|document|paragraphe|style|precedent|section|affirmation|demande|selection|suite|personnages';
 
     private const INTENTIONS = [
         'plus_clair' => 'Plus clair', 'plus_court' => 'Plus court', 'plus_vivant' => 'Plus vivant', 'plus_soutenu' => 'Plus soutenu',
@@ -64,7 +64,7 @@ class Consignes
             'faits', 'correction' => [$livre, $this->paragraphes($c['passages'])],
             'citations' => [$livre, $this->balise('document', $c['texte'], ['nom' => $c['nom']])],
             'bible' => [$livre.$references, $this->paragraphes($c['passages'])],
-            'sections' => ['', $livre.$this->plan($c).$references.$this->balise('chapitre', $c['chapitre']['titre'], ['objectif' => $c['chapitre']['objectif']])
+            'sections' => ['', $livre.$this->plan($c).$references.$this->personnages($c).$this->balise('chapitre', $c['chapitre']['titre'], ['objectif' => $c['chapitre']['objectif']])
                 .($c['existant'] !== '' ? $this->balise('precedent', $c['existant'], ['note' => 'Texte déjà écrit dans ce chapitre']) : '')],
             'roue' => [$livre, ($c['avantTexte'] !== '' ? $this->balise('precedent', $c['avantTexte'], ['note' => 'Ce qui précède la sélection']) : '')
                 .$this->balise('selection', $c['selection'])
@@ -75,9 +75,9 @@ class Consignes
             'verification' => [$livre, $references.$this->paragraphes([$c['passage']]).$this->balise('affirmation', $c['affirmation'])],
             'coherence' => ['', $livre.$references.$this->paragraphes($c['passages'])],
             'reformulation' => [$livre, $this->paragraphes($c['passages']).$this->balise('demande', self::INTENTIONS[$c['intention']])],
-            'revision' => ['', $livre.$this->plan($c).$references.$this->balise('chapitre', $c['chapitre']['titre'], ['objectif' => $c['chapitre']['objectif']]).$this->paragraphes($c['passages'])],
+            'revision' => ['', $livre.$this->plan($c).$references.$this->personnages($c).$this->balise('chapitre', $c['chapitre']['titre'], ['objectif' => $c['chapitre']['objectif']]).$this->paragraphes($c['passages'])],
             'extrait', 'chapitre' => [
-                $livre.$this->plan($c).$references.($c['style'] !== '' ? $this->balise('style', $c['style'], ['note' => "Texte de l'auteur, pour sa voix"]) : ''),
+                $livre.$this->plan($c).$references.$this->personnages($c).($c['style'] !== '' ? $this->balise('style', $c['style'], ['note' => "Texte de l'auteur, pour sa voix"]) : ''),
                 $this->balise('chapitre', $c['chapitre']['titre'], ['objectif' => $c['chapitre']['objectif']])
                     .($c['precedent'] !== '' ? $this->balise('precedent', $c['precedent'], ['note' => 'Fin de ce qui précède la section']) : '')
                     .$this->balise('section', $c['section']),
@@ -94,6 +94,43 @@ class Consignes
         $lignes = array_filter($lignes, fn ($v) => is_string($v) && trim($v) !== '');
 
         return $this->balise('livre', implode("\n", array_map(fn ($k, $v) => "{$k} : {$v}", array_keys($lignes), $lignes)));
+    }
+
+    /** Pour chaque type de l'ennéagramme : son nom, le type vers lequel il dérive sous stress, celui qu'il rejoint quand il va bien. */
+    private const ENNEAGRAMME = [1 => ['le perfectionniste', 4, 7], ['l\'altruiste', 8, 4], ['le battant', 9, 6], ['le romantique', 2, 1], ['l\'observateur', 7, 8],
+        ['le loyaliste', 3, 9], ['l\'épicurien', 1, 5], ['le meneur', 5, 2], ['le médiateur', 6, 3]];
+
+    /**
+     * Fiches de personnages du roman. Les rubriques vides sont omises ; les notes de travail de l'auteur ne sont pas transmises.
+     *
+     * @param  array<string, mixed>  $c
+     */
+    private function personnages(array $c): string
+    {
+        $rubriques = ['age' => 'Âge', 'lieu' => 'Habite', 'physique' => 'Physique', 'qualites' => 'Qualités', 'defauts' => 'Défauts', 'loisirs' => 'Aime'];
+        $fiches = [];
+        foreach (array_slice($c['personnages'] ?? [], 0, config('ia.volumes.personnages')) as $p) {
+            $nom = trim(($p['prenom'] ?? '').' '.($p['nom'] ?? ''));
+            $lignes = [];
+            foreach ($rubriques as $cle => $libelle) {
+                if (trim((string) ($p[$cle] ?? '')) !== '') {
+                    $lignes[] = "{$libelle} : ".mb_substr(trim($p[$cle]), 0, 400);
+                }
+            }
+            if ($e = self::ENNEAGRAMME[$p['enneagramme'] ?? 0] ?? null) {
+                $lignes[] = "Ennéagramme : type {$p['enneagramme']}, {$e[0]} ; sous stress, dérive vers le type {$e[1]} ({$this->typeEnneagramme($e[1])}) ; quand il va bien, rejoint le type {$e[2]} ({$this->typeEnneagramme($e[2])})";
+            }
+            if ($nom !== '' && $lignes) {
+                $fiches[] = "{$nom}\n- ".implode("\n- ", $lignes);
+            }
+        }
+
+        return $fiches ? $this->balise('personnages', implode("\n\n", $fiches)) : '';
+    }
+
+    private function typeEnneagramme(int $type): string
+    {
+        return self::ENNEAGRAMME[$type][0];
     }
 
     /** @param array<string, mixed> $c */

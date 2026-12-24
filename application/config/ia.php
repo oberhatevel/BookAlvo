@@ -158,6 +158,8 @@ return [
     // Volumes transmis, en caractères.
     'volumes' => [
         // Roue Alvo : longueur maximale de la sélection, et du contexte transmis de chaque côté.
+        // Nombre de fiches de personnages transmises à la rédaction.
+        'personnages' => (int) env('BOOKALVO_PERSONNAGES', 40),
         'roue_selection' => (int) env('BOOKALVO_ROUE_SELECTION', 6_000),
         'roue_contexte' => (int) env('BOOKALVO_ROUE_CONTEXTE', 1_500),
         'partie_source' => 40_000,

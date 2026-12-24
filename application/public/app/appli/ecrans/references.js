@@ -1,13 +1,14 @@
 // Références : la bible d'un roman, ou les sources et les preuves d'un documentaire.
-/** @import { Reference } from "../../src/index.js?v=94a52c5e3e" */
+/** @import { Reference } from "../../src/index.js?v=e33936c7a1" */
 /** @import { SourceLivre, Vue } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=94a52c5e3e" */
-import { trouverCitation } from "../../src/index.js?v=94a52c5e3e";
-import { decrireFait } from "../livre/etat.js?v=94a52c5e3e";
-import { lireSource } from "../livre/importer.js?v=94a52c5e3e";
-import { champ, date, dire, fichier, formulaire, h, nombre, ouvrirDialogue, pluriel, remplir, tenter, zone } from "../noyau/dom.js?v=94a52c5e3e";
-import { lancerIa } from "./assistance.js?v=94a52c5e3e";
-import { champsFait, lireFait } from "./champs-fait.js?v=94a52c5e3e";
+/** @import { Livre } from "../livre/livre.js?v=e33936c7a1" */
+import { trouverCitation } from "../../src/index.js?v=e33936c7a1";
+import { decrireFait } from "../livre/etat.js?v=e33936c7a1";
+import { lireSource } from "../livre/importer.js?v=e33936c7a1";
+import { champ, date, dire, fichier, formulaire, h, nombre, ouvrirDialogue, pluriel, remplir, tenter, zone } from "../noyau/dom.js?v=e33936c7a1";
+import { lancerIa } from "./assistance.js?v=e33936c7a1";
+import { champsFait, lireFait } from "./champs-fait.js?v=e33936c7a1";
+import { sectionPersonnages } from "./personnages.js?v=e33936c7a1";
 
 /** @param {Livre} livre @returns {Vue} */
 export const references = (livre) => (livre.fiction ? bible(livre) : sources(livre));
@@ -69,6 +70,9 @@ function bible(livre) {
           h("button", { class: "discret", onclick: () => lancerIa(livre, { type: "bible", etapes: [{}] }) }, "Relever dans mon texte avec l'IA"),
         ),
       ),
+      sectionPersonnages(livre),
+      h("h2", null, "Faits établis"),
+      h("p", { class: "note" }, "Ce que le récit établit et que vos chapitres doivent respecter. Ces éléments servent aux contrôles de cohérence."),
       proposees.length > 0 && h("section", null,
         h("h2", null, "Propositions à confirmer"),
         h("p", { class: "note" }, "Elles ne servent à aucun contrôle avant votre confirmation."),

@@ -66,7 +66,8 @@ class Contexte
      */
     public function construire(Projet $projet, string $type, array $entree, bool $repetee = false, array $precedents = []): DemandeIa
     {
-        $commun = ['typeProjet' => $projet->type, 'titre' => $projet->titre, 'brief' => $projet->brief];
+        $commun = ['typeProjet' => $projet->type, 'titre' => $projet->titre, 'brief' => $projet->brief,
+            'personnages' => $projet->type === 'fiction' ? ($projet->personnages ?? []) : []];
         $demande = fn (array $c, ?string $chapitre = null, array $avertissements = []) => new DemandeIa($type, $commun + $c, $repetee, $chapitre, $avertissements);
 
         switch ($type) {

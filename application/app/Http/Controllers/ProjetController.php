@@ -54,6 +54,14 @@ class ProjetController extends Controller
             'fournisseurIa' => 'sometimes|string|max:20',
             // Plans détaillés par chapitre : sections, options proposées, choix de l'auteur et fiches de bible qui en viennent.
             'plansDetailles' => ['sometimes', 'array', 'max:300', fn ($a, $v, $echec) => strlen(json_encode($v)) > 400_000 && $echec('Les plans détaillés sont trop volumineux.')],
+            // Fiches de personnages : toutes les rubriques sont facultatives, elles se complètent au fil de l'écriture.
+            'personnages' => 'sometimes|list|max:200',
+            'personnages.*' => 'array:id,prenom,nom,age,lieu,qualites,defauts,physique,loisirs,notes,enneagramme,majLe',
+            'personnages.*.id' => 'required|uuid|distinct',
+            ...array_fill_keys(array_map(fn ($c) => "personnages.*.{$c}", ['prenom', 'nom', 'age', 'lieu']), 'present|nullable|string|max:200'),
+            ...array_fill_keys(array_map(fn ($c) => "personnages.*.{$c}", ['qualites', 'defauts', 'physique', 'loisirs', 'notes']), 'present|nullable|string|max:2000'),
+            'personnages.*.enneagramme' => 'present|nullable|integer|between:1,9',
+            'personnages.*.majLe' => 'required|string|max:40',
             'blocNotes' => 'sometimes|list|max:300',
             'blocNotes.*' => 'array:id,titre,texte,creeLe',
             'blocNotes.*.id' => 'required|uuid',
