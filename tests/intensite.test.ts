@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { empreinte, estimer, moyenne } from "../appli/livre/intensite.js";
+import { conseils, empreinte, estimer, moyenne } from "../appli/livre/intensite.js";
 
 const action = "Il bondit. La porte claqua. Marc courut vers le quai, sauta la barrière et attrapa la rampe. Trop tard !";
 const description = "La pièce était vaste et sombre, avec de hauts murs gris où la lumière pâle d'une fenêtre étroite dessinait de longues ombres sur le plancher de bois ancien.";
@@ -27,4 +27,20 @@ test("empreinte liée au texte, moyenne pondérée", () => {
   assert.equal(empreinte(action), empreinte(action));
   assert.notEqual(empreinte(action), empreinte(action + " "));
   assert.equal(moyenne([{ action: 10, emotion: 0, rythme: 0, complexite: 0, description: 0 }, { action: 0, emotion: 0, rythme: 0, complexite: 0, description: 0 }], [3, 1]).action, 7.5);
+});
+
+test("conseils : passage dense, description qui dure, fin qui retombe ; rien sur un chapitre équilibré", () => {
+  const p = (id: string, mots: number, m: Partial<ReturnType<typeof estimer>>) => ({ id, mots, mesure: { action: 5, emotion: 5, rythme: 5, complexite: 3, description: 3, ...m } });
+  const varie = [p("a", 80, { rythme: 2 }), p("b", 60, { rythme: 8 }), p("c", 90, { rythme: 4 }), p("d", 50, { rythme: 9 }), p("e", 70, { rythme: 3 }), p("f", 60, { rythme: 7 })];
+  assert.deepEqual(conseils(varie, true), []);
+  assert.deepEqual(conseils([], true), []);
+  const dense = [...varie.slice(0, 2), p("x", 90, { complexite: 8, rythme: 1 }), p("y", 90, { complexite: 9, rythme: 9 }), ...varie.slice(2)];
+  assert.deepEqual(conseils(dense, true).map((c) => [c.titre, c.passageId]), [["Un passage dense", "x"]]);
+  const lent = [...varie, p("l1", 100, { description: 8, action: 1, rythme: 1 }), p("l2", 100, { description: 7, action: 2, rythme: 9 }), ...varie.slice(0, 2)];
+  assert.equal(conseils(lent, true)[0]?.titre, "Une description qui dure");
+  assert.match(conseils(lent, false)[0]?.texte ?? "", /exemple/);
+  const retombe = [...varie, p("z1", 60, { action: 1, emotion: 1, rythme: 1 }), p("z2", 60, { action: 2, emotion: 1, rythme: 9 })];
+  assert.ok(conseils(retombe, true).some((c) => c.titre === "Une fin de chapitre qui retombe" && c.passageId === "z1"));
+  assert.ok(!conseils(retombe, false).some((c) => c.titre === "Une fin de chapitre qui retombe"));
+  assert.ok(conseils(Array.from({ length: 30 }, (_, i) => p(String(i), 300, { complexite: 9, description: 9, action: 0, emotion: 0 })), true).length <= 5);
 });

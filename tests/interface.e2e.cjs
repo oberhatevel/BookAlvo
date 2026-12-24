@@ -527,6 +527,7 @@ mkdirSync(DOSSIER, { recursive: true });
     assert.match(await page.locator(".intensite svg .trait").first().getAttribute("d"), / C/, "courbe lissée");
     assert.ok(await page.locator(".intensite svg .bande").count() >= 2);
     await page.getByText(/Estimation calculée sur votre appareil, sans IA/).waitFor();
+    await page.getByRole("heading", { name: "Pour améliorer la lecture" }).waitFor();
     await capture("7a3-intensite");
     await bouton("Par section").click();
     assert.ok(await page.locator(".carte-mesure").count() >= 2);

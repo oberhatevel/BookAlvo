@@ -362,7 +362,7 @@ Les étapes **E1 à E4** renvoient à la [feuille de route](#7-feuille-de-route)
   - Mode concentration : le texte seul, plus large et plus gros, sans menu du livre, titre, barre de mise en forme ni couleur de section. Échap ou le bouton pour en sortir.
   - Mode sombre au choix de l'auteur (bouton dans la barre), gardé sur l'appareil. Le clair reste le mode d'origine de la charte.
   - Bloc-notes : une note peut être liée à une section, à un paragraphe ou à une sélection, et citer un élément de la bible par « @nom » (personnage ou fiche). Les notes sont regroupées par section du chapitre ouvert ; les notes sans lien restent des notes libres.
-  - Panneau « Intensité », éteint par défaut : action, émotion, rythme, complexité et description, paragraphe par paragraphe, en courbes lissées sur le chapitre ou en moyennes par section. L'estimation est calculée dans le navigateur, sans IA (`appli/livre/intensite.js`). L'IA affine à la demande (type `intensite`) ; ses notes sont gardées dans le projet et ne valent que tant que le paragraphe n'a pas changé.
+  - Panneau « Intensité », éteint par défaut : action, émotion, rythme, complexité et description, paragraphe par paragraphe, en courbes lissées sur le chapitre ou en moyennes par section. L'estimation est calculée dans le navigateur, sans IA (`appli/livre/intensite.js`). Sous les graphiques, des conseils de lecture sont tirés des mesures (passage dense, description qui dure, rythme uniforme, fin qui retombe), cinq au plus, avec un lien vers le passage. L'IA affine à la demande (type `intensite`) ; ses notes sont gardées dans le projet et ne valent que tant que le paragraphe n'a pas changé.
 
 ### F05. Rédaction assistée (E1 un chapitre, E2 livre complet, E3 fiction)
 
