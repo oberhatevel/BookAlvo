@@ -4,6 +4,8 @@ export interface Profil {
   name: string;
   email: string;
   creditsDisponibles: number;
+  /** Compte de test : tous ses livres valent des livres payés. */
+  illimite: boolean;
   etapesDecouverteRestantes: number;
 }
 

@@ -12,7 +12,7 @@ export function compte({ profil, quitter }) {
       h("h1", null, "Votre compte"),
       h("p", null, `${profil.name}, ${profil.email}`),
       h("dl", { class: "chiffres" },
-        h("div", null, h("dt", null, "Crédits disponibles"), h("dd", null, profil.creditsDisponibles)),
+        h("div", null, h("dt", null, "Crédits disponibles"), h("dd", null, profil.illimite ? "Illimités (compte de test)" : profil.creditsDisponibles)),
         h("div", null, h("dt", null, "Essais d'IA restants"), h("dd", null, profil.etapesDecouverteRestantes)),
       ),
       h("p", null, "Un crédit permet de rédiger un livre entier avec l'assistance IA. Écrire, vérifier et exporter ne consomme pas de crédit."),

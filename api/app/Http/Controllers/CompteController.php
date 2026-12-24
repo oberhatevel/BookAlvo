@@ -103,6 +103,7 @@ class CompteController extends Controller
             'name' => $user->name,
             'email' => $user->email,
             'creditsDisponibles' => $credits->disponibles($user),
+            'illimite' => $credits->illimite($user),
             'etapesDecouverteRestantes' => max(0, config('bookalvo.etapes_decouverte') - $user->etapes_decouverte),
         ];
     }

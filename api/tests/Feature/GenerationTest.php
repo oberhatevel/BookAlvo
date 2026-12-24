@@ -332,6 +332,20 @@ class GenerationTest extends TestCase
         $this->assertSame(['non_facture', 'acces_refuse', 0], [AppelIa::firstOrFail()->statut, AppelIa::firstOrFail()->motif, $this->coutProjet()]);
     }
 
+    public function test_un_compte_illimite_redige_sans_credit(): void
+    {
+        $this->preparer();
+        $this->fournisseur(fn () => self::redaction(['bon']));
+        $this->demarrer('chapitre')->assertStatus(402)->assertJsonPath('code', 'credit_requis');
+        config(['bookalvo.comptes_illimites' => ' Autre@exemple.test , '.mb_strtoupper(auth()->user()->email)]);
+        $this->getJson('/api/moi')->assertJsonPath('illimite', true);
+        $this->getJson("/api/projets/{$this->projet}/consommation")->assertJsonPath('budget.plafond', config('ia.plafonds.projet'));
+        $this->suivante($this->demarrer('chapitre')->assertCreated()->json('id'))->assertJsonPath('statut', 'terminee');
+        // Les garde-fous de dépense restent en place.
+        config(['ia.plafonds.mois' => 1]);
+        $this->suivante($this->demarrer('chapitre')->json('id'))->assertStatus(402)->assertJsonPath('code', 'plafond_mensuel');
+    }
+
     public function test_le_choix_du_fournisseur_est_reserve_aux_livres_payes(): void
     {
         $this->preparer();

@@ -531,6 +531,8 @@ Facultatifs : les secrets `MAIL_HOTE`, `MAIL_UTILISATEUR`, `MAIL_MOT_DE_PASSE`, 
 
 **Crédits offerts :** faute de paiement en ligne et de SSH, le secret `CREDITS_OFFERTS`, de la forme `adresse:nombre:référence`, ouvre ces crédits au compte à la mise en ligne suivante. Une référence ne compte qu'une fois ; en changer en ouvre de nouveaux.
 
+**Compte de test illimité :** le secret `COMPTES_ILLIMITES` contient une ou plusieurs adresses, séparées par des virgules. Tous les livres de ces comptes valent des livres payés, sans crédit ni date de fin. Les plafonds de dépense d'IA, par livre et par mois, s'appliquent toujours.
+
 **Activer l'assistance IA en ligne :** créer le secret `CLE_ANTHROPIC` et la variable `BOOKALVO_IA` avec la valeur `anthropic`, puis relancer le déploiement. Deux plafonds s'appliquent, en micro-euros (1 000 000 = 1 €), réglables par les variables `PLAFOND_IA_MOIS` (tout le site par mois civil, 10 € par défaut en ligne) et `PLAFOND_IA_DECOUVERTE` (un livre de l'offre Découverte, 0,50 € par défaut en ligne). Le plafond mensuel compte les coûts réservés des appels en cours ; plusieurs appels strictement simultanés peuvent le dépasser d'au plus leur coût maximal. Fixer aussi une limite de dépense sur la clé dans la console Anthropic : elle protège même si ce code a un défaut.
 
 Côté OVH : PHP 8.3 ou plus récent, une base MySQL 8.0, le certificat SSL actif pour le domaine. Pour relancer une mise en ligne sans changer le code (après avoir modifié un secret, par exemple) : onglet **Actions > Déploiement > Run workflow**.

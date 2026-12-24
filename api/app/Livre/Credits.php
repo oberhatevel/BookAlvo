@@ -37,9 +37,27 @@ class Credits
             ->where('statut', 'disponible')->where('expire_le', '>', now())->count();
     }
 
+    /** Compte de test du propriétaire du site : tous ses livres valent des livres payés, sans crédit ni date de fin. */
+    public function illimite(User $user): bool
+    {
+        return in_array(mb_strtolower($user->email), self::comptesIllimites(), true);
+    }
+
+    /** @return list<string> */
+    private static function comptesIllimites(): array
+    {
+        return array_values(array_filter(array_map(fn ($a) => mb_strtolower(trim($a)), explode(',', (string) config('bookalvo.comptes_illimites')))));
+    }
+
     public function projetPaye(string $projetId): bool
     {
-        return DB::table('credits')->where('projet_id', $projetId)->exists();
+        if (DB::table('credits')->where('projet_id', $projetId)->exists()) {
+            return true;
+        }
+        $illimites = self::comptesIllimites();
+
+        return $illimites && DB::table('projets')->join('users', 'users.id', '=', 'projets.user_id')
+            ->where('projets.id', $projetId)->whereIn(DB::raw('lower(users.email)'), $illimites)->exists();
     }
 
     /** À appeler dans une transaction, projet verrouillé. Sans effet si le projet a déjà son crédit. */

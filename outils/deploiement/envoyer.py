@@ -19,7 +19,7 @@ CORRESPONDANCES = {
     'DB_PORT': 'DB_PORT', 'SITE_URL': 'APP_URL',
     'MAIL_HOTE': 'MAIL_HOST', 'MAIL_UTILISATEUR': 'MAIL_USERNAME', 'MAIL_MOT_DE_PASSE': 'MAIL_PASSWORD', 'MAIL_EXPEDITEUR': 'MAIL_FROM_ADDRESS',
     'BOOKALVO_IA': 'BOOKALVO_IA', 'CLE_ANTHROPIC': 'ANTHROPIC_API_KEY', 'CLE_MISTRAL': 'MISTRAL_API_KEY',
-    'CREDITS_OFFERTS': 'BOOKALVO_CREDITS_OFFERTS',
+    'CREDITS_OFFERTS': 'BOOKALVO_CREDITS_OFFERTS', 'COMPTES_ILLIMITES': 'BOOKALVO_COMPTES_ILLIMITES',
     'PLAFOND_IA_MOIS': 'BOOKALVO_PLAFOND_MOIS', 'PLAFOND_IA_DECOUVERTE': 'BOOKALVO_PLAFOND_DECOUVERTE',
 }
 OBLIGATOIRES = ('OVH_FTP_HOTE', 'OVH_FTP_UTILISATEUR', 'OVH_FTP_MOT_DE_PASSE', 'DB_HOTE', 'DB_NOM', 'DB_UTILISATEUR', 'DB_MOT_DE_PASSE', 'SECRET_SITE')
@@ -100,7 +100,7 @@ def appeler(adresse: str, jeton: str | None = None) -> tuple[int, str]:
 def propre(texte: str) -> str:
     """Un extrait de réponse, sans balises ni valeur confidentielle : le journal est public."""
     texte = re.sub(r'\s+', ' ', re.sub(r'<(script|style)\b.*?</\1>|<[^>]+>', ' ', texte, flags=re.S | re.I)).strip()
-    for nom in (*OBLIGATOIRES, 'MAIL_UTILISATEUR', 'MAIL_MOT_DE_PASSE', 'CLE_ANTHROPIC', 'CLE_MISTRAL', 'CREDITS_OFFERTS'):
+    for nom in (*OBLIGATOIRES, 'MAIL_UTILISATEUR', 'MAIL_MOT_DE_PASSE', 'CLE_ANTHROPIC', 'CLE_MISTRAL', 'CREDITS_OFFERTS', 'COMPTES_ILLIMITES'):
         if len(env(nom)) > 3:
             texte = texte.replace(env(nom), '***')
     return texte[:300]
