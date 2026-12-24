@@ -5,7 +5,7 @@ namespace App\Ia;
 /** Transforme une demande en requête : consigne versionnée, données balisées, réglages de la fonction. */
 class Consignes
 {
-    private const BALISES = 'livre|intention|plan|chapitre|bible|references|reference|document|paragraphe|style|precedent|section|affirmation|demande|selection|suite|personnages';
+    private const BALISES = 'livre|intention|plan|chapitre|bible|references|reference|document|paragraphe|style|precedent|section|affirmation|demande|selection|suite|personnages|conseils';
 
     private const INTENTIONS = [
         'plus_clair' => 'Plus clair', 'plus_court' => 'Plus court', 'plus_vivant' => 'Plus vivant', 'plus_soutenu' => 'Plus soutenu',
@@ -81,6 +81,7 @@ class Consignes
                 $livre.$this->plan($c).$references.$this->personnages($c).($c['style'] !== '' ? $this->balise('style', $c['style'], ['note' => "Texte de l'auteur, pour sa voix"]) : ''),
                 $this->balise('chapitre', $c['chapitre']['titre'], ['objectif' => $c['chapitre']['objectif']])
                     .($c['precedent'] !== '' ? $this->balise('precedent', $c['precedent'], ['note' => 'Fin de ce qui précède la section']) : '')
+                    .(($c['conseils'] ?? []) ? $this->balise('conseils', '- '.implode("\n- ", $c['conseils']), ['note' => 'Observations sur le texte déjà écrit dans ce chapitre']) : '')
                     .$this->balise('section', $c['section']),
             ],
         };

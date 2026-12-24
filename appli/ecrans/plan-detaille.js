@@ -5,6 +5,7 @@
 /** @import { Livre } from "../livre/livre.js" */
 import { champ, dire, formulaire, h, ouvrirDialogue, pluriel, signaler } from "../noyau/dom.js";
 import { lancerIa } from "./assistance.js";
+import { conseilsPourRedaction } from "./intensite.js";
 
 /** Nombre de couleurs de section ; au-delà, elles reviennent. */
 const COULEURS = 6;
@@ -207,7 +208,7 @@ export function blocPlanDetaille(livre, chapitreId, montrer) {
               livre.vider();
               lancerIa(livre, {
                 type: livre.projet.planValideLe ? "chapitre" : "extrait",
-                etapes: [{ chapitreId, sectionId: s.id, section: `${s.titre} : ${retenue.titre}. ${retenue.resume}`.slice(0, 2000), referenceIds: s.fiches.map((f) => f.id).filter((id) => confirmees.has(id)) }],
+                etapes: [{ chapitreId, sectionId: s.id, conseils: conseilsPourRedaction(livre, chapitreId), section: `${s.titre} : ${retenue.titre}. ${retenue.resume}`.slice(0, 2000), referenceIds: s.fiches.map((f) => f.id).filter((id) => confirmees.has(id)) }],
               });
             },
           }, `Rédiger la section ${numero}`),

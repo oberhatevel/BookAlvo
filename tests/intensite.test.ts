@@ -19,18 +19,18 @@ test("notes entre 0 et 10, texte vide à zéro", () => {
   for (const t of [action, description, emotion, complexe, "", "Oui.", "!!! ??? !!!", "a ".repeat(5000)]) {
     for (const v of Object.values(estimer(t))) assert.ok(v >= 0 && v <= 10 && Number.isFinite(v), `${t.slice(0, 20)} : ${v}`);
   }
-  assert.deepEqual(estimer(""), { action: 0, emotion: 0, rythme: 0, complexite: 0, description: 0 });
+  assert.deepEqual(estimer(""), { action: 0, emotion: 0, rythme: 0, soutenu: 0, complexite: 0, description: 0 });
   assert.ok(estimer(action).rythme > 7 && estimer(complexe).rythme < 3 && estimer(action).rythme > estimer(description).rythme, JSON.stringify([estimer(action), estimer(complexe)]));
 });
 
 test("empreinte liée au texte, moyenne pondérée", () => {
   assert.equal(empreinte(action), empreinte(action));
   assert.notEqual(empreinte(action), empreinte(action + " "));
-  assert.equal(moyenne([{ action: 10, emotion: 0, rythme: 0, complexite: 0, description: 0 }, { action: 0, emotion: 0, rythme: 0, complexite: 0, description: 0 }], [3, 1]).action, 7.5);
+  assert.equal(moyenne([{ action: 10, emotion: 0, rythme: 0, soutenu: 0, complexite: 0, description: 0 }, { action: 0, emotion: 0, rythme: 0, soutenu: 0, complexite: 0, description: 0 }], [3, 1]).action, 7.5);
 });
 
 test("conseils : passage dense, description qui dure, fin qui retombe ; rien sur un chapitre équilibré", () => {
-  const p = (id: string, mots: number, m: Partial<ReturnType<typeof estimer>>) => ({ id, mots, mesure: { action: 5, emotion: 5, rythme: 5, complexite: 3, description: 3, ...m } });
+  const p = (id: string, mots: number, m: Partial<ReturnType<typeof estimer>>) => ({ id, mots, mesure: { action: 5, emotion: 5, rythme: 5, soutenu: 5, complexite: 3, description: 3, ...m } });
   const varie = [p("a", 80, { rythme: 2 }), p("b", 60, { rythme: 8 }), p("c", 90, { rythme: 4 }), p("d", 50, { rythme: 9 }), p("e", 70, { rythme: 3 }), p("f", 60, { rythme: 7 })];
   assert.deepEqual(conseils(varie, true), []);
   assert.deepEqual(conseils([], true), []);
@@ -43,4 +43,12 @@ test("conseils : passage dense, description qui dure, fin qui retombe ; rien sur
   assert.ok(conseils(retombe, true).some((c) => c.titre === "Une fin de chapitre qui retombe" && c.passageId === "z1"));
   assert.ok(!conseils(retombe, false).some((c) => c.titre === "Une fin de chapitre qui retombe"));
   assert.ok(conseils(Array.from({ length: 30 }, (_, i) => p(String(i), 300, { complexite: 9, description: 9, action: 0, emotion: 0 })), true).length <= 5);
+});
+
+test("style soutenu : vocabulaire riche et tournures littéraires contre registre familier", () => {
+  const soutenu = "Nonobstant la réticence qu'il eût éprouvée naguère, il consentit néanmoins à ce que l'assemblée délibérât ; certes, l'opiniâtreté de ses contradicteurs, dont la véhémence confinait à l'outrance, n'avait guère fléchi.";
+  const familier = "Bah ouais, le mec a pris sa bagnole et il est parti au boulot. C'était super sympa, genre vraiment cool. Le truc, c'est que le mec a oublié son truc au boulot.";
+  const pauvre = "Il a dit que le chat est sur le lit. Le chat est sur le lit et le chien est sur le lit. Il a dit que le chien est sur le lit avec le chat.";
+  const [s, f, p] = [estimer(soutenu).soutenu, estimer(familier).soutenu, estimer(pauvre).soutenu];
+  assert.ok(s >= 6 && f <= 2 && p <= 2 && s > estimer(action).soutenu, JSON.stringify([s, f, p, estimer(action).soutenu]));
 });

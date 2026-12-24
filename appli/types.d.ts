@@ -119,7 +119,7 @@ export interface Generation {
   etapes: {
     position: number;
     statut: "a_faire" | "en_cours" | "reussie" | "echouee";
-    entree: { chapitreId?: string; passageIds?: string[]; section?: string; sectionId?: string } & Partial<ReglageRoue> & { debut?: number; fin?: number };
+    entree: { chapitreId?: string; passageIds?: string[]; section?: string; sectionId?: string; conseils?: string[] } & Partial<ReglageRoue> & { debut?: number; fin?: number };
     /** Déjà contrôlé par le serveur : citations retrouvées, numéros connus. */
     resultat: Record<string, unknown> | null;
     tentatives: number;
@@ -278,7 +278,7 @@ export interface VersionPassage {
   creeLe: string;
 }
 
-export interface MesureIa { passageId: string; empreinte: string; action: number; emotion: number; rythme?: number; complexite: number; description: number }
+export interface MesureIa { passageId: string; empreinte: string; action: number; emotion: number; rythme?: number; soutenu?: number; complexite: number; description: number }
 
 export interface Resultats {
   intensite: { paragraphes: Omit<MesureIa, "empreinte">[] };

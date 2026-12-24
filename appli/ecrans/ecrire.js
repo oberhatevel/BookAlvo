@@ -14,7 +14,7 @@ import { champsFait, lireFait } from "./champs-fait.js";
 import { ETATS } from "./plan.js";
 import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattacher, sectionsDuChapitre } from "./plan-detaille.js";
 import { ouvrirRoue, pictoAlvo } from "./roue.js";
-import { panneauIntensite } from "./intensite.js";
+import { conseilsPourRedaction, panneauIntensite } from "./intensite.js";
 import { panneauBlocNotes } from "./bloc-notes.js";
 
 const INTENTIONS = { plus_clair: "Plus clair", plus_court: "Plus court", plus_vivant: "Plus vivant", plus_soutenu: "Plus soutenu" };
@@ -411,7 +411,7 @@ export function ecrire(livre) {
             if (!sections.length) throw new Error("Indiquez au moins une section.");
             if (!valide && sections.length > 1) throw new Error("Une seule section pour un extrait. Validez le plan pour rédiger tout le chapitre.");
             const referenceIds = references.filter((r) => d[r.id]).map((r) => r.id);
-            lancerIa(livre, { type: valide ? "chapitre" : "extrait", etapes: sections.map((section) => ({ chapitreId, section, referenceIds })) });
+            lancerIa(livre, { type: valide ? "chapitre" : "extrait", etapes: sections.map((section) => ({ chapitreId, section, referenceIds, conseils: conseilsPourRedaction(livre, chapitreId) })) });
           },
         },
           champ({

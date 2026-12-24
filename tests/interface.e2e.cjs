@@ -523,7 +523,7 @@ mkdirSync(DOSSIER, { recursive: true });
     assert.equal(await page.locator(".intensite svg").count(), 0);
     await page.getByRole("switch", { name: "Afficher l'intensité du texte" }).check();
     await page.locator(".intensite svg .trait").first().waitFor();
-    assert.equal(await page.locator(".intensite svg .trait").count(), 5);
+    assert.equal(await page.locator(".intensite svg .trait").count(), 6);
     assert.match(await page.locator(".intensite svg .trait").first().getAttribute("d"), / C/, "courbe lissée");
     assert.ok(await page.locator(".intensite svg .bande").count() >= 2);
     await page.getByText(/Estimation calculée sur votre appareil, sans IA/).waitFor();

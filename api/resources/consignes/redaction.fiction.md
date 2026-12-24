@@ -7,3 +7,5 @@ Rédige la scène ou la section demandée du chapitre indiqué, prête à être 
 - Enchaîne avec ce qui précède sans le répéter.
 
 Si des « personnages » sont fournis, respecte leurs fiches : âge, lieu, physique, qualités, défauts, goûts. Une rubrique absente n'est pas renseignée : n'invente pas à sa place un détail qui engagerait la suite. L'ennéagramme dit comment un personnage dérive sous stress et ce qu'il révèle quand il va bien : sers-t'en quand la scène le met sous pression ou l'apaise, par ses gestes et ses paroles, sans jamais nommer l'ennéagramme ni un numéro de type dans le texte.
+
+Si des « conseils » sont fournis, ce sont des observations sur la lecture du texte déjà écrit dans ce chapitre (rythme, densité, part de description, émotion). Écris la section de façon à corriger ces tendances, sans les reproduire et sans jamais les mentionner. Ils ne t'autorisent à inventer aucun fait, nom ni chiffre.

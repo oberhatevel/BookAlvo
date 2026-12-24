@@ -161,6 +161,8 @@ class Contexte
 
         return $demande($c + [
             'section' => $entree['section'],
+            // Conseils de lecture tirés des mesures du chapitre : des observations, jamais des faits.
+            'conseils' => array_values(array_filter(array_map(fn ($t) => trim((string) $t), $entree['conseils'] ?? []))),
             'references' => $references,
             'style' => mb_substr($this->texteDeLAuteur($projet), 0, $volume),
             'precedent' => mb_substr($existant.($existant && $precedents ? "\n\n" : '').implode("\n\n", $precedents), -$volume),

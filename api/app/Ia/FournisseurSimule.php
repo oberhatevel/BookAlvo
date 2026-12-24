@@ -88,7 +88,7 @@ class FournisseurSimule implements FournisseurIa
             ], ['A', 'B'])], ['Ouverture', 'Bascule'])],
             'roue' => ['texte' => '[Simulation '.trim(preg_replace('/\s+/', ' ', self::balises($r->variable, 'demande')[1] ?? '')).'] '.(self::balises($r->variable, 'selection')[1] ?? ''),
                 'explication' => '[Simulation] Texte repris tel quel.'],
-            'intensite' => ['paragraphes' => array_map(fn ($t, $n) => ['paragraphe' => $n, 'action' => 9, 'emotion' => 1, 'rythme' => 7,
+            'intensite' => ['paragraphes' => array_map(fn ($t, $n) => ['paragraphe' => $n, 'action' => 9, 'emotion' => 1, 'rythme' => 7, 'soutenu' => 4,
                 'complexite' => min(10, intdiv(mb_strlen($t), 40)), 'description' => 2], $paragraphes, array_keys($paragraphes))],
             'resume' => ['resume' => '[Simulation] '.mb_substr(implode(' ', $paragraphes), 0, 200)],
             'verification' => ['avis' => array_map(
