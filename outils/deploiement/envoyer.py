@@ -85,9 +85,53 @@ def appeler(adresse: str, jeton: str | None = None) -> tuple[int, str]:
         with urllib.request.urlopen(requete, timeout=120) as reponse:
             return reponse.status, reponse.read(2000).decode('utf8', 'replace')
     except urllib.error.HTTPError as e:
-        return e.code, ''
+        return e.code, e.read(2000).decode('utf8', 'replace')
     except (urllib.error.URLError, TimeoutError) as e:
         return 0, str(getattr(e, 'reason', e))
+
+
+def propre(texte: str) -> str:
+    """Un extrait de réponse, sans balises ni valeur confidentielle : le journal est public."""
+    texte = re.sub(r'\s+', ' ', re.sub(r'<(script|style)\b.*?</\1>|<[^>]+>', ' ', texte, flags=re.S | re.I)).strip()
+    for nom in (*OBLIGATOIRES, 'MAIL_UTILISATEUR', 'MAIL_MOT_DE_PASSE', 'CLE_ANTHROPIC'):
+        if len(env(nom)) > 3:
+            texte = texte.replace(env(nom), '***')
+    return texte[:300]
+
+
+ERREURS_BASE = {
+    '1044': "l'utilisateur n'a pas accès à cette base : vérifier DB_NOM et DB_UTILISATEUR",
+    '1045': 'identifiant ou mot de passe refusé : vérifier DB_UTILISATEUR et DB_MOT_DE_PASSE',
+    '1049': "cette base n'existe pas : vérifier DB_NOM",
+    '1142': "l'utilisateur de la base n'a pas le droit de créer des tables",
+    '2002': 'le serveur de la base est injoignable : vérifier DB_HOTE',
+    '2005': 'le serveur de la base est introuvable : vérifier DB_HOTE',
+}
+
+
+def diagnostic(url: str, code: int, texte: str) -> str:
+    if code == 0:
+        return f'Le site ne répond pas ({texte}) : domaine ou certificat SSL pas encore actif ?'
+    lignes = []
+    statique, _ = appeler(f'{url}/site/site.css')
+    sante, corps_sante = appeler(f'{url}/up')
+    lignes.append(f'- fichier statique : {statique} ; démarrage de Laravel (/up) : {sante}')
+    if statique != 200:
+        lignes.append('  Le serveur ne sert pas le dossier envoyé : le domaine pointe-t-il vers OVH_DOSSIER ? Un 500 ici désigne un .htaccess refusé.')
+    m = re.match(r'echec (base (\d+)|\S+)( journal)?', texte)
+    if m:
+        lignes.append(f'- réponse du site : {m.group(0)}')
+        if m.group(2):
+            lignes.append('  ' + ERREURS_BASE.get(m.group(2), f'erreur MySQL {m.group(2)} pendant la création des tables'))
+        if m.group(3):
+            lignes.append("  application/storage/logs n'est pas accessible en écriture.")
+    else:
+        lignes.append(f'- réponse du site : {propre(texte) or "(vide)"}')
+        if sante != 200:
+            lignes.append(f'- réponse de /up : {propre(corps_sante) or "(vide)"}')
+            lignes.append('  Laravel ne démarre pas : version de PHP (8.3 ou plus), ou dossier application/storage non accessible en écriture.')
+    lignes.append('Détail complet dans application/storage/logs, par FTP.')
+    return '\n'.join(lignes)
 
 
 def main() -> None:
@@ -145,10 +189,7 @@ def main() -> None:
         return
     code, texte = appeler(f'{url}/api/entretien', jeton)
     if code != 200:
-        causes = {0: f'le site ne répond pas ({texte}) : domaine ou certificat SSL pas encore actif ?',
-                  404: 'le site ne reconnaît pas la demande : le dossier du domaine pointe-t-il bien vers OVH_DOSSIER ?',
-                  500: 'la base refuse la mise à jour : vérifier DB_HOTE, DB_NOM, DB_UTILISATEUR, DB_MOT_DE_PASSE et la version de PHP (8.3 ou plus). Détail dans application/storage/logs, par FTP.'}
-        sys.exit(f'Fichiers envoyés, mais mise à jour de la base en échec (réponse {code}) : {causes.get(code, "voir application/storage/logs, par FTP.")}')
+        sys.exit(f'Fichiers envoyés, mais mise à jour de la base en échec (réponse {code}).\n' + diagnostic(url, code, texte))
     print('Base à jour :', texte.strip())
     code, _ = appeler(f'{url}/up')
     if code != 200:

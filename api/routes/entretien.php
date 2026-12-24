@@ -18,10 +18,16 @@ Route::post('/api/entretien', function (Request $request) {
             }
         }
     } catch (Throwable $e) {
-        // La réponse part dans un journal public : le détail reste sur le serveur.
-        Log::error('Entretien en échec', ['erreur' => $e::class, 'code' => $e->getCode()]);
+        // La réponse part dans un journal public : seuls la nature de l'erreur et son numéro en sortent.
+        $pdo = $e instanceof PDOException ? $e : ($e->getPrevious() instanceof PDOException ? $e->getPrevious() : null);
+        $resume = $pdo ? 'base '.($pdo->errorInfo[1] ?? $pdo->getCode()) : class_basename($e);
+        try {
+            Log::error('Entretien en échec', ['erreur' => $e::class, 'message' => $e->getMessage()]);
+        } catch (Throwable) {
+            $resume .= ' journal';
+        }
 
-        return response("echec\n", 500, ['Content-Type' => 'text/plain']);
+        return response("echec $resume\n", 500, ['Content-Type' => 'text/plain']);
     }
 
     return response("ok\n", 200, ['Content-Type' => 'text/plain']);
