@@ -64,6 +64,8 @@ class Consignes
             'faits', 'correction' => [$livre, $this->paragraphes($c['passages'])],
             'citations' => [$livre, $this->balise('document', $c['texte'], ['nom' => $c['nom']])],
             'bible' => [$livre.$references, $this->paragraphes($c['passages'])],
+            'sections' => ['', $livre.$this->plan($c).$references.$this->balise('chapitre', $c['chapitre']['titre'], ['objectif' => $c['chapitre']['objectif']])
+                .($c['existant'] !== '' ? $this->balise('precedent', $c['existant'], ['note' => 'Texte déjà écrit dans ce chapitre']) : '')],
             'resume' => [$livre, $this->balise('chapitre', $c['chapitre']['titre']).$this->paragraphes($c['passages'])],
             'verification' => [$livre, $references.$this->paragraphes([$c['passage']]).$this->balise('affirmation', $c['affirmation'])],
             'coherence' => ['', $livre.$references.$this->paragraphes($c['passages'])],

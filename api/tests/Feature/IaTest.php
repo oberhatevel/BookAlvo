@@ -275,7 +275,7 @@ class IaTest extends TestCase
                 ['type' => 'resume', 'etapes' => [['chapitreId' => $chapitre]]], ['type' => 'verification', 'etapes' => [['enonceId' => $this->livre['enonces'][0]['id']]]],
                 ['type' => 'correction', 'etapes' => [['passageIds' => [$passage]]]], ['type' => 'reformulation', 'etapes' => [['passageIds' => [$passage], 'intention' => 'plus_court']]],
                 ['type' => 'extrait', 'etapes' => [['chapitreId' => $chapitre, 'section' => 'S']]], ['type' => 'chapitre', 'etapes' => [['chapitreId' => $chapitre, 'section' => 'S']]],
-                ['type' => 'revision', 'etapes' => [['chapitreId' => $chapitre]]],
+                ['type' => 'revision', 'etapes' => [['chapitreId' => $chapitre]]], ['type' => 'sections', 'etapes' => [['chapitreId' => $chapitre]]],
             ];
             $this->assertEqualsCanonicalizing(array_keys(config('ia.fonctions')), array_column($demandes, 'type'));
             config(['bookalvo.etapes_decouverte' => 100]);

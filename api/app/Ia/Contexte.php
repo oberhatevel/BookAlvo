@@ -117,6 +117,12 @@ class Contexte
             return $demande($c + ['passages' => $passages, 'references' => $type === 'revision' ? $this->references($projet) : []], $chapitre['id']);
         }
 
+        if ($type === 'sections') {
+            $existant = implode("\n\n", array_column($this->passages($projet, ['chapitreId' => $chapitre['id']]), 'texte'));
+
+            return $demande($c + ['references' => $this->references($projet), 'existant' => mb_substr($existant, 0, config('ia.volumes.style'))], $chapitre['id']);
+        }
+
         // Rédaction. Seules les références confirmées et choisies par l'auteur sont transmises (R5).
         $ids = array_values(array_unique($entree['referenceIds'] ?? []));
         $references = $this->references($projet, $ids);

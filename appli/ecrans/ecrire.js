@@ -12,6 +12,7 @@ import { affirmation } from "./affirmation.js";
 import { lancerIa } from "./assistance.js";
 import { champsFait, lireFait } from "./champs-fait.js";
 import { ETATS } from "./plan.js";
+import { blocPlanDetaille, clePlan } from "./plan-detaille.js";
 
 const INTENTIONS = { plus_clair: "Plus clair", plus_court: "Plus court", plus_vivant: "Plus vivant", plus_soutenu: "Plus soutenu" };
 const PANNEAUX = /** @type {const} */ ({ verifier: "Vérifier", rediger: "Rédiger", historique: "Historique", notes: "Bloc-notes" });
@@ -398,8 +399,10 @@ export function ecrire(livre) {
           ),
         );
       }, () => JSON.stringify([!!livre.projet.planValideLe, confirmees().map((r) => [r.id, r.version])]));
-      actualiserPanneau = (contenu) => contenu && redessiner();
-      remplir(zonePanneau, bloc, h("p", { class: "note" }, lien(`/livre/${livre.id}/assistance`, null, "Retrouver les textes déjà proposés")));
+      const detail = h("div", { style: "display: contents" });
+      const redessinerDetail = zone(detail, () => blocPlanDetaille(livre, chapitreId), () => clePlan(livre, chapitreId));
+      actualiserPanneau = (contenu) => contenu && (redessiner(), redessinerDetail());
+      remplir(zonePanneau, detail, h("h2", null, "Rédaction libre"), bloc, h("p", { class: "note" }, lien(`/livre/${livre.id}/assistance`, null, "Retrouver les textes déjà proposés")));
     }
 
     function panneauHistorique() {

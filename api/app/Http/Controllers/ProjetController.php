@@ -52,6 +52,8 @@ class ProjetController extends Controller
             'planValide' => 'sometimes|boolean',
             'archive' => 'sometimes|boolean',
             'fournisseurIa' => 'sometimes|string|max:20',
+            // Plans détaillés par chapitre : sections, options proposées, choix de l'auteur et fiches de bible qui en viennent.
+            'plansDetailles' => ['sometimes', 'array', 'max:300', fn ($a, $v, $echec) => strlen(json_encode($v)) > 400_000 && $echec('Les plans détaillés sont trop volumineux.')],
             'blocNotes' => 'sometimes|list|max:300',
             'blocNotes.*' => 'array:id,titre,texte,creeLe',
             'blocNotes.*.id' => 'required|uuid',
@@ -66,6 +68,10 @@ class ProjetController extends Controller
             if (isset($donnees['type']) && $donnees['type'] !== $modele->type
                 && ($contient('passages') || $contient('references_livre'))) {
                 throw new ErreurMetier('type_fige', 'Le type ne peut plus changer : ce livre a déjà du contenu.');
+            }
+            if (array_key_exists('plansDetailles', $donnees)) {
+                $donnees['plans_detailles'] = $donnees['plansDetailles'] ?: null;
+                unset($donnees['plansDetailles']);
             }
             if (array_key_exists('blocNotes', $donnees)) {
                 $donnees['bloc_notes'] = $donnees['blocNotes'];

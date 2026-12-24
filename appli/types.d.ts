@@ -16,6 +16,28 @@ export interface Brief {
   ton?: string;
 }
 
+export interface OptionDeSection {
+  id: string;
+  titre: string;
+  resume: string;
+  elements: { type: "fiche" | "evenement" | "regle"; contenu: string }[];
+}
+
+export interface SectionDetaillee {
+  id: string;
+  titre: string;
+  options: OptionDeSection[];
+  /** L'option retenue par l'auteur. */
+  choix: string | null;
+  /** Fiches de bible créées par ce choix, avec leur contenu d'origine. */
+  fiches: { id: string; contenu: string }[];
+}
+
+export interface PlanDetaille {
+  creeLe: string;
+  sections: SectionDetaillee[];
+}
+
 /** Passage mis de côté, hors du livre. */
 export interface NoteMiseDeCote {
   id: string;
@@ -31,13 +53,15 @@ export interface ResumeProjet {
   brief: Brief | null;
   revision: number;
   blocNotes: NoteMiseDeCote[];
+  /** Par identifiant de chapitre. */
+  plansDetailles: Record<string, PlanDetaille>;
   planValideLe: string | null;
   archiveLe: string | null;
   modifieLe: string;
 }
 
 export type TypeGeneration =
-  | "plan" | "faits" | "citations" | "bible" | "resume" | "verification" | "coherence"
+  | "plan" | "sections" | "faits" | "citations" | "bible" | "resume" | "verification" | "coherence"
   | "correction" | "reformulation" | "extrait" | "chapitre" | "revision";
 
 export interface Generation {
@@ -211,6 +235,7 @@ export interface VersionPassage {
 
 export interface Resultats {
   plan: { chapitres: { titre: string; objectif: string }[] };
+  sections: { sections: { titre: string; options: Omit<OptionDeSection, "id">[] }[] };
   faits: { enonces: { passageId: string; texte: string; controlable: boolean; faits: Fait[] }[] };
   citations: { sourceId: string; citations: { extrait: string; faits: Fait[] }[] };
   bible: { elements: { type: "fiche" | "evenement" | "regle"; contenu: string; preuve: string; passageId: string; faits: Fait[] }[] };

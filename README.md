@@ -351,7 +351,10 @@ Les étapes **E1 à E4** renvoient à la [feuille de route](#7-feuille-de-route)
 - **IA sur un paragraphe** : le développer, ou le résumer en une phrase. La proposition n'est appliquée qu'après accord, et l'ancienne version reste dans l'historique.
 - **Bloc-notes** du livre : passages copiés ou déplacés hors du texte, titrés librement, réinsérables au curseur. Jamais exportés ni envoyés à l'IA.
 
-À faire : plan détaillé interactif d'un chapitre, avec des options proposées par l'IA, des fiches de bible créées selon les choix, et le retour sur ces choix.
+- **Plan détaillé du chapitre**, dans « Rédiger » : l'IA propose 3 à 7 sections, avec 2 ou 3 options chacune (demande `sections`, réglée dans `api/config/ia.php`). L'auteur choisit une option par section, puis rédige section par section.
+  - Dans un roman, le choix ajoute ses éléments à la bible, confirmés puisque l'auteur les a choisis. Ces fiches n'ont pas de fait contrôlable tant que l'auteur ne les complète pas.
+  - Changer de choix retire les fiches de l'ancien, sauf celles que l'auteur a retouchées ; ce qui s'appuyait sur une fiche retirée passe « à réexaminer ».
+  - Dans un ouvrage documentaire, aucune fiche n'est créée : les références ne viennent que des sources.
 
 ### F05. Rédaction assistée (E1 un chapitre, E2 livre complet, E3 fiction)
 

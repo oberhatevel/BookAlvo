@@ -150,6 +150,10 @@ class ProjetTest extends TestCase
         $this->getJson("/api/projets/{$projet}")->assertJsonPath('projet.blocNotes.0.texte', 'Un passage.');
         $this->patchJson("/api/projets/{$projet}", ['blocNotes' => [['id' => 'x'] + $note]])->assertStatus(422);
         $this->patchJson("/api/projets/{$projet}", ['blocNotes' => []])->assertOk()->assertJsonPath('blocNotes', []);
+
+        $plan = [$livre['chapitres'][0]['id'] => ['sections' => [['id' => 's1', 'titre' => 'Ouverture', 'choix' => 'o1', 'referenceIds' => [], 'options' => [['id' => 'o1', 'titre' => 'A', 'resume' => 'R', 'elements' => []]]]]]];
+        $this->patchJson("/api/projets/{$projet}", ['plansDetailles' => $plan])->assertOk();
+        $this->getJson("/api/projets/{$projet}")->assertJsonPath('projet.plansDetailles.'.$livre['chapitres'][0]['id'].'.sections.0.choix', 'o1');
     }
 
     public function test_un_chapitre_avec_du_texte_ne_se_supprime_pas(): void
