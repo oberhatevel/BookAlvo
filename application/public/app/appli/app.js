@@ -1,12 +1,12 @@
 // Point d'entrée : session, puis écran correspondant à l'adresse.
 /** @import { Profil } from "./types.d.ts" */
-import { api, ErreurApi } from "./api.js?v=08f1207933";
-import { acces, reinitialisation } from "./ecrans/acces.js?v=08f1207933";
-import { bibliotheque } from "./ecrans/bibliotheque.js?v=08f1207933";
-import { compte } from "./ecrans/compte.js?v=08f1207933";
-import { ecranLivre } from "./ecrans/livre.js?v=08f1207933";
-import { h, remplir } from "./noyau/dom.js?v=08f1207933";
-import { chemin, naviguer, surNavigation } from "./noyau/routeur.js?v=08f1207933";
+import { api, ErreurApi } from "./api.js?v=e6109a816c";
+import { acces, reinitialisation } from "./ecrans/acces.js?v=e6109a816c";
+import { bibliotheque } from "./ecrans/bibliotheque.js?v=e6109a816c";
+import { compte } from "./ecrans/compte.js?v=e6109a816c";
+import { ecranLivre } from "./ecrans/livre.js?v=e6109a816c";
+import { h, remplir } from "./noyau/dom.js?v=e6109a816c";
+import { chemin, naviguer, surNavigation } from "./noyau/routeur.js?v=e6109a816c";
 
 const racine = document.getElementById("racine") ?? document.body;
 /** @type {Profil | null | undefined} undefined tant que la session n'est pas connue */

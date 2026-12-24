@@ -1,10 +1,10 @@
 // Plan : chapitres, import d'un manuscrit, intention du livre.
 /** @import { Chapitre, Vue } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=08f1207933" */
-import { lireManuscrit } from "../livre/importer.js?v=08f1207933";
-import { champ, dire, fichier, formulaire, h, ouvrirDialogue, pluriel, signaler, zone } from "../noyau/dom.js?v=08f1207933";
-import { lien } from "../noyau/routeur.js?v=08f1207933";
-import { lancerIa } from "./assistance.js?v=08f1207933";
+/** @import { Livre } from "../livre/livre.js?v=e6109a816c" */
+import { lireManuscrit } from "../livre/importer.js?v=e6109a816c";
+import { champ, dire, fichier, formulaire, h, ouvrirDialogue, pluriel, signaler, zone } from "../noyau/dom.js?v=e6109a816c";
+import { lien } from "../noyau/routeur.js?v=e6109a816c";
+import { lancerIa } from "./assistance.js?v=e6109a816c";
 
 /** @type {Record<Chapitre["etat"], string>} */
 export const ETATS = { a_rediger: "À rédiger", brouillon: "Brouillon", en_revision: "En révision", valide: "Validé" };

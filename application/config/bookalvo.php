@@ -9,4 +9,6 @@ return [
     'jeton_entretien' => env('BOOKALVO_JETON_ENTRETIEN'),
     // « adresse:nombre:référence » : crédits ouverts à ce compte par /api/entretien, une fois par référence.
     'credits_offerts' => env('BOOKALVO_CREDITS_OFFERTS'),
+    // Adresses séparées par des virgules. Les plafonds de dépense d'IA s'appliquent toujours à ces comptes.
+    'comptes_illimites' => env('BOOKALVO_COMPTES_ILLIMITES'),
 ];

@@ -1,8 +1,8 @@
 // Compte : crédits, déconnexion, suppression.
 /** @import { Profil } from "../types.d.ts" */
-import { api } from "../api.js?v=08f1207933";
-import { champ, formulaire, h, signaler } from "../noyau/dom.js?v=08f1207933";
-import { accueil, lien } from "../noyau/routeur.js?v=08f1207933";
+import { api } from "../api.js?v=e6109a816c";
+import { champ, formulaire, h, signaler } from "../noyau/dom.js?v=e6109a816c";
+import { accueil, lien } from "../noyau/routeur.js?v=e6109a816c";
 
 /** @param {{ profil: Profil, quitter: () => void }} o */
 export function compte({ profil, quitter }) {
@@ -12,7 +12,7 @@ export function compte({ profil, quitter }) {
       h("h1", null, "Votre compte"),
       h("p", null, `${profil.name}, ${profil.email}`),
       h("dl", { class: "chiffres" },
-        h("div", null, h("dt", null, "Crédits disponibles"), h("dd", null, profil.creditsDisponibles)),
+        h("div", null, h("dt", null, "Crédits disponibles"), h("dd", null, profil.illimite ? "Illimités (compte de test)" : profil.creditsDisponibles)),
         h("div", null, h("dt", null, "Essais d'IA restants"), h("dd", null, profil.etapesDecouverteRestantes)),
       ),
       h("p", null, "Un crédit permet de rédiger un livre entier avec l'assistance IA. Écrire, vérifier et exporter ne consomme pas de crédit."),

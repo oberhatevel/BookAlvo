@@ -1,8 +1,8 @@
 // Liste des livres : créer, reprendre, archiver, supprimer.
 /** @import { Profil, ResumeProjet } from "../types.d.ts" */
-import { api } from "../api.js?v=08f1207933";
-import { champ, date, formulaire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js?v=08f1207933";
-import { accueil, lien, naviguer } from "../noyau/routeur.js?v=08f1207933";
+import { api } from "../api.js?v=e6109a816c";
+import { champ, date, formulaire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js?v=e6109a816c";
+import { accueil, lien, naviguer } from "../noyau/routeur.js?v=e6109a816c";
 
 /** Choix fait sur la page d'accueil du site. */
 function romanChoisi() {
