@@ -149,3 +149,29 @@ export function conseils(points, fiction) {
 
   return trouves.sort((a, b) => b.poids - a.poids).slice(0, 5).map(({ poids: _poids, ...c }) => c);
 }
+
+/**
+ * Place d'un texte sur la roue Alvo : la médiane de ses paragraphes, pondérée par leur longueur.
+ * Horizontalement, du plus simple (-1) au plus soutenu (1) ; verticalement, de l'action (-1) à l'émotion (1).
+ * @param {Point[]} points
+ * @returns {{ x: number, y: number } | null}
+ */
+export function pointMedian(points) {
+  if (points.length === 0) return null;
+  const total = points.reduce((a, p) => a + p.mots, 0) || 1;
+  /** @param {(m: Mesure) => number} valeur */
+  const mediane = (valeur) => {
+    const tries = points.map((p) => ({ v: valeur(p.mesure), mots: p.mots })).sort((a, b) => a.v - b.v);
+    let cumul = 0;
+    for (const t of tries) {
+      cumul += t.mots;
+      if (cumul >= total / 2) return t.v;
+    }
+    return tries[tries.length - 1]?.v ?? 0;
+  };
+  let x = (mediane((m) => m.soutenu) - 5) / 5;
+  let y = mediane((m) => m.emotion - m.action) / 10;
+  const rayon = Math.hypot(x, y);
+  if (rayon > 1) [x, y] = [x / rayon, y / rayon];
+  return { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 };
+}
