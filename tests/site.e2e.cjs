@@ -101,7 +101,7 @@ const PAGES = ["/", OUTILS, `${OUTILS}verificateur-de-citations/`, `${OUTILS}cal
     assert.equal(photos.length, 7, "sept photos visibles : une seule des deux démonstrations");
     assert.deepEqual(photos.filter((p) => !p.charge), [], "aucune image cassée");
     assert.ok(photos.every((p) => p.src.endsWith(".webp")));
-    assert.equal(await page.locator(".bandeau a.ba-btn").getAttribute("href"), "/app/");
+    assert.equal(await page.locator(".bandeau a.ba-btn:visible").getAttribute("href"), "/app/");
     // Toute la page suit le choix : haut de page, étapes, exemples, tarifs et boutons.
     const ordre = await page.evaluate(() => [...document.querySelectorAll("main > *")].slice(0, 3).map((e) => e.id || e.className));
     assert.deepEqual(ordre.slice(1), ["parcours", "demonstration"], "la question et les photos précèdent la démonstration");
