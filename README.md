@@ -521,7 +521,7 @@ Dans GitHub, **Settings > Secrets and variables > Actions** :
 | `DB_MOT_DE_PASSE` | Mot de passe de la base |
 | `SECRET_SITE` | 40 caractères au hasard ou plus, à garder aussi dans un gestionnaire de mots de passe. La clé de chiffrement du site et le jeton d'entretien en sont tirés : le changer déconnecte tous les comptes |
 
-Facultatifs : les secrets `MAIL_HOTE`, `MAIL_UTILISATEUR`, `MAIL_MOT_DE_PASSE`, `MAIL_EXPEDITEUR` (e-mails de mot de passe oublié) et `CLE_ANTHROPIC` ; les variables `OVH_DOSSIER` (dossier du domaine, `www` par défaut), `OVH_PROTOCOLE` (`sftp` par défaut, `ftp` pour FTP chiffré), `SITE_URL` (`https://bookalvo.com` par défaut) et `BOOKALVO_IA` (`absent` par défaut).
+Facultatifs : les secrets `MAIL_HOTE`, `MAIL_UTILISATEUR`, `MAIL_MOT_DE_PASSE`, `MAIL_EXPEDITEUR` (e-mails de mot de passe oublié) et `CLE_ANTHROPIC` ; les variables `OVH_DOSSIER` (dossier du domaine, `www` par défaut), `OVH_PROTOCOLE` (`sftp` par défaut, `ftp` pour FTP chiffré), `DB_PORT` (`3306` par défaut ; `DB_HOTE` accepte aussi la forme `hote:port`), `SITE_URL` (`https://bookalvo.com` par défaut) et `BOOKALVO_IA` (`absent` par défaut).
 
 Côté OVH : PHP 8.3 ou plus récent, une base MySQL 8.0, le certificat SSL actif pour le domaine. Pour relancer une mise en ligne sans changer le code (après avoir modifié un secret, par exemple) : onglet **Actions > Déploiement > Run workflow**.
 

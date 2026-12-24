@@ -83,7 +83,7 @@ jobs:
           DB_UTILISATEUR: ${{ secrets.DB_UTILISATEUR }}
           DB_MOT_DE_PASSE: ${{ secrets.DB_MOT_DE_PASSE }}
           # Le service MySQL des tests occupe le port 3307 : celui du serveur est fixé ici.
-          DB_PORT: "3306"
+          DB_PORT: ${{ vars.DB_PORT || '3306' }}
           MAIL_HOTE: ${{ secrets.MAIL_HOTE }}
           MAIL_UTILISATEUR: ${{ secrets.MAIL_UTILISATEUR }}
           MAIL_MOT_DE_PASSE: ${{ secrets.MAIL_MOT_DE_PASSE }}

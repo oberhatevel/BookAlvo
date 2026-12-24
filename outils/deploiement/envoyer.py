@@ -43,6 +43,11 @@ def valeur_env(valeur: str) -> str:
 
 def fichier_env(modele: str) -> str:
     valeurs = {cle: env(nom) for nom, cle in CORRESPONDANCES.items() if env(nom)}
+    # Tolère une adresse collée telle quelle : « https://hote:port/ » devient l'hôte et son port.
+    hote = re.sub(r'^\w+://|/.*$', '', valeurs['DB_HOST'])
+    if re.search(r':\d+$', hote):
+        hote, valeurs['DB_PORT'] = hote.rsplit(':', 1)
+    valeurs['DB_HOST'] = hote
     valeurs['APP_KEY'] = 'base64:' + base64.b64encode(derive('cle-application')).decode()
     valeurs['BOOKALVO_JETON_ENTRETIEN'] = derive('entretien').hex()
     lignes = []
@@ -104,7 +109,7 @@ ERREURS_BASE = {
     '1045': 'identifiant ou mot de passe refusé : vérifier DB_UTILISATEUR et DB_MOT_DE_PASSE',
     '1049': "cette base n'existe pas : vérifier DB_NOM",
     '1142': "l'utilisateur de la base n'a pas le droit de créer des tables",
-    '2002': 'le serveur de la base est injoignable : vérifier DB_HOTE',
+    '2002': 'le serveur de la base est injoignable : vérifier DB_HOTE (adresse du serveur indiquée dans l\'onglet « Bases de données », ni « localhost » ni l\'adresse de phpMyAdmin) et, pour une base Web Cloud Databases, son port',
     '2005': 'le serveur de la base est introuvable : vérifier DB_HOTE',
 }
 
