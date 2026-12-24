@@ -1,6 +1,6 @@
 // Exports : texte brut et Word, créés dans le navigateur.
-/** @import { Passage } from "../../src/index.js?v=e6109a816c" */
-/** @import { Livre } from "./livre.js?v=e6109a816c" */
+/** @import { Passage } from "../../src/index.js?v=59cf2c85ab" */
+/** @import { Livre } from "./livre.js?v=59cf2c85ab" */
 
 /** @param {Blob} contenu @param {string} nom */
 function telecharger(contenu, nom) {
@@ -47,7 +47,7 @@ export function notesDuPassage(livre, passageId) {
 export async function exporterWord(livre) {
   // Une preuve périmée ne donne pas de note : on refait d'abord les contrôles.
   await livre.toutControler();
-  const d = await import("../bibliotheques/docx.js?v=e6109a816c");
+  const d = await import("../bibliotheques/docx.js?v=59cf2c85ab");
   /** @type {Record<number, { children: InstanceType<typeof d.Paragraph>[] }>} */
   const notes = {};
   let numero = 0;
@@ -61,7 +61,7 @@ export async function exporterWord(livre) {
       const debut = bornes[i - 1];
       const porte = (/** @type {string} */ type) => debut !== undefined && marques.some((m) => m.type === type && m.de <= debut && m.a >= fin);
       return [
-        ...(debut === undefined ? [] : [new d.TextRun({ text: p.texte.slice(debut, fin), bold: porte("gras"), italics: porte("italique") })]),
+        ...(debut === undefined ? [] : [new d.TextRun({ text: p.texte.slice(debut, fin), bold: porte("gras"), italics: porte("italique"), strike: porte("barre"), ...(porte("surligne") && { highlight: "yellow" }) })]),
         ...duPassage.filter((n) => n.position === fin).map((n) => {
           notes[++numero] = { children: [new d.Paragraph(n.texte)] };
           return new d.FootnoteReferenceRun(numero);

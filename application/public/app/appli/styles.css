@@ -280,3 +280,25 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
 @media (prefers-reduced-motion: no-preference) { button, .bouton, .menu a, .onglets a { transition: background-color .12s, border-color .12s; } }
 
 .retrouve { margin: 12px 16px 0; }
+
+/* Écrire : plan du chapitre, menu d'actions, notes et bloc-notes */
+.plan-chapitre { margin: 12px 0 16px; padding: 12px 16px; background: var(--ba-paper); border: 1px solid var(--ba-line); border-radius: var(--ba-radius); font: 400 .9375rem/1.5 var(--ba-ui); }
+.plan-chapitre summary { min-height: var(--ba-target); display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.plan-chapitre dl { display: grid; gap: 8px; margin: 4px 0 8px; }
+.plan-chapitre dt { font-weight: 600; color: var(--ba-muted); font-size: .8125rem; }
+.plan-chapitre dd { margin: 0; }
+.plan-chapitre p { margin: 0; }
+.plan-chapitre a { display: inline-flex; align-items: center; min-height: var(--ba-target); }
+.atelier.concentration .plan-chapitre { display: none; }
+.menu-actions { position: fixed; z-index: 60; margin: 0; padding: 4px; list-style: none; min-width: 16rem; max-width: calc(100vw - 16px); background: var(--ba-surface); border: 1px solid var(--ba-line); border-radius: var(--ba-radius); box-shadow: 0 8px 24px rgb(21 31 49 / .18); }
+.menu-actions button { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; min-height: var(--ba-target); padding: 8px 12px; text-align: left; font: 400 .9375rem/1.4 var(--ba-ui); color: var(--ba-ink); background: none; border: 0; border-radius: 6px; cursor: pointer; }
+.menu-actions button:is(:hover, :focus-visible):not(:disabled) { background: var(--ba-paper); }
+.menu-actions button:disabled { color: var(--ba-muted); cursor: default; }
+.menu-actions button[aria-checked="true"]::after { content: "✓"; margin-left: auto; color: var(--ba-action); font-weight: 700; }
+.menu-actions [role="separator"] { height: 1px; margin: 4px 0; background: var(--ba-line); }
+/* Jaune demandé pour le surlignage de l'auteur, distinct de l'ambre des affirmations à revoir. */
+.manuscrit mark, .menu-actions mark, .outils mark { background: #fff27a; color: inherit; padding: 0 2px; border-radius: 2px; }
+.manuscrit .note-auteur { border-bottom: 2px dotted var(--ba-info); background: var(--ba-sky); cursor: help; }
+.bloc-notes li { display: grid; gap: 8px; }
+.bloc-notes input { font-weight: 600; }
+.bloc-notes :is(input, textarea) { width: 100%; }

@@ -1,13 +1,15 @@
 // L'éditeur de texte d'un chapitre et sa barre de mise en forme.
 /** @import { Marque, Selection } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=e6109a816c" */
-import { Editor } from "../bibliotheques/tiptap.js?v=e6109a816c";
-import { etatEnonce } from "../livre/etat.js?v=e6109a816c";
-import { h, signaler } from "../noyau/dom.js?v=e6109a816c";
-import { actualiser as transmettrePassage, reconcilier } from "./reconcilier.js?v=e6109a816c";
-import { cleMarques, depuisEditeur, extensions, versEditeur } from "./schema.js?v=e6109a816c";
+/** @import { Livre } from "../livre/livre.js?v=59cf2c85ab" */
+import { Editor } from "../bibliotheques/tiptap.js?v=59cf2c85ab";
+import { etatEnonce } from "../livre/etat.js?v=59cf2c85ab";
+import { h, signaler } from "../noyau/dom.js?v=59cf2c85ab";
+import { actualiser as transmettrePassage, reconcilier } from "./reconcilier.js?v=59cf2c85ab";
+import { cleMarques, depuisEditeur, extensions, versEditeur } from "./schema.js?v=59cf2c85ab";
 
 const INTERNE = "bookalvo";
+/** Mises en forme que l'auteur peut poser sur une sélection. */
+const MARQUES = /** @type {const} */ ({ gras: "bold", italique: "italic", barre: "barre", surligne: "surligne" });
 const STYLES = { "": "Texte", titre: "Intertitre", citation: "Citation", puce: "Liste", scene: "Séparation de scène" };
 
 /** @param {{ livre: Livre, chapitreId: string, selectionner: (s: Selection) => void }} o */
@@ -91,17 +93,21 @@ export function creerEditeur({ livre, chapitreId, selectionner }) {
     "aria-label": "Style du paragraphe",
     onchange: () => editor.chain().focus().updateAttributes("passage", { style: style.value || null }).run(),
   }, Object.entries(STYLES).map(([v, l]) => h("option", { value: v }, l)));
-  /** @param {import("../noyau/dom.js?v=e6109a816c").Enfant} libelle @param {() => void} action */
+  /** @param {import("../noyau/dom.js?v=59cf2c85ab").Enfant} libelle @param {() => void} action */
   const bouton = (libelle, action) => h("button", { type: "button", onmousedown: garder, onclick: action }, libelle);
   const gras = bouton(h("b", null, "Gras"), () => editor.chain().focus().toggleBold().run());
   const italique = bouton(h("i", null, "Italique"), () => editor.chain().focus().toggleItalic().run());
+  const barre = bouton(h("s", null, "Barré"), () => editor.chain().focus().toggleMark("barre").run());
+  const surligne = bouton(h("mark", null, "Surligné"), () => editor.chain().focus().toggleMark("surligne").run());
   const annuler = bouton("Annuler", () => editor.chain().focus().undo().run());
   const retablir = bouton("Rétablir", () => editor.chain().focus().redo().run());
-  const outils = h("div", { class: "outils", role: "toolbar", "aria-label": "Mise en forme" }, style, gras, italique, annuler, retablir);
+  const outils = h("div", { class: "outils", role: "toolbar", "aria-label": "Mise en forme" }, style, gras, italique, barre, surligne, annuler, retablir);
   function majOutils() {
     if (editor.isDestroyed) return;
     gras.setAttribute("aria-pressed", String(editor.isActive("bold")));
     italique.setAttribute("aria-pressed", String(editor.isActive("italic")));
+    barre.setAttribute("aria-pressed", String(editor.isActive("barre")));
+    surligne.setAttribute("aria-pressed", String(editor.isActive("surligne")));
     style.value = editor.getAttributes("passage")["style"] ?? "";
     annuler.disabled = !editor.can().undo();
     retablir.disabled = !editor.can().redo();
@@ -140,6 +146,40 @@ export function creerEditeur({ livre, chapitreId, selectionner }) {
           if (el instanceof HTMLElement) el.scrollIntoView({ block: "center" });
         });
       });
+    },
+    /** @param {keyof typeof MARQUES} type */
+    basculer(type) {
+      editor.chain().focus().toggleMark(MARQUES[type]).run();
+    },
+    /** @param {keyof typeof MARQUES} type */
+    actif: (type) => editor.isActive(MARQUES[type]),
+    /** Le texte sélectionné, paragraphes séparés par un saut de ligne. */
+    texteChoisi() {
+      const { from, to } = editor.state.selection;
+      return editor.state.doc.textBetween(from, to, "\n");
+    },
+    /** La note de l'auteur sous le curseur, s'il y en a une. @returns {string | null} */
+    note: () => (editor.isActive("note") ? (editor.getAttributes("note")["texte"] ?? "") : null),
+    /** Pose, remplace ou retire (texte vide) la note de la sélection ou celle du curseur. @param {string} texte */
+    annoter(texte) {
+      const chaine = editor.chain().focus();
+      if (editor.state.selection.empty) chaine.extendMarkRange("note");
+      if (texte.trim()) chaine.setMark("note", { texte: texte.trim() }).run();
+      else chaine.unsetMark("note").run();
+    },
+    /** Insère du texte au curseur ; chaque ligne devient un paragraphe. @param {string} texte */
+    inserer(texte) {
+      const lignes = texte.split("\n").map((l) => l.trim()).filter(Boolean);
+      if (!lignes.length) return;
+      const [seule] = lignes;
+      editor.chain().focus().insertContent(lignes.length === 1 && seule ? seule : lignes.map((l) => ({ type: "passage", content: [{ type: "text", text: l }] }))).run();
+    },
+    retirerSelection() {
+      editor.chain().focus().deleteSelection().run();
+    },
+    /** Rend la main au clavier après un menu ou un dialogue. */
+    reprendre() {
+      if (!editor.isDestroyed) editor.commands.focus(undefined, { scrollIntoView: false });
     },
     fermer() {
       vider();
