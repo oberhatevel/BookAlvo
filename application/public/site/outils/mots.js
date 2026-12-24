@@ -1,5 +1,5 @@
-import { compter, duree, nombre } from "./calculs.js?v=5f6de5fb26";
-import { bloc, creer, zone } from "./dom.js?v=5f6de5fb26";
+import { compter, duree, nombre } from "./calculs.js?v=583e07038d";
+import { bloc, creer, zone } from "./dom.js?v=583e07038d";
 
 const texte = zone("texte");
 

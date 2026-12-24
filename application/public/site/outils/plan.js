@@ -1,5 +1,5 @@
-import { MODELES, construirePlan, nombre, planEnTexte } from "./calculs.js?v=5f6de5fb26";
-import { annoncer, bloc, choix, copier, creer, lireNombre, saisie, telecharger } from "./dom.js?v=5f6de5fb26";
+import { MODELES, construirePlan, nombre, planEnTexte } from "./calculs.js?v=583e07038d";
+import { annoncer, bloc, choix, copier, creer, lireNombre, saisie, telecharger } from "./dom.js?v=583e07038d";
 
 const modele = choix("modele");
 const mots = saisie("mots");
