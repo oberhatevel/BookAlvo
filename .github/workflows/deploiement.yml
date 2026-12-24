@@ -90,6 +90,9 @@ jobs:
           MAIL_EXPEDITEUR: ${{ secrets.MAIL_EXPEDITEUR }}
           BOOKALVO_IA: ${{ vars.BOOKALVO_IA }}
           CLE_ANTHROPIC: ${{ secrets.CLE_ANTHROPIC }}
+          # En micro-euros : 1 000 000 = 1 €. Sans variable, les valeurs d'env.exemple s'appliquent.
+          PLAFOND_IA_MOIS: ${{ vars.PLAFOND_IA_MOIS }}
+          PLAFOND_IA_DECOUVERTE: ${{ vars.PLAFOND_IA_DECOUVERTE }}
         run: |
           if [ -n "$OVH_FTP_HOTE" ]; then sudo apt-get install -y -qq lftp > /dev/null; fi
           python3 outils/deploiement/envoyer.py "$RUNNER_TEMP/site"

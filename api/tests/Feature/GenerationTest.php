@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\ErreurMetier;
+use App\Ia\Budget;
 use App\Ia\Consommation;
 use App\Ia\EchecAppel;
 use App\Ia\FournisseurAbsent;
@@ -13,6 +14,7 @@ use App\Ia\ReponseIa;
 use App\Ia\Requete;
 use App\Ia\Tarifs;
 use App\Livre\Credits;
+use App\Models\AppelIa;
 use App\Models\Generation;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -265,6 +267,23 @@ class GenerationTest extends TestCase
         $this->fournisseur(fn () => $this->fail("L'IA ne doit pas être appelée."));
         $this->suivante($this->demarrer('extrait')->json('id'))->assertStatus(402)->assertJsonPath('code', 'plafond_atteint');
         $this->assertDatabaseCount('appels_ia', 0);
+    }
+
+    public function test_plafond_mensuel_du_site_verifie_avant_l_appel(): void
+    {
+        $this->preparer();
+        config(['ia.plafonds.mois' => 0]);
+        $this->fournisseur(fn () => self::redaction(['bon']));
+        $this->suivante($this->demarrer('extrait')->json('id'))->assertJsonPath('statut', 'terminee');
+        $faits = AppelIa::count();
+        // Le site a déjà dépensé son budget du mois, quel que soit le compte : plus aucun appel.
+        config(['ia.plafonds.mois' => app(Budget::class)->depenseDuMois()]);
+        $this->fournisseur(fn () => $this->fail("L'IA ne doit pas être appelée."));
+        $this->suivante($this->demarrer('extrait')->json('id'))->assertStatus(402)->assertJsonPath('code', 'plafond_mensuel');
+        $this->assertDatabaseCount('appels_ia', $faits);
+        // La dépense du mois dernier ne compte plus.
+        AppelIa::query()->update(['created_at' => now()->subMonth()]);
+        $this->assertSame(0, app(Budget::class)->depenseDuMois());
     }
 
     public function test_supprimer_un_livre_ne_recharge_pas_la_decouverte(): void

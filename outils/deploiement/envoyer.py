@@ -19,6 +19,7 @@ CORRESPONDANCES = {
     'DB_PORT': 'DB_PORT', 'SITE_URL': 'APP_URL',
     'MAIL_HOTE': 'MAIL_HOST', 'MAIL_UTILISATEUR': 'MAIL_USERNAME', 'MAIL_MOT_DE_PASSE': 'MAIL_PASSWORD', 'MAIL_EXPEDITEUR': 'MAIL_FROM_ADDRESS',
     'BOOKALVO_IA': 'BOOKALVO_IA', 'CLE_ANTHROPIC': 'ANTHROPIC_API_KEY',
+    'PLAFOND_IA_MOIS': 'BOOKALVO_PLAFOND_MOIS', 'PLAFOND_IA_DECOUVERTE': 'BOOKALVO_PLAFOND_DECOUVERTE',
 }
 OBLIGATOIRES = ('OVH_FTP_HOTE', 'OVH_FTP_UTILISATEUR', 'OVH_FTP_MOT_DE_PASSE', 'DB_HOTE', 'DB_NOM', 'DB_UTILISATEUR', 'DB_MOT_DE_PASSE', 'SECRET_SITE')
 
@@ -146,6 +147,14 @@ def main() -> None:
     manquants = [nom for nom in OBLIGATOIRES if not env(nom)]
     if manquants:
         sys.exit('Secrets manquants dans le dépôt : ' + ', '.join(manquants))
+    if env('BOOKALVO_IA', 'absent') not in ('absent', 'anthropic'):
+        sys.exit('BOOKALVO_IA doit valoir « absent » ou « anthropic ».')
+    if env('BOOKALVO_IA') == 'anthropic' and not env('CLE_ANTHROPIC'):
+        sys.exit("BOOKALVO_IA vaut « anthropic » mais le secret CLE_ANTHROPIC est absent : l'IA resterait en panne.")
+    for nom in ('PLAFOND_IA_MOIS', 'PLAFOND_IA_DECOUVERTE'):
+        if env(nom) and not env(nom).isdigit():
+            sys.exit(f'{nom} doit être un nombre entier de micro-euros (1 000 000 = 1 €).')
+    print(f"Assistance IA : {env('BOOKALVO_IA', 'absent')}.")
     if len(env('SECRET_SITE')) < 32:
         sys.exit('SECRET_SITE doit compter au moins 32 caractères.')
     jeton = derive('entretien').hex()

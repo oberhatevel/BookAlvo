@@ -40,6 +40,12 @@ class Budget
         ];
     }
 
+    /** Coût réel des appels soldés et coût réservé des appels en cours, depuis le premier du mois. */
+    public function depenseDuMois(): int
+    {
+        return (int) AppelIa::where('created_at', '>=', now()->startOfMonth())->sum('cout');
+    }
+
     /**
      * À appeler dans une transaction, projet verrouillé.
      *
@@ -51,6 +57,11 @@ class Budget
         $reserve = $this->tarifs->coutMaximal($requete, $differe);
         if ($projet->cout_ia + $reserve > $this->plafond($projet)) {
             throw new ErreurMetier('plafond_atteint', "Le budget d'IA de ce livre ne permet plus cette demande.", 402);
+        }
+        // Garde-fou du site entier : les inscriptions étant ouvertes, le plafond par livre ne borne pas la dépense totale.
+        $mois = (int) config('ia.plafonds.mois');
+        if ($mois > 0 && $this->depenseDuMois() + $reserve > $mois) {
+            throw new ErreurMetier('plafond_mensuel', "L'assistance IA a atteint son budget du mois. Elle rouvrira le mois prochain ; votre livre reste entièrement utilisable sans elle.", 402);
         }
         // Les livraisons de lots n'occupent aucun processus du serveur.
         if (! $differe && AppelIa::where('statut', 'reserve')->where('differe', false)

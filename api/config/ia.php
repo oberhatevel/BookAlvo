@@ -24,6 +24,8 @@ return [
         // Objectif de coût d'un livre, sans blocage.
         'cible' => (int) env('BOOKALVO_CIBLE_PROJET', 10_000_000),
         'alerte' => (float) env('BOOKALVO_ALERTE', 0.8),
+        // Dépense totale du site par mois civil, tous comptes confondus. 0 : sans limite.
+        'mois' => (int) env('BOOKALVO_PLAFOND_MOIS', 20_000_000),
     ],
 
     'appels_simultanes_max' => (int) env('BOOKALVO_APPELS_SIMULTANES', 6),

@@ -523,6 +523,8 @@ Dans GitHub, **Settings > Secrets and variables > Actions** :
 
 Facultatifs : les secrets `MAIL_HOTE`, `MAIL_UTILISATEUR`, `MAIL_MOT_DE_PASSE`, `MAIL_EXPEDITEUR` (e-mails de mot de passe oublié) et `CLE_ANTHROPIC` ; les variables `OVH_DOSSIER` (dossier du domaine, `www` par défaut), `OVH_PROTOCOLE` (`sftp` par défaut, `ftp` pour FTP chiffré), `DB_PORT` (`3306` par défaut ; `DB_HOTE` accepte aussi la forme `hote:port`), `SITE_URL` (`https://bookalvo.com` par défaut) et `BOOKALVO_IA` (`absent` par défaut).
 
+**Activer l'assistance IA en ligne :** créer le secret `CLE_ANTHROPIC` et la variable `BOOKALVO_IA` avec la valeur `anthropic`, puis relancer le déploiement. Deux plafonds s'appliquent, en micro-euros (1 000 000 = 1 €), réglables par les variables `PLAFOND_IA_MOIS` (tout le site par mois civil, 10 € par défaut en ligne) et `PLAFOND_IA_DECOUVERTE` (un livre de l'offre Découverte, 0,50 € par défaut en ligne). Le plafond mensuel compte les coûts réservés des appels en cours ; plusieurs appels strictement simultanés peuvent le dépasser d'au plus leur coût maximal. Fixer aussi une limite de dépense sur la clé dans la console Anthropic : elle protège même si ce code a un défaut.
+
 Côté OVH : PHP 8.3 ou plus récent, une base MySQL 8.0, le certificat SSL actif pour le domaine. Pour relancer une mise en ligne sans changer le code (après avoir modifié un secret, par exemple) : onglet **Actions > Déploiement > Run workflow**.
 
 Le journal de l'automatisation est public : il n'affiche ni hôte, ni identifiant, ni message brut du serveur. Le détail d'une erreur reste dans `application/storage/logs`, à lire par FTP.
