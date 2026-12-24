@@ -28,7 +28,7 @@ class Schemas
             ]))],
             'resume' => ['resume' => $texte],
             'intensite' => ['paragraphes' => self::liste(self::objet([
-                'paragraphe' => $numero, 'action' => $numero, 'emotion' => $numero, 'complexite' => $numero, 'description' => $numero,
+                'paragraphe' => $numero, 'action' => $numero, 'emotion' => $numero, 'rythme' => $numero, 'complexite' => $numero, 'description' => $numero,
             ]))],
             'roue' => ['texte' => $texte, 'explication' => $texte],
             'verification' => ['avis' => self::liste(self::objet([

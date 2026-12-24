@@ -1,16 +1,16 @@
 // Ce que l'IA propose. Rien n'entre dans le livre sans un geste de l'auteur.
-/** @import { Fait } from "../../src/index.js?v=4e52a31260" */
-/** @import { Enfant, Ton } from "../noyau/dom.js?v=4e52a31260" */
+/** @import { Fait } from "../../src/index.js?v=7291038f3e" */
+/** @import { Enfant, Ton } from "../noyau/dom.js?v=7291038f3e" */
 /** @import { Generation, Resultats } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=4e52a31260" */
-import { trouverCitation } from "../../src/index.js?v=4e52a31260";
-import { decrireFait } from "../livre/etat.js?v=4e52a31260";
-import { dire, h, pluriel, remplir, signaler, statut, zone } from "../noyau/dom.js?v=4e52a31260";
-import { lien } from "../noyau/routeur.js?v=4e52a31260";
-import { lancerIa, nature } from "./assistance.js?v=4e52a31260";
-import { ajouterASection, garderPlan } from "./plan-detaille.js?v=4e52a31260";
-import { garderMesures } from "./intensite.js?v=4e52a31260";
-import { decrireReglage, ouvrirRoue } from "./roue.js?v=4e52a31260";
+/** @import { Livre } from "../livre/livre.js?v=7291038f3e" */
+import { trouverCitation } from "../../src/index.js?v=7291038f3e";
+import { decrireFait } from "../livre/etat.js?v=7291038f3e";
+import { dire, h, pluriel, remplir, signaler, statut, zone } from "../noyau/dom.js?v=7291038f3e";
+import { lien } from "../noyau/routeur.js?v=7291038f3e";
+import { lancerIa, nature } from "./assistance.js?v=7291038f3e";
+import { ajouterASection, garderPlan } from "./plan-detaille.js?v=7291038f3e";
+import { garderMesures } from "./intensite.js?v=7291038f3e";
+import { decrireReglage, ouvrirRoue } from "./roue.js?v=7291038f3e";
 
 /** @param {Livre} livre @param {Generation} g @param {() => void} fermer @returns {Enfant} */
 export function resultatIa(livre, g, fermer) {
@@ -354,7 +354,7 @@ function redaction(livre, g, resultats, fermer) {
 function intensite(livre, g, lignes, fermer) {
   const chapitreId = g.etapes[0]?.entree.chapitreId;
   return [
-    h("p", null, `L'IA a noté ${pluriel(lignes.length, "paragraphe", "paragraphes")} sur quatre mesures. Ces notes remplacent l'estimation tant que le paragraphe n'est pas modifié.`),
+    h("p", null, `L'IA a noté ${pluriel(lignes.length, "paragraphe", "paragraphes")} sur cinq mesures. Ces notes remplacent l'estimation tant que le paragraphe n'est pas modifié.`),
     h("div", { class: "actions" },
       h("button", {
         disabled: !chapitreId || lignes.length === 0,
