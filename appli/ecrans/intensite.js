@@ -2,7 +2,8 @@
 // Estimation locale par défaut ; l'IA affine à la demande, et ses mesures valent tant que le paragraphe n'a pas changé.
 /** @import { Livre } from "../livre/livre.js" */
 /** @import { Mesure } from "../livre/intensite.js" */
-import { MESURES, conseils, empreinte, estimer, moyenne } from "../livre/intensite.js";
+import { MESURES, conseils, empreinte, estimer, moyenne, pointMedian } from "../livre/intensite.js";
+import { styleDe } from "./roue.js";
 import { h, pluriel, remplir, signaler } from "../noyau/dom.js";
 import { lancerIa } from "./assistance.js";
 import { pastilleSection, sectionsDuChapitre } from "./plan-detaille.js";
@@ -179,6 +180,20 @@ export function panneauIntensite(livre, chapitreId, montrer) {
     groupes.size === 1 && groupes.has("") && h("p", { class: "note" }, "Ce chapitre n'a pas de section : créez un plan détaillé dans « Rédiger » pour comparer ses parties.")];
   };
 
+  /** Le point médian du chapitre sur la roue Alvo. @param {ReturnType<typeof mesurer>} points */
+  const position = (points) => {
+    const m = pointMedian(points);
+    if (!m) return null;
+    const style = styleDe(m);
+    return h("section", { class: "position-roue" },
+      h("h3", null, "Votre chapitre sur la roue Alvo"),
+      h("div", { class: "mini-roue", role: "img", "aria-label": `Point médian du chapitre : style ${style.toLowerCase()}` },
+        h("span", { class: "axe haut" }, "Émotion"), h("span", { class: "axe bas" }, "Action"), h("span", { class: "axe gauche" }, "Simple"), h("span", { class: "axe droite" }, "Soutenu"),
+        h("div", { class: "disque" }, h("span", { class: "point", style: `left: ${50 + m.x * 50}%; top: ${50 - m.y * 50}%` }))),
+      h("p", null, h("strong", null, `Style médian : ${style}.`), " ",
+        style === "Neutre" ? "Le chapitre ne penche nettement d'aucun côté." : "C'est là que se situe la moitié de votre texte. La roue Alvo, sur une sélection, permet de déplacer un passage vers un autre style."));
+  };
+
   /** @param {ReturnType<typeof mesurer>} points */
   const pistes = (points) => {
     const liste = conseils(points, livre.fiction);
@@ -209,6 +224,7 @@ export function panneauIntensite(livre, chapitreId, montrer) {
       reglage.actif && points.length > 0 && [
         h("div", { class: "segments", role: "group", "aria-label": "Vue" }, choix("chapitre", "Chapitre"), choix("sections", "Par section")),
         reglage.vue === "sections" ? parSection(points) : courbes(points),
+        position(points),
         pistes(points),
         h("div", { class: "origine-mesures" },
           h("p", { class: "note" }, parIa === 0 ? "Estimation calculée sur votre appareil, sans IA : elle repère le vocabulaire, la ponctuation et la longueur des phrases, pas le sens."

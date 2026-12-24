@@ -539,6 +539,8 @@ mkdirSync(DOSSIER, { recursive: true });
     assert.ok(await page.locator(".intensite svg .bande").count() >= 2);
     await page.getByText(/Estimation calculée sur votre appareil, sans IA/).waitFor();
     await page.getByRole("heading", { name: "Pour améliorer la lecture" }).waitFor();
+    await page.getByRole("img", { name: /^Point médian du chapitre : style / }).waitFor();
+    await page.getByText(/^Style médian : /).waitFor();
     await capture("7a3-intensite");
     await bouton("Par section").click();
     assert.ok(await page.locator(".carte-mesure").count() >= 2);

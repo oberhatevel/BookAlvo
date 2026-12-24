@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { conseils, empreinte, estimer, moyenne } from "../appli/livre/intensite.js";
+import { conseils, empreinte, estimer, moyenne, pointMedian } from "../appli/livre/intensite.js";
 
 const action = "Il bondit. La porte claqua. Marc courut vers le quai, sauta la barrière et attrapa la rampe. Trop tard !";
 const description = "La pièce était vaste et sombre, avec de hauts murs gris où la lumière pâle d'une fenêtre étroite dessinait de longues ombres sur le plancher de bois ancien.";
@@ -51,4 +51,14 @@ test("style soutenu : vocabulaire riche et tournures littéraires contre registr
   const pauvre = "Il a dit que le chat est sur le lit. Le chat est sur le lit et le chien est sur le lit. Il a dit que le chien est sur le lit avec le chat.";
   const [s, f, p] = [estimer(soutenu).soutenu, estimer(familier).soutenu, estimer(pauvre).soutenu];
   assert.ok(s >= 6 && f <= 2 && p <= 2 && s > estimer(action).soutenu, JSON.stringify([s, f, p, estimer(action).soutenu]));
+});
+
+test("point médian : médiane pondérée, dans le disque, null sans texte", () => {
+  const p = (mots: number, soutenu: number, emotion: number, action: number) => ({ id: "x", mots, mesure: { action, emotion, rythme: 5, soutenu, complexite: 5, description: 5 } });
+  assert.equal(pointMedian([]), null);
+  assert.deepEqual(pointMedian([p(100, 5, 5, 5)]), { x: 0, y: 0 });
+  // Un long paragraphe soutenu et émouvant l'emporte sur deux courts.
+  assert.deepEqual(pointMedian([p(10, 0, 0, 10), p(300, 8, 7, 2), p(10, 0, 0, 10)]), { x: 0.6, y: 0.5 });
+  const loin = pointMedian([p(100, 10, 10, 0)]);
+  assert.ok(loin && Math.hypot(loin.x, loin.y) <= 1.01);
 });

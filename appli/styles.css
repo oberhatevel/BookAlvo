@@ -398,6 +398,7 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
 }
 :root[data-theme="sombre"] body { background: var(--ba-paper); color: var(--ba-ink); }
 :root[data-theme="sombre"] :is(.vitrine, .roue-disque, .picto-alvo) { background: #0C1118; }
+:root[data-theme="sombre"] .mini-roue .disque { background-color: #0C1118; box-shadow: 0 0 0 1px var(--ba-edge); }
 :root[data-theme="sombre"] .vitrine { color: #E6EAF0; }
 :root[data-theme="sombre"] .picto-alvo { box-shadow: 0 0 0 1px var(--ba-edge); }
 :root[data-theme="sombre"] .messages p { background: #E6EAF0; color: #10161F; }
@@ -466,3 +467,17 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
 
 /* Concentration : une croix en haut à droite pour en sortir. */
 .atelier.concentration .pour-concentration { position: fixed; top: 12px; right: 16px; z-index: 5; width: var(--ba-target); padding: 0; font-size: 1.25rem; line-height: 1; border-radius: 50%; border-color: var(--ba-line); background: var(--ba-surface); color: var(--ba-ink); }
+
+/* Intensité : point médian du chapitre sur une petite roue Alvo. */
+.position-roue { border-top: 1px solid var(--ba-line); padding-top: 12px; display: grid; gap: 8px; }
+.mini-roue { position: relative; width: 200px; height: 176px; margin-inline: auto; }
+.mini-roue .disque { position: absolute; left: 40px; top: 28px; width: 120px; height: 120px; border-radius: 50%; background-color: var(--ba-ink);
+  background-image: linear-gradient(90deg, transparent calc(50% - .5px), rgb(255 255 255 / .25) 50%, transparent calc(50% + .5px)), linear-gradient(0deg, transparent calc(50% - .5px), rgb(255 255 255 / .25) 50%, transparent calc(50% + .5px)); }
+.mini-roue .point { position: absolute; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: var(--ba-action); box-shadow: 0 0 0 3px var(--ba-mint); }
+.mini-roue .axe { position: absolute; font: 600 .75rem/1.2 var(--ba-ui); color: var(--ba-muted); }
+.mini-roue .axe.haut, .mini-roue .axe.bas { left: 0; right: 0; text-align: center; }
+.mini-roue .axe.haut { top: 6px; }
+.mini-roue .axe.bas { bottom: 4px; }
+.mini-roue .axe.gauche, .mini-roue .axe.droite { top: 50%; transform: translateY(-50%); }
+.mini-roue .axe.gauche { left: 0; }
+.mini-roue .axe.droite { right: -8px; }
