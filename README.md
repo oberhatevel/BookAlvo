@@ -87,6 +87,10 @@ Mesures du 23 décembre 2026 sur un roman de 60 000 mots (20 chapitres), dans Ch
 | Touche la plus lente pendant la frappe | 24 ms | 24 ms |
 | Tâches de plus de 50 ms pendant la frappe | 0 | 0 |
 
+### Brouillon gardé sur l'appareil
+
+Tant que le serveur n'a pas tout reçu, les modifications en attente sont aussi écrites sur l'appareil (`appli/livre/brouillon.js`) : dans IndexedDB, et en doublon dans `localStorage` pour l'écriture immédiate à la fermeture de la page. À la réouverture du livre, elles sont reprises puis envoyées, et le brouillon est effacé dès que le serveur a tout. Si le livre a changé ailleurs entre-temps, l'auteur choisit de les reprendre ou de les abandonner. Un seul onglet à la fois tient le brouillon d'un livre (Web Locks). Limites : ouvrir un livre demande toujours une connexion, et le brouillon reste lisible sur l'appareil, déconnexion comprise, jusqu'à son envoi.
+
 ### Photos de la page d'accueil
 
 Les originaux sont dans `site/photos/originaux/`. `python3 site/photos.py` (Pillow) en tire les variantes WebP de `site/statique/photos/` et `site/photos/photos.json` ; à relancer seulement quand une photo change. Dans une page, `{{photo:NOM|sizes|alt|classe}}` produit l'image avec `srcset`, dimensions et chargement différé. Une photo absente est signalée à la génération et n'est pas affichée.

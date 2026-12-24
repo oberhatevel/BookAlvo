@@ -278,3 +278,5 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
   .commandes :last-child { margin-left: 0; }
 }
 @media (prefers-reduced-motion: no-preference) { button, .bouton, .menu a, .onglets a { transition: background-color .12s, border-color .12s; } }
+
+.retrouve { margin: 12px 16px 0; }

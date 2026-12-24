@@ -121,6 +121,17 @@ export type Sauvegarde =
 
 export type TypeObjet = "chapitres" | "sources" | "references" | "passages" | "enonces" | "verdicts";
 
+/** Ce que le serveur n'a pas encore reçu, gardé sur l'appareil. */
+export interface Brouillon {
+  projetId: string;
+  /** Révision du livre sur laquelle ces modifications ont été faites. */
+  revision: number;
+  /** Moment de la dernière modification, en millisecondes. */
+  date: number;
+  objets: Partial<Record<TypeObjet, { id: string }[]>>;
+  supprimes: Partial<Record<TypeObjet, string[]>>;
+}
+
 export interface Lot {
   corps: Record<string, unknown>;
   envoyes: [TypeObjet, string, string][];

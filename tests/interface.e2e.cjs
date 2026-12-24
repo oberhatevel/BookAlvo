@@ -246,14 +246,26 @@ mkdirSync(DOSSIER, { recursive: true });
     await capture("5-historique");
 
     etape("hors ligne : rien n'est perdu");
+    const adresseLivre = page.url();
     await contexte.route("**/synchronisation", (r) => r.abort());
     await editeur.locator("p").first().click();
     await page.keyboard.press("End");
     await page.keyboard.type(" Écrit hors ligne.");
     await page.locator(".alerte").waitFor();
+    await page.getByText("gardées sur cet appareil").waitFor();
+    // La page est fermée avant le retour du réseau, aussitôt après la dernière frappe : tout revient à la réouverture.
+    await page.keyboard.type(" Dernier mot.");
+    page.once("dialog", (d) => void d.accept());
+    await page.goto("about:blank");
     await contexte.unroute("**/synchronisation");
-    await bouton("Réessayer").click();
+    await page.goBack();
+    await editeur.getByText("Écrit hors ligne. Dernier mot.").waitFor();
+    await page.locator(".retrouve").waitFor();
     await enregistre();
+    await page.locator(".retrouve").waitFor({ state: "hidden" });
+    await page.reload();
+    await editeur.getByText("Écrit hors ligne.").waitFor();
+    assert.equal(await page.locator(".retrouve").isVisible(), false, "une fois envoyé, le brouillon est oublié");
 
     etape("deux onglets : le second est averti");
     const autre = await contexte.newPage();
@@ -270,6 +282,33 @@ mkdirSync(DOSSIER, { recursive: true });
     await capture("6-conflit");
     await bouton("Recharger le livre").click();
     await editeur.getByText("Second onglet.").waitFor();
+    assert.equal(await dialogue.count(), 0, "recharger après un conflit abandonne le brouillon sans redemander");
+
+    etape("brouillon hors ligne, livre modifié ailleurs entre-temps : l'auteur tranche");
+    await contexte.route("**/synchronisation", (r) => r.abort());
+    await editeur.locator("p").first().click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" Brouillon gardé.");
+    await page.locator(".alerte").waitFor();
+    page.once("dialog", (d) => void d.accept());
+    await page.goto("about:blank");
+    await contexte.unroute("**/synchronisation");
+    // Un autre appareil : même compte, aucun brouillon local.
+    const appareil = await navigateur.newContext({ storageState: { cookies: (await contexte.storageState()).cookies, origins: [] }, locale: "fr-FR" });
+    const ailleurs = await appareil.newPage();
+    await ailleurs.goto(adresseLivre);
+    await ailleurs.locator(".ProseMirror p").last().click();
+    await ailleurs.keyboard.press("End");
+    await ailleurs.keyboard.type(" Ajout fait ailleurs.");
+    await ailleurs.locator(".sauvegarde.en_attente, .sauvegarde.en_cours").first().waitFor();
+    await ailleurs.locator(".sauvegarde.enregistre").waitFor();
+    await appareil.close();
+    await page.goBack();
+    await dialogue.getByText("le livre a été modifié ailleurs").waitFor();
+    await capture("6b-reprise");
+    await bouton("Reprendre ces modifications").click();
+    await editeur.getByText("Brouillon gardé.").waitFor();
+    await enregistre();
 
     etape("roman : import Word, bible, flashback");
     await page.getByRole("link", { name: "BookAlvo" }).click();

@@ -12,8 +12,8 @@ import { verifier } from "./verifier.js";
 
 const VUES = { plan, ecrire, references, verifier, assistance };
 const CONSIGNES = {
-  hors_ligne: "Vos modifications restent dans cette page et seront renvoyées automatiquement. Ne la fermez pas.",
-  session: "Reconnectez-vous dans un autre onglet, puis réessayez ici. Vos modifications restent dans cette page.",
+  hors_ligne: "Vos modifications sont gardées sur cet appareil et seront envoyées dès le retour de la connexion, même si vous fermez cette page.",
+  session: "Reconnectez-vous dans un autre onglet, puis réessayez ici. Vos modifications sont gardées sur cet appareil.",
   conflit: "Téléchargez votre version si vous voulez la garder : recharger la remplace par la version enregistrée.",
   refuse: "Le serveur a refusé vos dernières modifications. Téléchargez votre texte par précaution.",
 };
@@ -34,6 +34,21 @@ export function ecranLivre({ id, racine }) {
   /** @type {(() => void) | undefined} */
   let actualiserCadre;
 
+  /** @param {number} date */
+  const quand = (date) => new Date(date).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+
+  /** Le livre a changé ailleurs depuis le brouillon : l'auteur tranche. @param {import("../types.d.ts").Brouillon} b @returns {Promise<boolean>} */
+  const demanderReprise = (b) => new Promise((resoudre) => {
+    let choix = false;
+    ouvrirDialogue({ titre: "Des modifications non envoyées ont été retrouvées", alaFermeture: () => resoudre(choix) }, (fermer) => [
+      h("p", null, `Cet appareil garde des modifications du ${quand(b.date)} qui n'ont pas pu être envoyées. Depuis, le livre a été modifié ailleurs.`),
+      h("p", null, "Les reprendre remplace les paragraphes concernés par leur version gardée ici. La version actuelle reste dans l'historique de chaque paragraphe."),
+      h("p", { class: "actions" },
+        h("button", { onclick: () => { choix = true; fermer(); } }, "Reprendre ces modifications"),
+        h("button", { class: "discret", onclick: () => fermer() }, "Les abandonner")),
+    ]);
+  });
+
   const quitter = (/** @type {BeforeUnloadEvent} */ e) => {
     livre?.vider();
     if (livre?.enAttente) e.preventDefault();
@@ -41,14 +56,17 @@ export function ecranLivre({ id, racine }) {
   const masquer = () => {
     if (!document.hidden || !livre) return;
     livre.vider();
+    livre.garderBrouillon();
     if (livre.enAttente) void livre.enregistrer().catch(() => {});
   };
+  const fermerPage = () => livre?.garderBrouillon();
+  addEventListener("pagehide", fermerPage);
   addEventListener("beforeunload", quitter);
   document.addEventListener("visibilitychange", masquer);
 
   function ouvrir() {
     remplir(racine, h("p", { class: "attente" }, "Ouverture du livre…"));
-    Livre.ouvrir(id).then((l) => {
+    Livre.ouvrir(id, demanderReprise).then((l) => {
       if (ferme) return;
       livre = l;
       cadre(l);
@@ -62,9 +80,11 @@ export function ecranLivre({ id, racine }) {
     desabonner();
     vue?.fermer?.();
     vue = undefined;
+    // Recharger après un conflit, c'est renoncer à sa version : son brouillon ne doit pas revenir.
+    const abandon = livre?.sauvegarde.etat === "conflit" ? livre.abandonnerBrouillon() : undefined;
     livre?.fermer();
     livre = undefined;
-    ouvrir();
+    void Promise.resolve(abandon).then(ouvrir);
   }
 
   /** @param {Livre} l */
@@ -74,6 +94,7 @@ export function ecranLivre({ id, racine }) {
     const pastille = h("span", { class: "pastille" });
     const sauvegarde = h("p", { class: "sauvegarde", role: "status" });
     const alerte = h("div", { style: "display: contents" });
+    const retrouve = h("p", { class: "info retrouve", role: "status", hidden: true });
     const zoneVue = h("div", { style: "display: contents" });
     let heure = "";
     let etatVu = l.sauvegarde.etat;
@@ -123,6 +144,9 @@ export function ecranLivre({ id, racine }) {
           s.etat === "conflit" && h("button", { class: "discret", onclick: recharger }, "Recharger le livre"),
         ));
       }
+      if (l.retrouve && etat === "enregistre") l.retrouve = undefined;
+      retrouve.hidden = !l.retrouve || "message" in s;
+      if (l.retrouve) retrouve.textContent = `Des modifications du ${quand(l.retrouve.date)}, gardées sur cet appareil, ont été retrouvées. Elles sont en cours d'enregistrement.`;
     };
     actualiserCadre = actualiser;
 
@@ -140,7 +164,7 @@ export function ecranLivre({ id, racine }) {
         sauvegarde,
         h("button", { class: "discret", onclick: () => exporter(l) }, "Exporter"),
       ),
-      alerte, zoneVue,
+      alerte, retrouve, zoneVue,
     ));
     montrer = (v) => remplir(zoneVue, v);
     actualiser();
@@ -178,6 +202,7 @@ export function ecranLivre({ id, racine }) {
     fermer() {
       ferme = true;
       removeEventListener("beforeunload", quitter);
+      removeEventListener("pagehide", fermerPage);
       document.removeEventListener("visibilitychange", masquer);
       desabonner();
       vue?.fermer?.();
