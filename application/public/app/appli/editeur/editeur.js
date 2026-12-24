@@ -1,23 +1,27 @@
 // L'éditeur de texte d'un chapitre et sa barre de mise en forme.
 /** @import { Marque, Selection } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=94a52c5e3e" */
-import { Editor } from "../bibliotheques/tiptap.js?v=94a52c5e3e";
-import { etatEnonce } from "../livre/etat.js?v=94a52c5e3e";
-import { h, signaler } from "../noyau/dom.js?v=94a52c5e3e";
-import { actualiser as transmettrePassage, reconcilier } from "./reconcilier.js?v=94a52c5e3e";
-import { cleMarques, depuisEditeur, extensions, versEditeur } from "./schema.js?v=94a52c5e3e";
+/** @import { Livre } from "../livre/livre.js?v=c627855740" */
+import { Editor } from "../bibliotheques/tiptap.js?v=c627855740";
+import { etatEnonce } from "../livre/etat.js?v=c627855740";
+import { h, signaler } from "../noyau/dom.js?v=c627855740";
+import { actualiser as transmettrePassage, reconcilier } from "./reconcilier.js?v=c627855740";
+import { cleMarques, cleSections, depuisEditeur, extensions, versEditeur } from "./schema.js?v=c627855740";
 
 const INTERNE = "bookalvo";
 /** Mises en forme que l'auteur peut poser sur une sélection. */
 const MARQUES = /** @type {const} */ ({ gras: "bold", italique: "italic", barre: "barre", surligne: "surligne" });
 const STYLES = { "": "Texte", titre: "Intertitre", citation: "Citation", puce: "Liste", scene: "Séparation de scène" };
 
-/** @param {{ livre: Livre, chapitreId: string, selectionner: (s: Selection) => void }} o */
-export function creerEditeur({ livre, chapitreId, selectionner }) {
+/**
+ * @param {{ livre: Livre, chapitreId: string, selectionner: (s: Selection) => void, sections?: () => Map<string, number> }} o
+ *   `sections` : pour chaque paragraphe rattaché, le numéro de couleur de sa section.
+ */
+export function creerEditeur({ livre, chapitreId, selectionner, sections }) {
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let attente;
   let vueTexte = livre.versionTexte;
   let cleAffichee = "";
+  let cleSectionsAffichee = "";
   const montage = h("div");
   const contenu = () => versEditeur(livre.moteur.passagesDuChapitre(livre.id, chapitreId));
   const dansLeChapitre = (/** @type {string} */ id) => {
@@ -106,7 +110,7 @@ export function creerEditeur({ livre, chapitreId, selectionner }) {
     "aria-label": "Style du paragraphe",
     onchange: () => editor.chain().focus().updateAttributes("passage", { style: style.value || null }).run(),
   }, Object.entries(STYLES).map(([v, l]) => h("option", { value: v }, l)));
-  /** @param {import("../noyau/dom.js?v=94a52c5e3e").Enfant} libelle @param {() => void} action */
+  /** @param {import("../noyau/dom.js?v=c627855740").Enfant} libelle @param {() => void} action */
   const bouton = (libelle, action) => h("button", { type: "button", onmousedown: garder, onclick: action }, libelle);
   const gras = bouton(h("b", null, "Gras"), () => editor.chain().focus().toggleBold().run());
   const italique = bouton(h("i", null, "Italique"), () => editor.chain().focus().toggleItalic().run());
@@ -137,6 +141,12 @@ export function creerEditeur({ livre, chapitreId, selectionner }) {
       if (vueTexte !== livre.versionTexte) {
         vueTexte = livre.versionTexte;
         editor.chain().setMeta(INTERNE, true).setContent(contenu(), { emitUpdate: false }).run();
+      }
+      const carte = sections?.() ?? new Map();
+      const cleCarte = JSON.stringify([...carte]) + livre.versionTexte;
+      if (cleCarte !== cleSectionsAffichee) {
+        cleSectionsAffichee = cleCarte;
+        editor.view.dispatch(editor.state.tr.setMeta(cleSections, carte).setMeta("addToHistory", false));
       }
       if (attente !== undefined) return;
       /** @type {Marque[]} */

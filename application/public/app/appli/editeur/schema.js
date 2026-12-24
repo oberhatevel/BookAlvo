@@ -1,8 +1,8 @@
 // Structure du texte dans l'éditeur : un paragraphe est un passage du moteur.
-/** @import { Forme, Passage } from "../../src/index.js?v=94a52c5e3e" */
-/** @import { JSONContent, NoeudPM } from "../bibliotheques/tiptap.js?v=94a52c5e3e" */
+/** @import { Forme, Passage } from "../../src/index.js?v=c627855740" */
+/** @import { JSONContent, NoeudPM } from "../bibliotheques/tiptap.js?v=c627855740" */
 /** @import { Marque, Paragraphe } from "../types.d.ts" */
-import { Bold, Decoration, DecorationSet, Extension, Italic, Mark, Node, Placeholder, Plugin, PluginKey, Text, UndoRedo } from "../bibliotheques/tiptap.js?v=94a52c5e3e";
+import { Bold, Decoration, DecorationSet, Extension, Italic, Mark, Node, Placeholder, Plugin, PluginKey, Text, UndoRedo } from "../bibliotheques/tiptap.js?v=c627855740";
 
 const Doc = Node.create({ name: "doc", topNode: true, content: "passage+" });
 
@@ -97,6 +97,46 @@ const Note = Mark.create({
   renderHTML: ({ HTMLAttributes }) => ["span", { ...HTMLAttributes, class: "note-auteur" }, 0],
 });
 
+/** @type {PluginKey<{ carte: Map<string, number>, decorations: DecorationSet }>} */
+export const cleSections = new PluginKey("sections");
+
+/**
+ * Colore le fond des paragraphes selon leur section. Un paragraphe sans rattachement suit celui qui le précède :
+ * un paragraphe coupé en deux garde sa couleur des deux côtés.
+ */
+const Sections = Extension.create({
+  name: "sections",
+  addProseMirrorPlugins() {
+    /** @param {NoeudPM} doc @param {Map<string, number>} carte */
+    const colorer = (doc, carte) => {
+      /** @type {Decoration[]} */
+      const decorations = [];
+      /** @type {number | undefined} */
+      let couleur;
+      doc.forEach((noeud, position) => {
+        couleur = carte.get(noeud.attrs["id"]) ?? couleur;
+        if (couleur !== undefined) decorations.push(Decoration.node(position, position + noeud.nodeSize, { class: `de-section couleur-${couleur}` }));
+      });
+      return DecorationSet.create(doc, decorations);
+    };
+    return [
+      new Plugin({
+        key: cleSections,
+        state: {
+          init: () => ({ carte: new Map(), decorations: DecorationSet.empty }),
+          apply(tr, precedent) {
+            /** @type {Map<string, number> | undefined} */
+            const carte = tr.getMeta(cleSections);
+            if (!carte && !tr.docChanged) return precedent;
+            return { carte: carte ?? precedent.carte, decorations: colorer(tr.doc, carte ?? precedent.carte) };
+          },
+        },
+        props: { decorations: (etat) => cleSections.getState(etat)?.decorations },
+      }),
+    ];
+  },
+});
+
 export const extensions = [
   Doc,
   NoeudPassage,
@@ -109,6 +149,7 @@ export const extensions = [
   UndoRedo,
   Placeholder.configure({ placeholder: "Commencez à écrire, ou collez votre texte." }),
   Marques,
+  Sections,
 ];
 
 const MARQUES = /** @type {const} */ ({ gras: "bold", italique: "italic", barre: "barre", surligne: "surligne", note: "note" });

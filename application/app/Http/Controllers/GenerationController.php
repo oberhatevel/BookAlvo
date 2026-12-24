@@ -117,11 +117,13 @@ class GenerationController extends Controller
             'verification' => ['etapes.*.enonceId' => 'required|uuid'],
             'resume', 'revision', 'sections' => ['etapes.*.chapitreId' => 'required|uuid'],
             'extrait', 'chapitre' => ['etapes.*.chapitreId' => 'required|uuid', 'etapes.*.section' => 'required|string|max:2000',
-                'etapes.*.referenceIds' => 'sometimes|list|max:200', 'etapes.*.referenceIds.*' => 'uuid'],
+                'etapes.*.referenceIds' => 'sometimes|list|max:200', 'etapes.*.referenceIds.*' => 'uuid',
+                // Section du plan détaillé visée : sert seulement à ranger le texte accepté.
+                'etapes.*.sectionId' => 'sometimes|uuid'],
         };
         $request->validate(['etapes' => ['required', 'list', 'max:'.(in_array($type, ['extrait', 'roue'], true) ? 1 : 50)], 'etapes.*' => 'array'] + $regles);
         // Une étape vide désigne tout le livre : la validation de Laravel l'omettrait.
-        $permis = ['passageIds' => 1, 'chapitreId' => 1, 'intention' => 1, 'sourceId' => 1, 'enonceId' => 1, 'section' => 1, 'referenceIds' => 1,
+        $permis = ['passageIds' => 1, 'chapitreId' => 1, 'intention' => 1, 'sourceId' => 1, 'enonceId' => 1, 'section' => 1, 'referenceIds' => 1, 'sectionId' => 1,
             'debut' => 1, 'fin' => 1, 'x' => 1, 'y' => 1, 'idee' => 1, 'avant' => 1, 'apres' => 1];
 
         return [$type, array_map(fn (array $e) => array_intersect_key($e, $permis), $request->input('etapes'))];
