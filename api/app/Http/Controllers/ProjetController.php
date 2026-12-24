@@ -52,6 +52,12 @@ class ProjetController extends Controller
             'planValide' => 'sometimes|boolean',
             'archive' => 'sometimes|boolean',
             'fournisseurIa' => 'sometimes|string|max:20',
+            'blocNotes' => 'sometimes|list|max:300',
+            'blocNotes.*' => 'array:id,titre,texte,creeLe',
+            'blocNotes.*.id' => 'required|uuid',
+            'blocNotes.*.titre' => 'present|nullable|string|max:200',
+            'blocNotes.*.texte' => 'present|nullable|string|max:20000',
+            'blocNotes.*.creeLe' => 'required|string|max:40',
         ]);
 
         return DB::transaction(function () use ($projet, $donnees) {
@@ -60,6 +66,10 @@ class ProjetController extends Controller
             if (isset($donnees['type']) && $donnees['type'] !== $modele->type
                 && ($contient('passages') || $contient('references_livre'))) {
                 throw new ErreurMetier('type_fige', 'Le type ne peut plus changer : ce livre a déjà du contenu.');
+            }
+            if (array_key_exists('blocNotes', $donnees)) {
+                $donnees['bloc_notes'] = $donnees['blocNotes'];
+                unset($donnees['blocNotes']);
             }
             if (isset($donnees['fournisseurIa'])) {
                 $choix = $donnees['fournisseurIa'];
@@ -181,10 +191,12 @@ class ProjetController extends Controller
             'passages.*.forme' => 'nullable|array:style,marques',
             'passages.*.forme.style' => 'sometimes|in:titre,citation,puce,scene',
             'passages.*.forme.marques' => 'sometimes|list|max:2000',
-            'passages.*.forme.marques.*' => 'array:de,a,type',
+            'passages.*.forme.marques.*' => 'array:de,a,type,note',
             'passages.*.forme.marques.*.de' => $entier,
             'passages.*.forme.marques.*.a' => $entier,
-            'passages.*.forme.marques.*.type' => 'required|in:gras,italique',
+            'passages.*.forme.marques.*.type' => 'required|in:gras,italique,barre,surligne,note',
+            // Remarque de l'auteur sur un passage : jamais exportée ni envoyée à l'IA.
+            'passages.*.forme.marques.*.note' => 'sometimes|string|max:2000',
 
             'enonces' => 'sometimes|list|max:1000',
             'enonces.*.id' => 'required|uuid|distinct',

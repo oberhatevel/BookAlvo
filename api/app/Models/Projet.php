@@ -17,6 +17,7 @@ class Projet extends Model
 
     protected $casts = [
         'brief' => 'array',
+        'bloc_notes' => 'array',
         'revision' => 'integer',
         'cout_ia' => 'integer',
         'plan_valide_le' => 'datetime',
@@ -38,6 +39,7 @@ class Projet extends Model
             'titre' => $this->titre,
             'brief' => $this->brief,
             'revision' => $this->revision ?? 0,
+            'blocNotes' => $this->bloc_notes ?? [],
             'planValideLe' => $this->plan_valide_le?->toIso8601String(),
             'archiveLe' => $this->archive_le?->toIso8601String(),
             'modifieLe' => $this->updated_at?->toIso8601String(),

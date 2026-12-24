@@ -264,3 +264,68 @@ export const nombre = (n) => n.toLocaleString("fr-FR");
 export const euros = (n) => (n > 0 && n < 5000 ? "moins de 0,01\u00a0€" : (n / 1e6).toLocaleString("fr-FR", { style: "currency", currency: "EUR" }));
 /** @param {number} n @param {string} mot @param {string} [s] */
 export const pluriel = (n, mot, s = `${mot}s`) => `${nombre(n)} ${n > 1 ? s : mot}`;
+
+/**
+ * Menu d'actions à l'endroit indiqué. Flèches pour parcourir, Entrée pour choisir, Échap pour fermer.
+ * Les entrées ne prennent pas le focus de l'éditeur à la souris : la sélection du texte est gardée.
+ * @param {{ x: number, y: number, libelle: string, clavier?: boolean, alaFermeture?: () => void }} o `clavier` : le menu prend le focus.
+ * @param {({ libelle: Enfant, action: () => void, inactif?: boolean | undefined, coche?: boolean | undefined, aide?: string | undefined } | "separateur" | false | null | undefined)[]} entrees
+ * @returns {() => void} la fonction qui ferme le menu
+ */
+export function ouvrirMenu({ x, y, libelle, clavier, alaFermeture }, entrees) {
+  document.querySelector(".menu-actions")?.dispatchEvent(new Event("fermer"));
+  /** @type {HTMLButtonElement[]} */
+  const boutons = [];
+  let choisi = false;
+  const fermer = () => {
+    if (!menu.isConnected) return;
+    menu.remove();
+    removeEventListener("pointerdown", dehors, true);
+    removeEventListener("scroll", fermer, true);
+    removeEventListener("resize", fermer);
+    if (!choisi) alaFermeture?.();
+  };
+  const dehors = (/** @type {Event} */ e) => {
+    if (!(e.target instanceof globalThis.Node && menu.contains(e.target))) fermer();
+  };
+  const menu = h("ul", {
+    class: "menu-actions", role: "menu", "aria-label": libelle, tabindex: "-1",
+    onkeydown: (/** @type {KeyboardEvent} */ e) => {
+      const actifs = boutons.filter((b) => !b.disabled);
+      const i = actifs.indexOf(/** @type {HTMLButtonElement} */ (document.activeElement));
+      const vers = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: actifs.length - 1 }[e.key];
+      if (vers !== undefined) {
+        e.preventDefault();
+        actifs[(vers + actifs.length) % actifs.length]?.focus();
+      } else if (e.key === "Escape" || e.key === "Tab") {
+        e.preventDefault();
+        e.stopPropagation();
+        fermer();
+      }
+    },
+  }, entrees.filter(Boolean).map((entree) => {
+    if (entree === "separateur" || !entree) return h("li", { role: "separator" });
+    const bouton = h("button", {
+      type: "button", role: entree.coche === undefined ? "menuitem" : "menuitemcheckbox", disabled: entree.inactif, title: entree.aide,
+      "aria-checked": entree.coche === undefined ? undefined : String(entree.coche),
+      onmousedown: (/** @type {Event} */ e) => e.preventDefault(),
+      onclick: () => {
+        choisi = true;
+        fermer();
+        entree.action();
+      },
+    }, entree.libelle);
+    boutons.push(bouton);
+    return h("li", { role: "none" }, bouton);
+  }));
+  menu.addEventListener("fermer", fermer);
+  document.body.append(menu);
+  const { width, height } = menu.getBoundingClientRect();
+  menu.style.left = `${Math.max(8, Math.min(x, innerWidth - width - 8))}px`;
+  menu.style.top = `${Math.max(8, Math.min(y, innerHeight - height - 8))}px`;
+  if (clavier) boutons.find((b) => !b.disabled)?.focus();
+  addEventListener("pointerdown", dehors, true);
+  addEventListener("scroll", fermer, true);
+  addEventListener("resize", fermer);
+  return fermer;
+}

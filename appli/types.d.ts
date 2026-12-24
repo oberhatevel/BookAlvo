@@ -16,12 +16,21 @@ export interface Brief {
   ton?: string;
 }
 
+/** Passage mis de côté, hors du livre. */
+export interface NoteMiseDeCote {
+  id: string;
+  titre: string | null;
+  texte: string | null;
+  creeLe: string;
+}
+
 export interface ResumeProjet {
   id: string;
   type: "documentaire" | "fiction";
   titre: string;
   brief: Brief | null;
   revision: number;
+  blocNotes: NoteMiseDeCote[];
   planValideLe: string | null;
   archiveLe: string | null;
   modifieLe: string;

@@ -61,7 +61,7 @@ export async function exporterWord(livre) {
       const debut = bornes[i - 1];
       const porte = (/** @type {string} */ type) => debut !== undefined && marques.some((m) => m.type === type && m.de <= debut && m.a >= fin);
       return [
-        ...(debut === undefined ? [] : [new d.TextRun({ text: p.texte.slice(debut, fin), bold: porte("gras"), italics: porte("italique") })]),
+        ...(debut === undefined ? [] : [new d.TextRun({ text: p.texte.slice(debut, fin), bold: porte("gras"), italics: porte("italique"), strike: porte("barre"), ...(porte("surligne") && { highlight: "yellow" }) })]),
         ...duPassage.filter((n) => n.position === fin).map((n) => {
           notes[++numero] = { children: [new d.Paragraph(n.texte)] };
           return new d.FootnoteReferenceRun(numero);

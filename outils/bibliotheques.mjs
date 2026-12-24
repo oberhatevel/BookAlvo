@@ -12,7 +12,7 @@ await build({
   stdin: {
     resolveDir: ".",
     contents: `
-      export { Editor, Extension, Node } from "@tiptap/core";
+      export { Editor, Extension, Mark, Node } from "@tiptap/core";
       export { default as Bold } from "@tiptap/extension-bold";
       export { default as Italic } from "@tiptap/extension-italic";
       export { default as Text } from "@tiptap/extension-text";

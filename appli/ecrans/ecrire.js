@@ -6,7 +6,7 @@
 import { api } from "../api.js";
 import { creerEditeur } from "../editeur/editeur.js";
 import { decrireFait } from "../livre/etat.js";
-import { champ, date, formulaire, h, nombre, ouvrirDialogue, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js";
+import { champ, date, dire, formulaire, h, nombre, ouvrirDialogue, ouvrirMenu, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js";
 import { lien, naviguer } from "../noyau/routeur.js";
 import { affirmation } from "./affirmation.js";
 import { lancerIa } from "./assistance.js";
@@ -14,7 +14,7 @@ import { champsFait, lireFait } from "./champs-fait.js";
 import { ETATS } from "./plan.js";
 
 const INTENTIONS = { plus_clair: "Plus clair", plus_court: "Plus court", plus_vivant: "Plus vivant", plus_soutenu: "Plus soutenu" };
-const PANNEAUX = /** @type {const} */ ({ verifier: "Vérifier", rediger: "Rédiger", historique: "Historique" });
+const PANNEAUX = /** @type {const} */ ({ verifier: "Vérifier", rediger: "Rédiger", historique: "Historique", notes: "Bloc-notes" });
 const sansDialogue = () => !document.querySelector("dialog[open]");
 
 /** @param {Livre} livre @returns {Vue} */
@@ -154,7 +154,129 @@ export function ecrire(livre) {
         h("button", { role: "tab", "aria-selected": String(panneau === v), onclick: () => { panneau = /** @type {keyof typeof PANNEAUX} */ (v); ouvrirPanneau(); } }, l)));
       if (panneau === "verifier") panneauVerifier();
       else if (panneau === "rediger") panneauRediger();
+      else if (panneau === "notes") panneauNotes();
       else panneauHistorique();
+    }
+
+    // --- Plan du chapitre ---
+    const planChapitre = h("details", { class: "plan-chapitre", open: true });
+    function dessinerPlan() {
+      const chapitre = livre.chapitres.find((c) => c.id === chapitreId);
+      if (!chapitre) return;
+      const cle = JSON.stringify([chapitre.titre, chapitre.objectif, chapitre.resume, chapitre.etat, !!livre.projet.planValideLe]);
+      if (planChapitre.dataset["cle"] === cle) return;
+      planChapitre.dataset["cle"] = cle;
+      remplir(planChapitre,
+        h("summary", null, "Plan de ce chapitre"),
+        h("dl", null,
+          h("div", null, h("dt", null, "Objectif"), h("dd", null, chapitre.objectif?.trim() || h("em", null, "Aucun objectif noté pour ce chapitre."))),
+          chapitre.resume?.trim() && h("div", null, h("dt", null, "Résumé"), h("dd", null, chapitre.resume)),
+          h("div", null, h("dt", null, "Avancement"), h("dd", null, `${ETATS[chapitre.etat]}${livre.projet.planValideLe ? "" : " · plan du livre non validé"}`)),
+        ),
+        h("p", null, lien(`/livre/${livre.id}/plan`, null, "Modifier dans le plan")),
+      );
+    }
+
+    // --- Menu d'actions : clic droit dans le texte, ou bouton « Actions » ---
+    /** @param {"developper" | "une_phrase"} intention */
+    const demanderIa = (intention) => {
+      if (!passageId) return dire("Placez le curseur dans un paragraphe.");
+      livre.vider();
+      lancerIa(livre, { type: "reformulation", etapes: [{ passageIds: [passageId], intention }] });
+    };
+    function annoter() {
+      const actuelle = editeur.note();
+      const saisie = h("textarea", { id: "note-auteur", rows: 4, maxlength: 2000 }, actuelle ?? "");
+      ouvrirDialogue({ titre: actuelle === null ? "Ajouter une note" : "Note sur ce passage", alaFermeture: () => editeur.reprendre() }, (fermer) => [
+        h("div", { class: "champ" }, h("label", { for: "note-auteur" }, "Votre note"), saisie,
+          h("small", null, "Visible de vous seul dans l'éditeur. Elle n'est ni exportée ni envoyée à l'IA.")),
+        h("p", { class: "actions" },
+          h("button", { onclick: () => { fermer(); editeur.annoter(saisie.value); } }, "Enregistrer la note"),
+          actuelle !== null && h("button", { class: "discret", onclick: () => { fermer(); editeur.annoter(""); } }, "Retirer la note"),
+          h("button", { class: "discret", onclick: () => fermer() }, "Annuler")),
+      ]);
+      saisie.focus();
+    }
+    /** @param {boolean} deplacer */
+    function mettreDeCote(deplacer) {
+      const texte = editeur.texteChoisi().trim();
+      if (!texte) return;
+      const titre = (texte.split("\n")[0] ?? "").slice(0, 60);
+      void enregistrerNotes([{ id: crypto.randomUUID(), titre, texte, creeLe: new Date().toISOString() }, ...livre.projet.blocNotes]).then((fait) => {
+        if (!fait) return;
+        if (deplacer) editeur.retirerSelection();
+        dire(deplacer ? "Passage déplacé dans le bloc-notes." : "Passage copié dans le bloc-notes.");
+      });
+    }
+    /** @param {number} x @param {number} y @param {boolean} clavier */
+    function menuActions(x, y, clavier) {
+      const choisi = !!editeur.texteChoisi().trim();
+      const sansChoix = choisi ? undefined : "Sélectionnez d'abord du texte.";
+      const sansParagraphe = passageId ? undefined : "Placez le curseur dans un paragraphe.";
+      const note = editeur.note();
+      /** @param {"italique" | "barre" | "surligne"} type @param {Enfant} libelle */
+      const forme = (type, libelle) => ({ libelle, coche: editeur.actif(type), inactif: !choisi, aide: sansChoix, action: () => editeur.basculer(type) });
+      ouvrirMenu({ x, y, clavier, libelle: "Actions sur le texte", alaFermeture: () => clavier && editeur.reprendre() }, [
+        forme("italique", h("i", null, "Italique")),
+        forme("barre", h("s", null, "Barré")),
+        forme("surligne", h("mark", null, "Surligné en jaune")),
+        { libelle: note === null ? "Ajouter une note…" : "Modifier la note…", inactif: !choisi && note === null, aide: note === null ? sansChoix : undefined, action: annoter },
+        "separateur",
+        { libelle: "Développer ce paragraphe avec l'IA…", inactif: !passageId, aide: sansParagraphe, action: () => demanderIa("developper") },
+        { libelle: "Résumer ce paragraphe en une phrase…", inactif: !passageId, aide: sansParagraphe, action: () => demanderIa("une_phrase") },
+        "separateur",
+        { libelle: "Copier dans le bloc-notes", inactif: !choisi, aide: sansChoix, action: () => mettreDeCote(false) },
+        { libelle: "Déplacer dans le bloc-notes", inactif: !choisi, aide: sansChoix, action: () => mettreDeCote(true) },
+      ]);
+    }
+    const pourActions = h("button", {
+      class: "discret", "aria-haspopup": "menu", onmousedown: (/** @type {Event} */ e) => e.preventDefault(),
+      onclick: () => {
+        const cadre = pourActions.getBoundingClientRect();
+        menuActions(cadre.left, cadre.bottom + 4, true);
+      },
+    }, "Actions");
+    editeur.montage.addEventListener("contextmenu", (e) => {
+      // Ctrl ou Maj : le menu du navigateur, pour ses suggestions d'orthographe.
+      if (e.ctrlKey || e.shiftKey || e.metaKey) return;
+      e.preventDefault();
+      // Ouvert au clavier, l'événement n'a pas de position.
+      const clavier = e.button !== 2 && !e.clientX && !e.clientY;
+      const cadre = editeur.montage.getBoundingClientRect();
+      menuActions(clavier ? cadre.left + 24 : e.clientX, clavier ? Math.max(cadre.top, 80) : e.clientY, clavier);
+    });
+
+    // --- Bloc-notes : passages mis de côté, hors du livre ---
+    /** @param {import("../types.d.ts").NoteMiseDeCote[]} notes @returns {Promise<boolean>} */
+    const enregistrerNotes = (notes) => livre.modifierProjet({ blocNotes: notes }).then(() => true, (e) => {
+      signaler(e);
+      return false;
+    });
+    function panneauNotes() {
+      const bloc = h("div", { style: "display: contents" });
+      const redessiner = zone(bloc, () => {
+        const notes = livre.projet.blocNotes;
+        /** @param {string} id @param {Partial<import("../types.d.ts").NoteMiseDeCote>} champs */
+        const modifier = (id, champs) => void enregistrerNotes(notes.map((n) => (n.id === id ? { ...n, ...champs } : n)));
+        return [
+          h("p", { class: "note" }, "Passages mis de côté. Ils ne font pas partie du livre : ni exportés, ni envoyés à l'IA."),
+          h("p", { class: "actions" }, h("button", { class: "discret", onclick: () => void enregistrerNotes([{ id: crypto.randomUUID(), titre: "", texte: "", creeLe: new Date().toISOString() }, ...notes]) }, "Nouvelle note")),
+          !notes.length && h("p", { class: "note" }, "Rien pour l'instant. Sélectionnez du texte, puis « Actions », ou un clic droit, et « Copier dans le bloc-notes »."),
+          h("ul", { class: "fiches bloc-notes" }, notes.map((n) => {
+            const titre = h("input", { type: "text", value: n.titre ?? "", maxlength: 200, placeholder: "Titre", "aria-label": "Titre de la note", onchange: () => modifier(n.id, { titre: titre.value }) });
+            const texte = h("textarea", { rows: Math.min(8, Math.max(2, Math.ceil((n.texte ?? "").length / 60))), maxlength: 20000, "aria-label": `Texte de la note ${n.titre ?? ""}`, onchange: () => modifier(n.id, { texte: texte.value }) }, n.texte ?? "");
+            return h("li", null,
+              titre, texte,
+              h("small", null, date(n.creeLe)),
+              h("p", { class: "actions" },
+                h("button", { class: "lien", disabled: !(n.texte ?? "").trim(), onmousedown: (/** @type {Event} */ e) => e.preventDefault(), onclick: () => { editeur.inserer(n.texte ?? ""); dire("Texte inséré à l'endroit du curseur."); } }, "Insérer au curseur"),
+                h("button", { class: "lien", onclick: () => { if (!(n.texte ?? "").trim() || confirm("Supprimer cette note ?")) void enregistrerNotes(notes.filter((x) => x.id !== n.id)); } }, "Supprimer"),
+              ));
+          })),
+        ];
+      }, () => JSON.stringify(livre.projet.blocNotes));
+      actualiserPanneau = (contenu) => contenu && redessiner();
+      remplir(zonePanneau, bloc);
     }
 
     function panneauVerifier() {
@@ -348,14 +470,15 @@ export function ecrire(livre) {
       gauche.aside,
       h("section", { class: "feuille" },
         h("div", { class: "commandes" },
-          pourPlan, pourContexte, pourConcentration,
+          pourPlan, pourContexte, pourConcentration, pourActions,
           h("button", { class: "discret", onclick: () => void livre.toutControler().then(() => naviguer(`/livre/${livre.id}/verifier`), signaler) }, "Relire"),
         ),
-        meta, titre, editeur.outils, editeur.montage,
+        meta, titre, planChapitre, editeur.outils, editeur.montage,
       ),
       droite.aside,
     );
     enTete();
+    dessinerPlan();
     ouvrirPanneau();
     editeur.actualiser(passageId);
 
@@ -373,6 +496,7 @@ export function ecrire(livre) {
       actualiser(contenu) {
         if (contenu) {
           enTete();
+          dessinerPlan();
           editeur.actualiser(passageId);
         }
         actualiserPanneau?.(contenu);

@@ -9,9 +9,11 @@ class Consignes
 
     private const INTENTIONS = [
         'plus_clair' => 'Plus clair', 'plus_court' => 'Plus court', 'plus_vivant' => 'Plus vivant', 'plus_soutenu' => 'Plus soutenu',
+        'developper' => 'Développer : étoffer cette idée en un paragraphe de quelques phrases, sans fait, nom ni chiffre qui ne figure pas déjà dans le livre',
+        'une_phrase' => 'Résumer ce paragraphe en une seule phrase',
     ];
 
-    public const TYPES_INTENTION = ['plus_clair', 'plus_court', 'plus_vivant', 'plus_soutenu'];
+    public const TYPES_INTENTION = ['plus_clair', 'plus_court', 'plus_vivant', 'plus_soutenu', 'developper', 'une_phrase'];
 
     public function __construct(private readonly Tarifs $tarifs) {}
 

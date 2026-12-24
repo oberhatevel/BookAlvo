@@ -342,6 +342,17 @@ Les étapes **E1 à E4** renvoient à la [feuille de route](#7-feuille-de-route)
 
 **Accepté si :** modifier le plan ne supprime aucun texte déjà écrit.
 
+### F04 bis. Écran « Écrire » : aides à l'auteur (en place)
+
+- **Plan du chapitre** affiché au-dessus du texte : objectif, résumé, avancement.
+- **Menu d'actions**, par clic droit dans le texte ou par le bouton « Actions » (clavier, tactile). Ctrl ou Maj + clic droit garde le menu du navigateur et ses suggestions d'orthographe.
+- **Mises en forme** : gras, italique, barré, surligné en jaune. L'export Word les conserve.
+- **Notes de l'auteur** sur un passage : visibles dans l'éditeur seulement, jamais exportées ni envoyées à l'IA.
+- **IA sur un paragraphe** : le développer, ou le résumer en une phrase. La proposition n'est appliquée qu'après accord, et l'ancienne version reste dans l'historique.
+- **Bloc-notes** du livre : passages copiés ou déplacés hors du texte, titrés librement, réinsérables au curseur. Jamais exportés ni envoyés à l'IA.
+
+À faire : plan détaillé interactif d'un chapitre, avec des options proposées par l'IA, des fiches de bible créées selon les choix, et le retour sur ces choix.
+
 ### F05. Rédaction assistée (E1 un chapitre, E2 livre complet, E3 fiction)
 
 - Écrire à la main ou générer un chapitre.

@@ -1,4 +1,4 @@
-export { Editor, Extension, Node } from "@tiptap/core";
+export { Editor, Extension, Mark, Node } from "@tiptap/core";
 export type { JSONContent } from "@tiptap/core";
 export { default as Bold } from "@tiptap/extension-bold";
 export { default as Italic } from "@tiptap/extension-italic";

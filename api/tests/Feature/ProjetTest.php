@@ -135,6 +135,23 @@ class ProjetTest extends TestCase
         $this->getJson("/api/projets/{$projet}")->assertJsonPath('passages.0.forme.marques.0.a', 5);
     }
 
+    public function test_surlignage_note_de_l_auteur_et_bloc_notes(): void
+    {
+        $this->auteur();
+        $projet = $this->projet();
+        $livre = $this->livre();
+        $marques = [['de' => 0, 'a' => 3, 'type' => 'surligne'], ['de' => 0, 'a' => 3, 'type' => 'barre'], ['de' => 1, 'a' => 2, 'type' => 'note', 'note' => 'À revoir']];
+        $this->envoyer($projet, 0, ['passages' => [['forme' => ['marques' => $marques]] + $livre['passages'][0]]] + $livre)->assertOk();
+        $this->getJson("/api/projets/{$projet}")->assertJsonPath('passages.0.forme.marques.2.note', 'À revoir');
+        $this->envoyer($projet, 1, ['passages' => [['forme' => ['marques' => [['de' => 0, 'a' => 1, 'type' => 'clignotant']]]] + $livre['passages'][0]]])->assertStatus(422);
+
+        $note = ['id' => (string) Str::uuid(), 'titre' => 'Mis de côté', 'texte' => 'Un passage.', 'creeLe' => '2026-12-24T10:00:00.000Z'];
+        $this->patchJson("/api/projets/{$projet}", ['blocNotes' => [$note]])->assertOk()->assertJsonPath('blocNotes.0.titre', 'Mis de côté');
+        $this->getJson("/api/projets/{$projet}")->assertJsonPath('projet.blocNotes.0.texte', 'Un passage.');
+        $this->patchJson("/api/projets/{$projet}", ['blocNotes' => [['id' => 'x'] + $note]])->assertStatus(422);
+        $this->patchJson("/api/projets/{$projet}", ['blocNotes' => []])->assertOk()->assertJsonPath('blocNotes', []);
+    }
+
     public function test_un_chapitre_avec_du_texte_ne_se_supprime_pas(): void
     {
         $this->auteur();

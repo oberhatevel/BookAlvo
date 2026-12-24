@@ -2,7 +2,7 @@
 /** @import { Forme, Passage } from "../../src/index.js" */
 /** @import { JSONContent, NoeudPM } from "../bibliotheques/tiptap.js" */
 /** @import { Marque, Paragraphe } from "../types.d.ts" */
-import { Bold, Decoration, DecorationSet, Extension, Italic, Node, Placeholder, Plugin, PluginKey, Text, UndoRedo } from "../bibliotheques/tiptap.js";
+import { Bold, Decoration, DecorationSet, Extension, Italic, Mark, Node, Placeholder, Plugin, PluginKey, Text, UndoRedo } from "../bibliotheques/tiptap.js";
 
 const Doc = Node.create({ name: "doc", topNode: true, content: "passage+" });
 
@@ -84,18 +84,35 @@ const Marques = Extension.create({
   },
 });
 
+const Barre = Mark.create({ name: "barre", parseHTML: () => [{ tag: "s" }, { tag: "del" }, { tag: "strike" }], renderHTML: () => ["s", 0] });
+const Surligne = Mark.create({ name: "surligne", parseHTML: () => [{ tag: "mark" }], renderHTML: () => ["mark", 0] });
+/** Remarque de l'auteur sur un passage : hors du livre, jamais exportée. */
+const Note = Mark.create({
+  name: "note",
+  inclusive: false,
+  addAttributes() {
+    return { texte: { default: "", parseHTML: (/** @type {HTMLElement} */ el) => el.getAttribute("data-note") ?? "", renderHTML: (/** @type {{ texte: string }} */ { texte }) => ({ "data-note": texte, title: texte }) } };
+  },
+  parseHTML: () => [{ tag: "span[data-note]" }],
+  renderHTML: ({ HTMLAttributes }) => ["span", { ...HTMLAttributes, class: "note-auteur" }, 0],
+});
+
 export const extensions = [
   Doc,
   NoeudPassage,
   Text,
   Bold,
   Italic,
+  Barre,
+  Surligne,
+  Note,
   UndoRedo,
   Placeholder.configure({ placeholder: "Commencez à écrire, ou collez votre texte." }),
   Marques,
 ];
 
-const MARQUES = /** @type {const} */ ({ gras: "bold", italique: "italic" });
+const MARQUES = /** @type {const} */ ({ gras: "bold", italique: "italic", barre: "barre", surligne: "surligne", note: "note" });
+const TYPES_MARQUE = /** @type {(keyof typeof MARQUES)[]} */ (Object.keys(MARQUES));
 
 /** @param {Passage[]} passages @returns {JSONContent} */
 export function versEditeur(passages) {
@@ -107,7 +124,7 @@ export function versEditeur(passages) {
       attrs: { id: p.id, style: p.forme?.style ?? null },
       content: bornes.slice(1).map((fin, i) => {
         const debut = bornes[i] ?? 0;
-        return { type: "text", text: p.texte.slice(debut, fin), marks: marques.filter((m) => m.de <= debut && m.a >= fin).map((m) => ({ type: MARQUES[m.type] })) };
+        return { type: "text", text: p.texte.slice(debut, fin), marks: marques.filter((m) => m.de <= debut && m.a >= fin).map((m) => ({ type: MARQUES[m.type], ...(m.type === "note" && { attrs: { texte: m.note ?? "" } }) })) };
       }),
     };
   });
@@ -122,11 +139,14 @@ export function depuisEditeur(doc) {
     /** @type {NonNullable<Forme["marques"]>} */
     const marques = [];
     noeud.forEach((texte, de) => {
-      for (const type of /** @type {const} */ (["gras", "italique"])) {
-        if (!texte.marks.some((m) => m.type.name === MARQUES[type])) continue;
+      for (const type of TYPES_MARQUE) {
+        const marque = texte.marks.find((m) => m.type.name === MARQUES[type]);
+        if (!marque) continue;
+        /** @type {string | undefined} */
+        const note = type === "note" ? marque.attrs["texte"] : undefined;
         const derniere = marques.findLast((m) => m.type === type);
-        if (derniere?.a === de) derniere.a += texte.nodeSize;
-        else marques.push({ de, a: de + texte.nodeSize, type });
+        if (derniere?.a === de && derniere.note === note) derniere.a += texte.nodeSize;
+        else marques.push({ de, a: de + texte.nodeSize, type, ...(note !== undefined && { note }) });
       }
     });
     /** @type {NonNullable<Forme["style"]> | null} */
