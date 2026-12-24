@@ -1,0 +1,183 @@
+// Panneau « Intensité » : action, émotion, complexité et description, du début à la fin du chapitre ou par section.
+// Estimation locale par défaut ; l'IA affine à la demande, et ses mesures valent tant que le paragraphe n'a pas changé.
+/** @import { Livre } from "../livre/livre.js" */
+/** @import { Mesure } from "../livre/intensite.js" */
+import { MESURES, empreinte, estimer, moyenne } from "../livre/intensite.js";
+import { h, pluriel, remplir, signaler } from "../noyau/dom.js";
+import { lancerIa } from "./assistance.js";
+import { pastilleSection, sectionsDuChapitre } from "./plan-detaille.js";
+
+const CLE = "bookalvo.intensite";
+const SVG = "http://www.w3.org/2000/svg";
+/** @param {string} nom @param {Record<string, string | number>} attributs @param {...SVGElement} enfants */
+const s = (nom, attributs, ...enfants) => {
+  const e = document.createElementNS(SVG, nom);
+  for (const [k, v] of Object.entries(attributs)) e.setAttribute(k, String(v));
+  e.append(...enfants);
+  return e;
+};
+const lire = () => {
+  try {
+    return { actif: false, vue: "chapitre", .../** @type {{ actif?: boolean, vue?: string }} */ (JSON.parse(localStorage.getItem(CLE) ?? "{}")) };
+  } catch {
+    return { actif: false, vue: "chapitre" };
+  }
+};
+/** @param {{ actif: boolean, vue: string }} r */
+const garder = (r) => {
+  try {
+    localStorage.setItem(CLE, JSON.stringify(r));
+  } catch { /* stockage refusé : le réglage vaut pour cette page */ }
+};
+
+/**
+ * Les paragraphes du chapitre avec leur mesure, leur section et leur origine.
+ * @param {Livre} livre @param {string} chapitreId
+ */
+export function mesurer(livre, chapitreId) {
+  const affinees = new Map((livre.projet.intensites[chapitreId]?.mesures ?? []).map((m) => [m.passageId, m]));
+  const sections = sectionsDuChapitre(livre, chapitreId);
+  const sectionDe = new Map(sections.flatMap((x) => x.passageIds.map((id) => /** @type {[string, typeof x]} */ ([id, x]))));
+  /** @type {(typeof sections)[number] | undefined} */
+  let courante;
+  return livre.moteur.passagesDuChapitre(livre.id, chapitreId).filter((p) => p.texte.trim()).map((p) => {
+    courante = sectionDe.get(p.id) ?? courante;
+    const ia = affinees.get(p.id);
+    const parIa = !!ia && ia.empreinte === empreinte(p.texte);
+    /** @type {Mesure} */
+    const mesure = parIa && ia ? { action: ia.action, emotion: ia.emotion, complexite: ia.complexite, description: ia.description } : estimer(p.texte);
+    return { id: p.id, mots: p.texte.trim().split(/\s+/).length, mesure, parIa, section: courante };
+  });
+}
+
+/**
+ * Range les mesures de l'IA dans le livre, liées au texte qu'elle a lu.
+ * @param {Livre} livre @param {string} chapitreId @param {import("../types.d.ts").Resultats["intensite"]["paragraphes"]} lignes
+ */
+export function garderMesures(livre, chapitreId, lignes) {
+  const textes = new Map(livre.moteur.passagesDuChapitre(livre.id, chapitreId).map((p) => [p.id, p.texte]));
+  const mesures = lignes.filter((l) => textes.has(l.passageId)).map((l) => ({ ...l, empreinte: empreinte(textes.get(l.passageId) ?? "") }));
+  return livre.modifierProjet({ intensites: { ...livre.projet.intensites, [chapitreId]: { analyseLe: new Date().toISOString(), mesures } } });
+}
+
+/**
+ * @param {Livre} livre @param {string} chapitreId @param {(passageId: string) => void} montrer
+ * @returns {{ element: HTMLElement, actualiser: () => void }}
+ */
+export function panneauIntensite(livre, chapitreId, montrer) {
+  const reglage = lire();
+  const element = h("div", { class: "intensite" });
+  let cleVue = "";
+
+  /** @param {ReturnType<typeof mesurer>} points */
+  const courbes = (points) => {
+    const L = 300;
+    const H = 46;
+    const pas = H + 30;
+    const hauteur = 4 * pas + 8;
+    const total = points.reduce((a, p) => a + p.mots, 0) || 1;
+    // L'abscisse suit la longueur du texte : un long paragraphe occupe plus de place.
+    let x = 0;
+    const places = points.map((p) => {
+      const largeur = (L * p.mots) / total;
+      const place = { x0: x, x1: x + largeur, milieu: x + largeur / 2 };
+      x += largeur;
+      return place;
+    });
+    const svg = s("svg", { viewBox: `-2 0 ${L + 4} ${hauteur}`, width: "100%", role: "img", "aria-label": "Intensité du début à la fin du chapitre" });
+    points.forEach((p, i) => {
+      const place = /** @type {(typeof places)[number]} */ (places[i]);
+      if (p.section) svg.append(s("rect", { x: place.x0, y: 14, width: place.x1 - place.x0 + 0.2, height: hauteur - 16, class: `bande couleur-${p.section.couleur}` }));
+    });
+    Object.keys(MESURES).forEach((cle, rang) => {
+      const c = /** @type {keyof Mesure} */ (cle);
+      const y = 40 + rang * pas;
+      const pts = points.map((p, i) => [/** @type {(typeof places)[number]} */ (places[i]).milieu, y + H - 4 - (p.mesure[c] / 10) * (H - 10)]);
+      const premier = pts[0];
+      const dernier = pts[pts.length - 1];
+      if (!premier || !dernier) return;
+      const trait = pts.length === 1 ? `M0,${premier[1]} L${L},${premier[1]}` : `M${pts.map(([a, b]) => `${a?.toFixed(1)},${b?.toFixed(1)}`).join(" L")}`;
+      const aire = pts.length === 1 ? `${trait} L${L},${y + H - 2} L0,${y + H - 2} Z` : `${trait} L${dernier[0]?.toFixed(1)},${y + H - 2} L${premier[0]?.toFixed(1)},${y + H - 2} Z`;
+      const nom = s("text", { x: 0, y: y - 6, class: "nom" });
+      nom.textContent = MESURES[c];
+      const valeur = s("text", { x: L, y: y - 6, class: "val", "text-anchor": "end" });
+      valeur.textContent = `moyenne ${moyenne(points.map((p) => p.mesure), points.map((p) => p.mots))[c].toLocaleString("fr-FR")} / 10`;
+      const sommet = points.reduce((m, p, i) => (p.mesure[c] > (points[m]?.mesure[c] ?? -1) ? i : m), 0);
+      const pic = pts[sommet];
+      svg.append(nom, valeur, s("path", { d: aire, class: "aire" }), s("path", { d: trait, class: "trait" }),
+        ...(pic ? [s("circle", { cx: pic[0] ?? 0, cy: pic[1] ?? 0, r: 3.5, class: "pic" })] : []));
+    });
+    // Zones cliquables, une par paragraphe, au-dessus de tout.
+    points.forEach((p, i) => {
+      const place = /** @type {(typeof places)[number]} */ (places[i]);
+      const zone = s("rect", { x: place.x0, y: 14, width: place.x1 - place.x0, height: hauteur - 16, class: "cible" });
+      const titre = s("title", {});
+      titre.textContent = `Paragraphe ${i + 1}${p.section ? `, ${p.section.section.titre}` : ""} : ${Object.entries(MESURES).map(([k, l]) => `${l.toLowerCase()} ${p.mesure[/** @type {keyof Mesure} */ (k)].toLocaleString("fr-FR")}`).join(", ")}${p.parIa ? " (IA)" : ""}`;
+      zone.append(titre);
+      zone.addEventListener("click", () => montrer(p.id));
+      svg.append(zone);
+    });
+    return [h("h3", null, "Du début à la fin du chapitre"), svg,
+      h("p", { class: "note" }, "Les bandes de couleur sont vos sections. Le point vert marque le sommet de chaque courbe. Un clic mène au paragraphe.")];
+  };
+
+  /** @param {Mesure} m */
+  const barres = (m) => Object.entries(MESURES).map(([cle, nom]) => {
+    const v = m[/** @type {keyof Mesure} */ (cle)];
+    return h("div", { class: "barre-mesure" }, h("span", null, nom), h("i", null, h("b", { style: `width: ${v * 10}%` })), h("em", null, v.toLocaleString("fr-FR", { minimumFractionDigits: 1 })));
+  });
+
+  /** @param {ReturnType<typeof mesurer>} points */
+  const parSection = (points) => {
+    /** @type {Map<string, typeof points>} */
+    const groupes = new Map();
+    for (const p of points) {
+      const cle = p.section?.section.id ?? "";
+      groupes.set(cle, [...(groupes.get(cle) ?? []), p]);
+    }
+    return [h("h3", null, "Moyenne sur 10"), ...[...groupes].map(([, liste]) => {
+      const section = liste[0]?.section;
+      const premier = liste[0]?.id;
+      return h("div", { class: `carte-mesure ${section ? `couleur-${section.couleur}` : ""}` },
+        h("button", { class: "lien", onclick: () => premier && montrer(premier) }, section ? [pastilleSection(section.couleur), `${section.numero}. ${section.section.titre}`] : "Texte hors section"),
+        barres(moyenne(liste.map((p) => p.mesure), liste.map((p) => p.mots))));
+    }),
+    groupes.size === 1 && groupes.has("") && h("p", { class: "note" }, "Ce chapitre n'a pas de section : créez un plan détaillé dans « Rédiger » pour comparer ses parties.")];
+  };
+
+  function dessiner() {
+    const points = reglage.actif ? mesurer(livre, chapitreId) : [];
+    const cle = JSON.stringify([reglage, points.map((p) => [p.id, p.mots, p.mesure, p.section?.section.id, p.section?.couleur])]);
+    if (cle === cleVue) return;
+    cleVue = cle;
+    const interrupteur = h("input", {
+      type: "checkbox", role: "switch", checked: reglage.actif,
+      onchange: () => { reglage.actif = interrupteur.checked; garder(reglage); dessiner(); },
+    });
+    /** @param {string} vue @param {string} nom */
+    const choix = (vue, nom) => h("button", { type: "button", "aria-pressed": String(reglage.vue === vue), onclick: () => { reglage.vue = vue; garder(reglage); dessiner(); } }, nom);
+    const parIa = points.filter((p) => p.parIa).length;
+    remplir(element,
+      h("label", { class: "bascule-roue" }, interrupteur, h("span", null, "Afficher l'intensité du texte")),
+      !reglage.actif && h("p", { class: "note" }, "Quatre mesures, paragraphe par paragraphe : action, émotion, complexité et description. Rien ne change dans votre texte."),
+      reglage.actif && points.length === 0 && h("p", { class: "note" }, "Ce chapitre n'a pas encore de texte."),
+      reglage.actif && points.length > 0 && [
+        h("div", { class: "segments", role: "group", "aria-label": "Vue" }, choix("chapitre", "Chapitre"), choix("sections", "Par section")),
+        reglage.vue === "sections" ? parSection(points) : courbes(points),
+        h("div", { class: "origine-mesures" },
+          h("p", { class: "note" }, parIa === 0 ? "Estimation calculée sur votre appareil, sans IA : elle repère le vocabulaire, la ponctuation et la longueur des phrases, pas le sens."
+            : parIa === points.length ? "Mesures affinées par l'IA pour tout le chapitre."
+              : `${pluriel(parIa, "paragraphe mesuré", "paragraphes mesurés")} par l'IA sur ${points.length} ; les autres, modifiés ou ajoutés depuis, sont estimés sans IA.`),
+          h("button", { class: "discret", onclick: () => { livre.vider(); lancerIa(livre, { type: "intensite", etapes: [{ chapitreId }] }); } }, parIa ? "Affiner à nouveau avec l'IA" : "Affiner avec l'IA"),
+          parIa > 0 && h("button", {
+            class: "lien", onclick: () => {
+              const { [chapitreId]: _retire, ...autres } = livre.projet.intensites;
+              void livre.modifierProjet({ intensites: autres }).catch(signaler);
+            },
+          }, "Revenir à l'estimation sans IA")),
+      ],
+    );
+  }
+  dessiner();
+  return { element, actualiser: dessiner };
+}

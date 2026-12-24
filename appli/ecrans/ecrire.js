@@ -14,9 +14,10 @@ import { champsFait, lireFait } from "./champs-fait.js";
 import { ETATS } from "./plan.js";
 import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattacher, sectionsDuChapitre } from "./plan-detaille.js";
 import { ouvrirRoue, pictoAlvo } from "./roue.js";
+import { panneauIntensite } from "./intensite.js";
 
 const INTENTIONS = { plus_clair: "Plus clair", plus_court: "Plus court", plus_vivant: "Plus vivant", plus_soutenu: "Plus soutenu" };
-const PANNEAUX = /** @type {const} */ ({ verifier: "Vérifier", rediger: "Rédiger", historique: "Historique", notes: "Bloc-notes" });
+const PANNEAUX = /** @type {const} */ ({ verifier: "Vérifier", rediger: "Rédiger", historique: "Historique", notes: "Bloc-notes", intensite: "Intensité" });
 const sansDialogue = () => !document.querySelector("dialog[open]");
 
 /** @param {Livre} livre @returns {Vue} */
@@ -171,6 +172,11 @@ export function ecrire(livre) {
       if (panneau === "verifier") panneauVerifier();
       else if (panneau === "rediger") panneauRediger();
       else if (panneau === "notes") panneauNotes();
+      else if (panneau === "intensite") {
+        const p = panneauIntensite(livre, chapitreId, (id) => { droite.basculer(false); editeur.montrer(id); });
+        actualiserPanneau = () => p.actualiser();
+        remplir(zonePanneau, p.element);
+      }
       else panneauHistorique();
     }
 

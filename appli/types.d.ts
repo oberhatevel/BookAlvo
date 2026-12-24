@@ -93,13 +93,15 @@ export interface ResumeProjet {
   personnages: Personnage[];
   /** Par identifiant de chapitre. */
   plansDetailles: Record<string, PlanDetaille>;
+  /** Mesures d'intensité affinées par l'IA, par chapitre. */
+  intensites: Record<string, { analyseLe: string; mesures: MesureIa[] }>;
   planValideLe: string | null;
   archiveLe: string | null;
   modifieLe: string;
 }
 
 export type TypeGeneration =
-  | "plan" | "sections" | "roue" | "faits" | "citations" | "bible" | "resume" | "verification" | "coherence"
+  | "plan" | "sections" | "roue" | "intensite" | "faits" | "citations" | "bible" | "resume" | "verification" | "coherence"
   | "correction" | "reformulation" | "extrait" | "chapitre" | "revision";
 
 export interface Generation {
@@ -271,7 +273,10 @@ export interface VersionPassage {
   creeLe: string;
 }
 
+export interface MesureIa { passageId: string; empreinte: string; action: number; emotion: number; complexite: number; description: number }
+
 export interface Resultats {
+  intensite: { paragraphes: Omit<MesureIa, "empreinte">[] };
   plan: { chapitres: { titre: string; objectif: string }[] };
   roue: { passageId: string; debut: number; fin: number; avant: string; texte: string; explication: string; chiffresAjoutes: string[] };
   sections: { sections: { titre: string; options: Omit<OptionDeSection, "id">[] }[] };

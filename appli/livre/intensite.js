@@ -1,0 +1,62 @@
+// Intensité d'un paragraphe, estimée dans le navigateur : action, émotion, complexité, description, de 0 à 10.
+// C'est une estimation par indices (vocabulaire, ponctuation, longueur des phrases), pas une lecture du sens :
+// l'analyse par l'IA, à la demande, la remplace paragraphe par paragraphe tant que le texte n'a pas changé.
+
+/** @typedef {{ action: number, emotion: number, complexite: number, description: number }} Mesure */
+
+export const MESURES = /** @type {const} */ ({ action: "Action", emotion: "Émotion", complexite: "Complexité", description: "Description" });
+
+// Débuts de mots, sans accents. « cour » couvre courir, courut, courait, course.
+const ACTION = "cour saut bond frapp cogn cri hurl ouvr ferm claqu tomb chut pouss tir attrap saisi lanc jet fui fuit fuy surg arrach heurt bouscul gliss grimp roul plong fonc ruer rua precipit degain brandi gifl mord griff tranch coup explos eclat bris cass tu poursui rattrap esquiv ripost attaqu combat lutt batt echapp enfui demarr freina accel tourn retourn lev dress recul avanc entr sorti arriv parti partit depart rejoign brusqu soudain aussitot vite hate depech".split(" ");
+const EMOTION = "peur effro terr angoiss anxi inqui pani crain trembl frisson joie joy heureu bonheur ravi soulag espoir esper desesp trist chagrin pleur larm sanglot souffr douleur doulour mal coler rage furi fureur hain detest jalou honte honteu coupab regret remord amour aim ador tendr caress embrass coeur ame seul solitu abandon manqu nostalg emu emo emotion boulevers touch sourir sourit rire riait rit eclat gorge nou serr etouff soupir desir envie orgueil fier fierte humili melancol degout ecoeur surpris stupe sider choc pitie compass merci pardon helas".split(" ");
+const DESCRIPTION = "couleur rouge bleu vert jaune noir blanc gris brun dore argent pale sombre clair lumie lueur ombre obscur brill luis terne odeur parfum senteur gout saveur bruit silence murmur rumeur son froid chaud tiede humide sec rugueu lisse doux mur fenetre porte plafond plancher sol toit facade rue ruelle place quai pont ciel nuage soleil lune etoil pluie vent brume brouillard neige arbre feuill herbe fleur jardin foret colline montagne mer riviere fleuve vague sable pierre bois metal verre tissu velours cuir meubl table chaise fauteuil lit lampe rideau tapis miroir tableau visage yeux regard cheveu barbe main doigt epaule silhouette vetement robe manteau chapeau long large etroit haut bas vaste petit grand immense minuscul ancien vieux vieil neuf epais mince rond carre".split(" ");
+const LIAISONS = new Set("que qui dont lequel laquelle lesquels lesquelles auquel duquel ou quoique puisque lorsque tandis alors cependant neanmoins toutefois pourtant ainsi donc car or afin parce bien si comme quand depuis pendant malgre selon".split(" "));
+const ETATS = new Set("etait etaient semblait semblaient paraissait paraissaient avait avaient ressemblait ressemblaient".split(" "));
+
+/** @param {string} t */
+const sansAccents = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe");
+/** @param {string[]} mots @param {string[]} debuts */
+const compter = (mots, debuts) => mots.reduce((n, m) => n + (m.length > 2 && debuts.some((d) => m.startsWith(d) && (d.length > 3 || m.length <= d.length + 5)) ? 1 : 0), 0);
+/** Ramène une densité entre 0 et 10, avec un plafond doux. @param {number} x @param {number} moitie valeur qui donne 5 */
+const noter = (x, moitie) => Math.round(100 * (1 - Math.pow(0.5, Math.max(0, x) / moitie))) / 10;
+
+/** @param {string} texte @returns {Mesure} */
+export function estimer(texte) {
+  const net = sansAccents(texte);
+  const mots = net.match(/[a-z]+/g) ?? [];
+  const n = mots.length;
+  if (n < 3) return { action: 0, emotion: 0, complexite: 0, description: 0 };
+  const phrases = Math.max(1, (texte.match(/[.!?…]+(?=\s|$|[»"])/g) ?? []).length);
+  const parPhrase = n / phrases;
+  const part = (/** @type {number} */ k) => k / n;
+  const dialogue = /^\s*[—–-]\s|[«“"]/.test(texte) ? 1 : 0;
+  const vifs = (texte.match(/[!?]/g) ?? []).length / phrases;
+  const longs = mots.filter((m) => m.length >= 9).length;
+  const virgules = (texte.match(/[,;:]/g) ?? []).length / phrases;
+  const imparfaits = mots.filter((m) => m.length > 5 && /(ait|aient)$/.test(m)).length + mots.filter((m) => ETATS.has(m)).length;
+  const passesSimples = mots.filter((m) => m.length > 4 && /(a|erent|irent|urent|it|ut)$/.test(m) && !/(ait|ment|tion|ant|ent)$/.test(m.replace(/(erent|irent|urent)$/, ""))).length;
+
+  // Des phrases courtes portent l'action ; de longues phrases à l'imparfait portent la description.
+  const brievete = Math.max(0, (18 - parPhrase) / 18);
+  return {
+    action: noter(part(compter(mots, ACTION)) + part(passesSimples) * 0.35 + brievete * 0.035 + vifs * 0.01, 0.07),
+    emotion: noter(part(compter(mots, EMOTION)) + vifs * 0.03 + dialogue * 0.01, 0.055),
+    complexite: noter((parPhrase - 6) / 60 + part(longs) * 0.5 + part(mots.filter((m) => LIAISONS.has(m)).length) * 0.5 + virgules * 0.02, 0.2),
+    description: noter(part(compter(mots, DESCRIPTION)) + part(imparfaits) * 0.35 - dialogue * 0.02, 0.075),
+  };
+}
+
+/** Empreinte courte d'un texte : une mesure de l'IA ne vaut que pour le texte qu'elle a lu. @param {string} texte */
+export function empreinte(texte) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < texte.length; i++) h = Math.imul(h ^ texte.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(16).padStart(8, "0") + texte.length.toString(16);
+}
+
+/** @param {Mesure[]} mesures @param {number[]} poids @returns {Mesure} */
+export function moyenne(mesures, poids) {
+  const total = poids.reduce((a, b) => a + b, 0) || 1;
+  /** @param {keyof Mesure} c */
+  const m = (c) => Math.round(10 * mesures.reduce((s, x, i) => s + x[c] * (poids[i] ?? 0), 0) / total) / 10;
+  return { action: m("action"), emotion: m("emotion"), complexite: m("complexite"), description: m("description") };
+}

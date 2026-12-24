@@ -9,6 +9,7 @@ import { dire, h, pluriel, remplir, signaler, statut, zone } from "../noyau/dom.
 import { lien } from "../noyau/routeur.js";
 import { lancerIa, nature } from "./assistance.js";
 import { ajouterASection, garderPlan } from "./plan-detaille.js";
+import { garderMesures } from "./intensite.js";
 import { decrireReglage, ouvrirRoue } from "./roue.js";
 
 /** @param {Livre} livre @param {Generation} g @param {() => void} fermer @returns {Enfant} */
@@ -27,6 +28,7 @@ export function resultatIa(livre, g, fermer) {
       case "faits": return faits(livre, lire("faits").flatMap((r) => r.enonces), fermer);
       case "citations": return citations(livre, lire("citations"), fermer);
       case "bible": return bible(livre, lire("bible").flatMap((r) => r.elements), fermer);
+      case "intensite": return intensite(livre, g, lire("intensite").flatMap((r) => r.paragraphes), fermer);
       case "resume": return resume(livre, g, lire("resume")[0]?.resume ?? "", fermer);
       case "verification": return avis(livre, lire("verification")[0]);
       case "coherence": return ecarts(livre, lire("coherence").flatMap((r) => r.ecarts), fermer);
@@ -345,5 +347,19 @@ function redaction(livre, g, resultats, fermer) {
       }, dansUneSection ? "Ajouter dans cette section" : vide ? "Ajouter au chapitre" : "Ajouter à la fin du chapitre"),
       h("button", { class: "discret", onclick: fermer }, "Garder pour plus tard"),
     ),
+  ];
+}
+
+/** @param {Livre} livre @param {Generation} g @param {Resultats["intensite"]["paragraphes"]} lignes @param {() => void} fermer */
+function intensite(livre, g, lignes, fermer) {
+  const chapitreId = g.etapes[0]?.entree.chapitreId;
+  return [
+    h("p", null, `L'IA a noté ${pluriel(lignes.length, "paragraphe", "paragraphes")} sur quatre mesures. Ces notes remplacent l'estimation tant que le paragraphe n'est pas modifié.`),
+    h("div", { class: "actions" },
+      h("button", {
+        disabled: !chapitreId || lignes.length === 0,
+        onclick: () => chapitreId && void garderMesures(livre, chapitreId, lignes).then(() => { dire("Mesures de l'IA affichées dans « Intensité »."); fermer(); }, signaler),
+      }, "Utiliser ces mesures"),
+      h("button", { class: "discret", onclick: fermer }, "Garder l'estimation")),
   ];
 }

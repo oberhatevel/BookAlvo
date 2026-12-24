@@ -497,6 +497,28 @@ mkdirSync(DOSSIER, { recursive: true });
     await page.keyboard.press("Control+z");
     assert.equal(await editeur.locator("p.couleur-2").count(), 1);
     assert.equal(await editeur.locator("p.couleur-1").count(), 1);
+    // Intensité : éteinte par défaut, estimée sans IA, puis affinée par l'IA à la demande.
+    await page.getByRole("tab", { name: "Intensité" }).click();
+    assert.equal(await page.locator(".intensite svg").count(), 0);
+    await page.getByRole("switch", { name: "Afficher l'intensité du texte" }).check();
+    await page.locator(".intensite svg .trait").first().waitFor();
+    assert.equal(await page.locator(".intensite svg .trait").count(), 4);
+    assert.ok(await page.locator(".intensite svg .bande").count() >= 2);
+    await page.getByText(/Estimation calculée sur votre appareil, sans IA/).waitFor();
+    await capture("7a3-intensite");
+    await bouton("Par section").click();
+    assert.ok(await page.locator(".carte-mesure").count() >= 2);
+    await bouton("Affiner avec l'IA").click();
+    await lancer();
+    await bouton("Utiliser ces mesures").click();
+    await page.getByText("Mesures affinées par l'IA pour tout le chapitre.").waitFor();
+    // La simulation note l'action à 9 partout.
+    assert.equal(await page.locator(".carte-mesure .barre-mesure em").first().innerText(), "9,0");
+    await capture("7a3-intensite-sections");
+    await bouton("Revenir à l'estimation sans IA").click();
+    await page.getByText(/Estimation calculée sur votre appareil, sans IA/).waitFor();
+    await page.getByRole("switch", { name: "Afficher l'intensité du texte" }).uncheck();
+    await page.getByRole("tab", { name: "Rédiger" }).click();
     // Insérer puis supprimer une section.
     await bouton("Ajouter une section").click();
     await dialogue.getByLabel("Titre de la section").fill("Épilogue");

@@ -15,6 +15,7 @@ export const FONCTIONS = {
   faits: { titre: "Affirmations repérées", effet: "L'IA relève les phrases qui énoncent un fait vérifiable." },
   citations: { titre: "Preuves proposées", effet: "L'IA relève des extraits dans la source. Chaque extrait est ensuite recherché mot pour mot dans le document." },
   bible: { titre: "Éléments pour la bible", effet: "L'IA relève les personnages, lieux et événements déjà établis dans votre texte." },
+  intensite: { titre: "Intensité du chapitre", effet: "L'IA note chaque paragraphe : action, émotion, complexité, description. Votre texte ne change pas." },
   resume: { titre: "Résumé de chapitre", effet: "L'IA résume le chapitre. Ce résumé l'aidera à rédiger les suivants." },
   verification: { titre: "Avis sur une affirmation", effet: "L'IA compare le sens de votre phrase à vos références confirmées. Son avis ne change pas le résultat du contrôle." },
   coherence: { titre: "Contradictions possibles", effet: "L'IA relit tout le livre et signale les passages qui semblent s'opposer." },
