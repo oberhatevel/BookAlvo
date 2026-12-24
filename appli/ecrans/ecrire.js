@@ -12,7 +12,7 @@ import { affirmation } from "./affirmation.js";
 import { lancerIa } from "./assistance.js";
 import { champsFait, lireFait } from "./champs-fait.js";
 import { ETATS } from "./plan.js";
-import { blocPlanDetaille, clePlan } from "./plan-detaille.js";
+import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattacher, sectionsDuChapitre } from "./plan-detaille.js";
 import { ouvrirRoue, pictoAlvo } from "./roue.js";
 
 const INTENTIONS = { plus_clair: "Plus clair", plus_court: "Plus court", plus_vivant: "Plus vivant", plus_soutenu: "Plus soutenu" };
@@ -111,6 +111,7 @@ export function ecrire(livre) {
     const editeur = creerEditeur({
       livre,
       chapitreId,
+      sections: () => couleursDesPassages(livre, chapitreId),
       selectionner(s) {
         if (selection.passageId === s.passageId && selection.texte === s.texte && selection.debut === s.debut) return;
         selection = s;
@@ -139,13 +140,26 @@ export function ecrire(livre) {
       if (!chapitre) return;
       meta.textContent = `Chapitre ${livre.chapitres.indexOf(chapitre) + 1} · ${ETATS[chapitre.etat]} · ${pluriel(livre.mots(chapitreId), "mot")}`;
       titre.textContent = chapitre.titre;
-      const cle = JSON.stringify(livre.chapitres.map((c) => [c.id, c.titre]));
+      const sections = sectionsDuChapitre(livre, chapitreId);
+      const cle = JSON.stringify([livre.chapitres.map((c) => [c.id, c.titre]), sections.map((s) => [s.section.id, s.section.titre, s.passageIds[0] ?? null])]);
       if (menu.dataset["cle"] === cle) return;
       menu.dataset["cle"] = cle;
       remplir(menu, livre.chapitres.map((c, i) => {
         const a = lien(`/livre/${livre.id}/ecrire/${c.id}`, { "aria-current": c.id === chapitreId && "page" }, `${i + 1}. ${c.titre}`);
         a.addEventListener("click", () => gauche.basculer(false));
-        return h("li", null, a);
+        // Les sections du chapitre ouvert, aux couleurs du texte.
+        return h("li", null, a, c.id === chapitreId && sections.length > 0 && h("ol", { class: "sections-du-chapitre" }, sections.map((s) =>
+          h("li", null, h("button", {
+            class: `lien-section couleur-${s.couleur}`, title: s.redigee ? "Voir dans le texte" : "Section à rédiger",
+            onclick: () => {
+              gauche.basculer(false);
+              const premier = s.passageIds[0];
+              if (premier) return editeur.montrer(premier);
+              panneau = "rediger";
+              ouvrirPanneau();
+              droite.basculer(true);
+            },
+          }, pastilleSection(s.couleur), h("span", null, `${s.numero}. ${s.section.titre}`), !s.redigee && h("small", null, "à rédiger"))))));
       }));
     }
 
@@ -237,6 +251,17 @@ export function ecrire(livre) {
         { libelle: "Développer ce paragraphe avec l'IA…", inactif: !passageId, aide: sansParagraphe, action: () => demanderIa("developper") },
         { libelle: "Résumer ce paragraphe en une phrase…", inactif: !passageId, aide: sansParagraphe, action: () => demanderIa("une_phrase") },
         "separateur",
+        sectionsDuChapitre(livre, chapitreId).length > 0 && {
+          libelle: "Rattacher ce paragraphe à une section…", inactif: !passageId, aide: sansParagraphe,
+          action: () => {
+            const id = passageId;
+            if (!id) return;
+            ouvrirMenu({ x, y, clavier: true, libelle: "Sections du chapitre", alaFermeture: () => editeur.reprendre() }, sectionsDuChapitre(livre, chapitreId).map((s) => ({
+              libelle: [pastilleSection(s.couleur), `${s.numero}. ${s.section.titre}`], coche: s.passageIds.includes(id),
+              action: () => void rattacher(livre, chapitreId, s.section.id, [id]).then(() => dire(`Paragraphe rattaché à la section ${s.numero}. Les paragraphes qui le suivent prennent sa couleur.`), signaler),
+            })));
+          },
+        },
         { libelle: "Copier dans le bloc-notes", inactif: !choisi, aide: sansChoix, action: () => mettreDeCote(false) },
         { libelle: "Déplacer dans le bloc-notes", inactif: !choisi, aide: sansChoix, action: () => mettreDeCote(true) },
       ]);
@@ -411,7 +436,7 @@ export function ecrire(livre) {
         );
       }, () => JSON.stringify([!!livre.projet.planValideLe, confirmees().map((r) => [r.id, r.version])]));
       const detail = h("div", { style: "display: contents" });
-      const redessinerDetail = zone(detail, () => blocPlanDetaille(livre, chapitreId), () => clePlan(livre, chapitreId));
+      const redessinerDetail = zone(detail, () => blocPlanDetaille(livre, chapitreId, (id) => { droite.basculer(false); editeur.montrer(id); }), () => clePlan(livre, chapitreId));
       actualiserPanneau = (contenu) => contenu && (redessiner(), redessinerDetail());
       remplir(zonePanneau, detail, h("h2", null, "Rédaction libre"), bloc, h("p", { class: "note" }, lien(`/livre/${livre.id}/assistance`, null, "Retrouver les textes déjà proposés")));
     }

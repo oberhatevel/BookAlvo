@@ -66,6 +66,8 @@ export interface SectionDetaillee {
   choix: string | null;
   /** Fiches de bible créées par ce choix, avec leur contenu d'origine. */
   fiches: { id: string; contenu: string }[];
+  /** Paragraphes rattachés à cette section. Ceux qui les suivent sans rattachement en font partie aussi. */
+  passageIds?: string[];
 }
 
 export interface PlanDetaille {
@@ -110,7 +112,7 @@ export interface Generation {
   etapes: {
     position: number;
     statut: "a_faire" | "en_cours" | "reussie" | "echouee";
-    entree: { chapitreId?: string; passageIds?: string[]; section?: string } & Partial<ReglageRoue> & { debut?: number; fin?: number };
+    entree: { chapitreId?: string; passageIds?: string[]; section?: string; sectionId?: string } & Partial<ReglageRoue> & { debut?: number; fin?: number };
     /** Déjà contrôlé par le serveur : citations retrouvées, numéros connus. */
     resultat: Record<string, unknown> | null;
     tentatives: number;

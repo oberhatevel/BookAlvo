@@ -467,10 +467,49 @@ mkdirSync(DOSSIER, { recursive: true });
     await page.reload();
     await page.getByRole("tab", { name: "Rédiger" }).click();
     assert.equal(await optionB.isChecked(), true);
+    // La section 2 est rédigée la première, puis la section 1 : le texte se range dans l'ordre des sections.
+    await page.getByRole("radio", { name: /Option A/ }).nth(1).check();
+    await page.getByText("Choix retenu : Option A.").waitFor();
+    await bouton("Rédiger la section 2").click();
+    await lancer();
+    await bouton("Ajouter dans cette section").click();
+    await page.getByText("Texte ajouté à sa place, dans la couleur de sa section.").waitFor();
     await bouton("Rédiger la section 1").click();
     await lancer();
     await dialogue.getByText(/\[Simulation\] \[Simulation\] Ouverture : Option B/).waitFor();
-    await page.keyboard.press("Escape");
+    await bouton("Ajouter dans cette section").click();
+    await editeur.locator("p.couleur-1").waitFor();
+    const ordre = await editeur.locator("p").evaluateAll((l) => l.map((p) => (/couleur-(\d)/.exec(p.className) ?? [])[1] ?? "-").join(""));
+    assert.match(ordre, /^-*12$/, `ordre des sections dans le texte : ${ordre}`);
+    // Rédigées, les sections se replient et n'offrent plus de bouton « Rédiger ».
+    assert.equal(await page.getByRole("button", { name: /^Rédiger la section/ }).count(), 0);
+    assert.equal(await page.locator(".sections-detaillees details[open]").count(), 0);
+    // À gauche, les mêmes sections, aux mêmes couleurs.
+    assert.deepEqual(await page.locator(".sections-du-chapitre .lien-section").evaluateAll((l) => l.map((b) => /couleur-\d/.exec(b.className)[0])), ["couleur-1", "couleur-2"]);
+    // Un paragraphe coupé en deux garde la couleur de sa section.
+    // Une pause : sinon « annuler » regrouperait la coupure avec l'ajout du texte qui la précède.
+    await page.waitForTimeout(900);
+    await editeur.locator("p.couleur-2").click();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    assert.equal(await editeur.locator("p.couleur-2").count(), 2);
+    await page.keyboard.press("Control+z");
+    assert.equal(await editeur.locator("p.couleur-2").count(), 1);
+    assert.equal(await editeur.locator("p.couleur-1").count(), 1);
+    // Insérer puis supprimer une section.
+    await bouton("Ajouter une section").click();
+    await dialogue.getByLabel("Titre de la section").fill("Épilogue");
+    await bouton("Ajouter la section").click();
+    await page.locator(".sections-du-chapitre").getByText("3. Épilogue").waitFor();
+    await bouton("Rédiger la section 3").waitFor();
+    await capture("7a2-sections");
+    page.once("dialog", (d) => d.accept());
+    await page.locator(".sections-detaillees > li").nth(2).getByRole("button", { name: "Supprimer la section" }).click();
+    await page.locator(".sections-du-chapitre").getByText("3. Épilogue").waitFor({ state: "detached" });
+    await enregistre();
+    await page.reload();
+    await editeur.locator("p.couleur-1").waitFor();
     await page.getByRole("tab", { name: "Vérifier" }).click();
 
     etape("bible : fiche de personnage complétée en deux fois, ennéagramme");

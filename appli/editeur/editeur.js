@@ -5,19 +5,23 @@ import { Editor } from "../bibliotheques/tiptap.js";
 import { etatEnonce } from "../livre/etat.js";
 import { h, signaler } from "../noyau/dom.js";
 import { actualiser as transmettrePassage, reconcilier } from "./reconcilier.js";
-import { cleMarques, depuisEditeur, extensions, versEditeur } from "./schema.js";
+import { cleMarques, cleSections, depuisEditeur, extensions, versEditeur } from "./schema.js";
 
 const INTERNE = "bookalvo";
 /** Mises en forme que l'auteur peut poser sur une sélection. */
 const MARQUES = /** @type {const} */ ({ gras: "bold", italique: "italic", barre: "barre", surligne: "surligne" });
 const STYLES = { "": "Texte", titre: "Intertitre", citation: "Citation", puce: "Liste", scene: "Séparation de scène" };
 
-/** @param {{ livre: Livre, chapitreId: string, selectionner: (s: Selection) => void }} o */
-export function creerEditeur({ livre, chapitreId, selectionner }) {
+/**
+ * @param {{ livre: Livre, chapitreId: string, selectionner: (s: Selection) => void, sections?: () => Map<string, number> }} o
+ *   `sections` : pour chaque paragraphe rattaché, le numéro de couleur de sa section.
+ */
+export function creerEditeur({ livre, chapitreId, selectionner, sections }) {
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let attente;
   let vueTexte = livre.versionTexte;
   let cleAffichee = "";
+  let cleSectionsAffichee = "";
   const montage = h("div");
   const contenu = () => versEditeur(livre.moteur.passagesDuChapitre(livre.id, chapitreId));
   const dansLeChapitre = (/** @type {string} */ id) => {
@@ -137,6 +141,12 @@ export function creerEditeur({ livre, chapitreId, selectionner }) {
       if (vueTexte !== livre.versionTexte) {
         vueTexte = livre.versionTexte;
         editor.chain().setMeta(INTERNE, true).setContent(contenu(), { emitUpdate: false }).run();
+      }
+      const carte = sections?.() ?? new Map();
+      const cleCarte = JSON.stringify([...carte]) + livre.versionTexte;
+      if (cleCarte !== cleSectionsAffichee) {
+        cleSectionsAffichee = cleCarte;
+        editor.view.dispatch(editor.state.tr.setMeta(cleSections, carte).setMeta("addToHistory", false));
       }
       if (attente !== undefined) return;
       /** @type {Marque[]} */

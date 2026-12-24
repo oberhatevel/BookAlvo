@@ -357,6 +357,8 @@ Les étapes **E1 à E4** renvoient à la [feuille de route](#7-feuille-de-route)
   - Dans un roman, le choix ajoute ses éléments à la bible, confirmés puisque l'auteur les a choisis. Ces fiches n'ont pas de fait contrôlable tant que l'auteur ne les complète pas.
   - Changer de choix retire les fiches de l'ancien, sauf celles que l'auteur a retouchées ; ce qui s'appuyait sur une fiche retirée passe « à réexaminer ».
   - Dans un ouvrage documentaire, aucune fiche n'est créée : les références ne viennent que des sources.
+  - Le texte accepté pour une section lui est rattaché et se range dans l'ordre des sections. Chaque section a une couleur, la même en fond du texte, dans la colonne « Chapitres » à gauche et dans « Rédiger » à droite. Un paragraphe sans rattachement suit la couleur de celui qui le précède.
+  - Une section rédigée se replie et n'offre plus de bouton « Rédiger ». On peut insérer ou supprimer une section, et rattacher à la main un paragraphe à une section par le menu d'actions.
 
 ### F05. Rédaction assistée (E1 un chapitre, E2 livre complet, E3 fiction)
 

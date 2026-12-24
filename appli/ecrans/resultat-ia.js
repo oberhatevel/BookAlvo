@@ -8,7 +8,7 @@ import { decrireFait } from "../livre/etat.js";
 import { dire, h, pluriel, remplir, signaler, statut, zone } from "../noyau/dom.js";
 import { lien } from "../noyau/routeur.js";
 import { lancerIa, nature } from "./assistance.js";
-import { garderPlan } from "./plan-detaille.js";
+import { ajouterASection, garderPlan } from "./plan-detaille.js";
 import { decrireReglage, ouvrirRoue } from "./roue.js";
 
 /** @param {Livre} livre @param {Generation} g @param {() => void} fermer @returns {Enfant} */
@@ -316,6 +316,10 @@ function revision(livre, resultat, fermer) {
 /** @param {Livre} livre @param {Generation} g @param {Resultats["redaction"][]} resultats @param {() => void} fermer */
 function redaction(livre, g, resultats, fermer) {
   const chapitreId = g.etapes[0]?.entree.chapitreId;
+  const sectionId = g.etapes.length === 1 ? g.etapes[0]?.entree.sectionId : undefined;
+  const dansUneSection = !!chapitreId && !!sectionId && !!livre.projet.plansDetailles[chapitreId]?.sections.some((s) => s.id === sectionId);
+  // Dans un chapitre encore vide, il n'y a pas de « fin » : le libellé le dit simplement.
+  const vide = !chapitreId || !livre.moteur.passagesDuChapitre(livre.id, chapitreId).some((p) => p.texte.trim());
   const paragraphes = resultats.flatMap((r) => r.paragraphes);
   const manques = resultats.flatMap((r) => r.manques);
   const references = new Map(livre.moteur.references(livre.id).map((r) => [r.id, r.faits[0] ? decrireFait(r.faits[0]) : r.contenu]));
@@ -333,11 +337,12 @@ function redaction(livre, g, resultats, fermer) {
         disabled: !chapitreId || !livre.chapitres.some((c) => c.id === chapitreId),
         onclick: () => {
           if (!chapitreId) return;
-          livre.ajouterBlocs(chapitreId, paragraphes.map(({ texte }) => ({ texte })));
-          dire("Texte ajouté à la fin du chapitre.");
-          fermer();
+          void ajouterASection(livre, chapitreId, sectionId, paragraphes.map(({ texte }) => ({ texte }))).then((rangee) => {
+            dire(rangee ? "Texte ajouté à sa place, dans la couleur de sa section." : vide ? "Texte ajouté au chapitre." : "Texte ajouté à la fin du chapitre.");
+            fermer();
+          }, signaler);
         },
-      }, "Ajouter à la fin du chapitre"),
+      }, dansUneSection ? "Ajouter dans cette section" : vide ? "Ajouter au chapitre" : "Ajouter à la fin du chapitre"),
       h("button", { class: "discret", onclick: fermer }, "Garder pour plus tard"),
     ),
   ];

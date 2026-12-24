@@ -198,15 +198,23 @@ export class Livre {
     this.change();
   }
 
-  /** @param {string} chapitreId @param {Bloc[]} blocs */
-  ajouterBlocs(chapitreId, blocs) {
+  /**
+   * @param {string} chapitreId @param {Bloc[]} blocs @param {number} [position] rang du premier paragraphe ajouté ; à la fin sinon
+   * @returns {string[]} les identifiants des paragraphes ajoutés
+   */
+  ajouterBlocs(chapitreId, blocs, position) {
     this.vider();
+    /** @type {string[]} */
+    const ids = [];
     for (const { texte, forme } of blocs) {
       const passage = this.moteur.ajouterPassage(this.id, chapitreId, texte);
       if (forme) this.moteur.mettreEnForme(passage.id, forme);
+      if (position !== undefined) this.moteur.deplacerPassage(passage.id, chapitreId, position + ids.length);
+      ids.push(passage.id);
     }
     if (this.chapitres.find((c) => c.id === chapitreId)?.etat === "a_rediger") this.modifierChapitre(chapitreId, { etat: "brouillon" });
     this.texteModifie();
+    return ids;
   }
 
   /** Remplace le texte d'un paragraphe. L'ancienne version reste dans l'historique. @param {string} passageId @param {string} texte */
