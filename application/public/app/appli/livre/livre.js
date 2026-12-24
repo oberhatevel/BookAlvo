@@ -1,9 +1,9 @@
 // Le livre ouvert : moteur, chapitres et sources, enregistrés automatiquement.
-/** @import { Enonce, Source } from "../../src/index.js?v=e6109a816c" */
+/** @import { Enonce, Source } from "../../src/index.js?v=77346ee7af" */
 /** @import { Bloc, Brouillon, Chapitre, EtatServeur, Lot, ResumeProjet, Sauvegarde, SourceLivre, TypeObjet } from "../types.d.ts" */
-import { ModeDocumentaire, ModeFiction, Moteur } from "../../src/index.js?v=e6109a816c";
-import { api, ErreurApi } from "../api.js?v=e6109a816c";
-import { garder, lire, oublier, reserver } from "./brouillon.js?v=e6109a816c";
+import { ModeDocumentaire, ModeFiction, Moteur } from "../../src/index.js?v=77346ee7af";
+import { api, ErreurApi } from "../api.js?v=77346ee7af";
+import { garder, lire, oublier, reserver } from "./brouillon.js?v=77346ee7af";
 
 /** @typedef {Record<TypeObjet, Map<string, string>>} Photo */
 

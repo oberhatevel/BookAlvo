@@ -302,3 +302,6 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
 .bloc-notes li { display: grid; gap: 8px; }
 .bloc-notes input { font-weight: 600; }
 .bloc-notes :is(input, textarea) { width: 100%; }
+.plan-detaille { margin-bottom: 24px; }
+.options-section label > span { display: grid; gap: 4px; }
+.options-section small { color: var(--ba-muted); }

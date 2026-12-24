@@ -14,6 +14,10 @@ class Schemas
 
         return self::objet(match ($fonction) {
             'plan' => ['chapitres' => self::liste(self::objet(['titre' => $texte, 'objectif' => $texte]))],
+            'sections' => ['sections' => self::liste(self::objet(['titre' => $texte, 'options' => self::liste(self::objet([
+                'titre' => $texte, 'resume' => $texte,
+                'elements' => self::liste(self::objet(['type' => self::choix('fiche', 'evenement', 'regle'), 'contenu' => $texte])),
+            ]))]))],
             'faits' => ['enonces' => self::liste(self::objet([
                 'paragraphe' => $numero, 'texte' => $texte, 'controlable' => ['type' => 'boolean'], 'faits' => $faits,
             ]))],

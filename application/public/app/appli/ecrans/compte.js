@@ -1,8 +1,8 @@
 // Compte : crédits, déconnexion, suppression.
 /** @import { Profil } from "../types.d.ts" */
-import { api } from "../api.js?v=e6109a816c";
-import { champ, formulaire, h, signaler } from "../noyau/dom.js?v=e6109a816c";
-import { accueil, lien } from "../noyau/routeur.js?v=e6109a816c";
+import { api } from "../api.js?v=77346ee7af";
+import { champ, formulaire, h, signaler } from "../noyau/dom.js?v=77346ee7af";
+import { accueil, lien } from "../noyau/routeur.js?v=77346ee7af";
 
 /** @param {{ profil: Profil, quitter: () => void }} o */
 export function compte({ profil, quitter }) {

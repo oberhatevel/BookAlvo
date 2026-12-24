@@ -82,6 +82,10 @@ class FournisseurSimule implements FournisseurIa
             'bible' => ['elements' => array_merge(...array_values(array_map(fn ($t, $n) => array_map(
                 fn ($p) => ['type' => 'fiche', 'contenu' => $p, 'paragraphe' => $n, 'preuve' => $p, 'faits' => [$fait($p)]], self::phrases($t),
             ), $paragraphes, array_keys($paragraphes))))],
+            'sections' => ['sections' => array_map(fn ($t) => ['titre' => "[Simulation] {$t}", 'options' => array_map(fn ($o) => [
+                'titre' => "Option {$o}", 'resume' => "{$t}, traitée selon l'option {$o}.",
+                'elements' => [['type' => 'fiche', 'contenu' => "Personnage de l'option {$o} ({$t})"]],
+            ], ['A', 'B'])], ['Ouverture', 'Bascule'])],
             'resume' => ['resume' => '[Simulation] '.mb_substr(implode(' ', $paragraphes), 0, 200)],
             'verification' => ['avis' => array_map(
                 fn ($t, $n) => ['reference' => $n, 'relation' => 'nuance', 'extrait' => $t, 'explication' => '[Simulation] La référence porte sur un autre périmètre.'],

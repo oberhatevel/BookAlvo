@@ -1,17 +1,18 @@
 // Écrire : le chapitre, son éditeur, et le panneau de contrôle, de rédaction et d'historique.
-/** @import { Fait } from "../../src/index.js?v=59cf2c85ab" */
-/** @import { Enfant } from "../noyau/dom.js?v=59cf2c85ab" */
+/** @import { Fait } from "../../src/index.js?v=77346ee7af" */
+/** @import { Enfant } from "../noyau/dom.js?v=77346ee7af" */
 /** @import { Selection, VersionPassage, Vue } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=59cf2c85ab" */
-import { api } from "../api.js?v=59cf2c85ab";
-import { creerEditeur } from "../editeur/editeur.js?v=59cf2c85ab";
-import { decrireFait } from "../livre/etat.js?v=59cf2c85ab";
-import { champ, date, dire, formulaire, h, nombre, ouvrirDialogue, ouvrirMenu, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js?v=59cf2c85ab";
-import { lien, naviguer } from "../noyau/routeur.js?v=59cf2c85ab";
-import { affirmation } from "./affirmation.js?v=59cf2c85ab";
-import { lancerIa } from "./assistance.js?v=59cf2c85ab";
-import { champsFait, lireFait } from "./champs-fait.js?v=59cf2c85ab";
-import { ETATS } from "./plan.js?v=59cf2c85ab";
+/** @import { Livre } from "../livre/livre.js?v=77346ee7af" */
+import { api } from "../api.js?v=77346ee7af";
+import { creerEditeur } from "../editeur/editeur.js?v=77346ee7af";
+import { decrireFait } from "../livre/etat.js?v=77346ee7af";
+import { champ, date, dire, formulaire, h, nombre, ouvrirDialogue, ouvrirMenu, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js?v=77346ee7af";
+import { lien, naviguer } from "../noyau/routeur.js?v=77346ee7af";
+import { affirmation } from "./affirmation.js?v=77346ee7af";
+import { lancerIa } from "./assistance.js?v=77346ee7af";
+import { champsFait, lireFait } from "./champs-fait.js?v=77346ee7af";
+import { ETATS } from "./plan.js?v=77346ee7af";
+import { blocPlanDetaille, clePlan } from "./plan-detaille.js?v=77346ee7af";
 
 const INTENTIONS = { plus_clair: "Plus clair", plus_court: "Plus court", plus_vivant: "Plus vivant", plus_soutenu: "Plus soutenu" };
 const PANNEAUX = /** @type {const} */ ({ verifier: "Vérifier", rediger: "Rédiger", historique: "Historique", notes: "Bloc-notes" });
@@ -398,8 +399,10 @@ export function ecrire(livre) {
           ),
         );
       }, () => JSON.stringify([!!livre.projet.planValideLe, confirmees().map((r) => [r.id, r.version])]));
-      actualiserPanneau = (contenu) => contenu && redessiner();
-      remplir(zonePanneau, bloc, h("p", { class: "note" }, lien(`/livre/${livre.id}/assistance`, null, "Retrouver les textes déjà proposés")));
+      const detail = h("div", { style: "display: contents" });
+      const redessinerDetail = zone(detail, () => blocPlanDetaille(livre, chapitreId), () => clePlan(livre, chapitreId));
+      actualiserPanneau = (contenu) => contenu && (redessiner(), redessinerDetail());
+      remplir(zonePanneau, detail, h("h2", null, "Rédaction libre"), bloc, h("p", { class: "note" }, lien(`/livre/${livre.id}/assistance`, null, "Retrouver les textes déjà proposés")));
     }
 
     function panneauHistorique() {

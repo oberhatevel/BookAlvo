@@ -1,13 +1,13 @@
 // Références : la bible d'un roman, ou les sources et les preuves d'un documentaire.
-/** @import { Reference } from "../../src/index.js?v=e6109a816c" */
+/** @import { Reference } from "../../src/index.js?v=77346ee7af" */
 /** @import { SourceLivre, Vue } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=e6109a816c" */
-import { trouverCitation } from "../../src/index.js?v=e6109a816c";
-import { decrireFait } from "../livre/etat.js?v=e6109a816c";
-import { lireSource } from "../livre/importer.js?v=e6109a816c";
-import { champ, date, dire, fichier, formulaire, h, nombre, ouvrirDialogue, pluriel, remplir, tenter, zone } from "../noyau/dom.js?v=e6109a816c";
-import { lancerIa } from "./assistance.js?v=e6109a816c";
-import { champsFait, lireFait } from "./champs-fait.js?v=e6109a816c";
+/** @import { Livre } from "../livre/livre.js?v=77346ee7af" */
+import { trouverCitation } from "../../src/index.js?v=77346ee7af";
+import { decrireFait } from "../livre/etat.js?v=77346ee7af";
+import { lireSource } from "../livre/importer.js?v=77346ee7af";
+import { champ, date, dire, fichier, formulaire, h, nombre, ouvrirDialogue, pluriel, remplir, tenter, zone } from "../noyau/dom.js?v=77346ee7af";
+import { lancerIa } from "./assistance.js?v=77346ee7af";
+import { champsFait, lireFait } from "./champs-fait.js?v=77346ee7af";
 
 /** @param {Livre} livre @returns {Vue} */
 export const references = (livre) => (livre.fiction ? bible(livre) : sources(livre));

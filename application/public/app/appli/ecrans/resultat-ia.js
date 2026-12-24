@@ -1,13 +1,14 @@
 // Ce que l'IA propose. Rien n'entre dans le livre sans un geste de l'auteur.
-/** @import { Fait } from "../../src/index.js?v=e6109a816c" */
-/** @import { Enfant, Ton } from "../noyau/dom.js?v=e6109a816c" */
+/** @import { Fait } from "../../src/index.js?v=77346ee7af" */
+/** @import { Enfant, Ton } from "../noyau/dom.js?v=77346ee7af" */
 /** @import { Generation, Resultats } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=e6109a816c" */
-import { trouverCitation } from "../../src/index.js?v=e6109a816c";
-import { decrireFait } from "../livre/etat.js?v=e6109a816c";
-import { dire, h, pluriel, remplir, signaler, statut, zone } from "../noyau/dom.js?v=e6109a816c";
-import { lien } from "../noyau/routeur.js?v=e6109a816c";
-import { nature } from "./assistance.js?v=e6109a816c";
+/** @import { Livre } from "../livre/livre.js?v=77346ee7af" */
+import { trouverCitation } from "../../src/index.js?v=77346ee7af";
+import { decrireFait } from "../livre/etat.js?v=77346ee7af";
+import { dire, h, pluriel, remplir, signaler, statut, zone } from "../noyau/dom.js?v=77346ee7af";
+import { lien } from "../noyau/routeur.js?v=77346ee7af";
+import { nature } from "./assistance.js?v=77346ee7af";
+import { garderPlan } from "./plan-detaille.js?v=77346ee7af";
 
 /** @param {Livre} livre @param {Generation} g @param {() => void} fermer @returns {Enfant} */
 export function resultatIa(livre, g, fermer) {
@@ -20,6 +21,7 @@ export function resultatIa(livre, g, fermer) {
   const contenu = () => {
     switch (g.type) {
       case "plan": return plan(livre, lire("plan").flatMap((r) => r.chapitres), fermer);
+      case "sections": return sections(livre, g, lire("sections").flatMap((r) => r.sections), fermer);
       case "faits": return faits(livre, lire("faits").flatMap((r) => r.enonces), fermer);
       case "citations": return citations(livre, lire("citations"), fermer);
       case "bible": return bible(livre, lire("bible").flatMap((r) => r.elements), fermer);
@@ -134,6 +136,24 @@ function citations(livre, lots, fermer) {
       fermer();
     },
   });
+}
+
+/** @param {Livre} livre @param {Generation} g @param {Resultats["sections"]["sections"]} proposees @param {() => void} fermer */
+function sections(livre, g, proposees, fermer) {
+  const id = g.etapes[0]?.entree.chapitreId;
+  if (!proposees.length) return h("p", null, "Aucune section proposée.");
+  return [
+    h("ol", { class: "fiches" }, proposees.map((s) => h("li", null,
+      h("strong", null, s.titre),
+      h("ul", null, s.options.map((o) => h("li", null, h("em", null, o.titre), " : ", o.resume)))))),
+    h("div", { class: "actions" },
+      id && livre.chapitres.some((c) => c.id === id) && h("button", {
+        onclick: () => void garderPlan(livre, id, proposees).then(() => {
+          dire("Plan détaillé gardé. Choisissez une option par section dans l'onglet « Rédiger ».");
+          fermer();
+        }, signaler),
+      }, "Garder ce plan détaillé")),
+  ];
 }
 
 /** @param {Livre} livre @param {Resultats["bible"]["elements"]} elements @param {() => void} fermer */

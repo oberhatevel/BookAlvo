@@ -40,6 +40,10 @@ class ReponseValide
 
         return match ($type) {
             'plan' => ['chapitres' => 'required|list|max:60', 'chapitres.*.titre' => 'required|string|max:255', 'chapitres.*.objectif' => $court],
+            'sections' => ['sections' => 'required|list|min:1|max:12', 'sections.*.titre' => 'required|string|max:255',
+                'sections.*.options' => 'required|list|min:1|max:4', 'sections.*.options.*.titre' => 'required|string|max:255', 'sections.*.options.*.resume' => 'required|string|max:1500',
+                'sections.*.options.*.elements' => 'present|list|max:6', 'sections.*.options.*.elements.*.type' => 'required|in:fiche,evenement,regle',
+                'sections.*.options.*.elements.*.contenu' => 'required|string|max:500'],
             'faits' => ['enonces' => 'present|list|max:300', 'enonces.*.paragraphe' => $numero, 'enonces.*.texte' => $texte,
                 'enonces.*.controlable' => 'required|boolean:strict', 'enonces.*.faits' => 'present|list'],
             'citations' => ['citations' => 'present|list|max:100', 'citations.*.extrait' => $texte, 'citations.*.faits' => 'present|list'],
@@ -116,6 +120,11 @@ class ReponseValide
                         'chiffresAjoutes' => Nombres::ajoutes($p['texte'], $passage['texte'])] : null;
                 },
             )],
+            // Un ouvrage documentaire ne reçoit aucun élément proposé par l'IA : ses références viennent de ses sources.
+            'sections' => ['sections' => array_map(fn ($s) => ['titre' => self::ligne($s['titre']), 'options' => array_map(fn ($o) => [
+                'titre' => self::ligne($o['titre']), 'resume' => self::ligne($o['resume']),
+                'elements' => $c['typeProjet'] === 'fiction' ? array_map(fn ($e) => ['type' => $e['type'], 'contenu' => self::ligne($e['contenu'])], $o['elements']) : [],
+            ], $s['options'])], $r['sections'])],
             'extrait', 'chapitre' => $this->redaction($r),
             'revision' => ['synthese' => $r['synthese'], 'remarques' => $this->garder($r['remarques'], function ($e) {
                 $passage = $this->passage($e['paragraphe'], $e['extrait']);

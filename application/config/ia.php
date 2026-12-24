@@ -141,6 +141,7 @@ return [
         'bible' => ['profil' => 'economique', 'effort' => 'low', 'nature' => 'extraction', 'sortie_max' => 12_000, 'sortie_probable' => 3_000, 'differe' => true],
         'resume' => ['profil' => 'economique', 'effort' => 'low', 'nature' => 'interpretation', 'sortie_max' => 3_000, 'sortie_probable' => 700, 'differe' => true],
         // Analyse
+        'sections' => ['profil' => 'courant', 'effort' => 'medium', 'nature' => 'redaction', 'sortie_max' => 8_000, 'sortie_probable' => 2_500, 'differe' => false],
         'plan' => ['profil' => 'courant', 'effort' => 'medium', 'nature' => 'redaction', 'sortie_max' => 10_000, 'sortie_probable' => 3_500, 'differe' => false],
         'verification' => ['profil' => 'courant', 'effort' => 'medium', 'nature' => 'interpretation', 'sortie_max' => 5_000, 'sortie_probable' => 1_200, 'differe' => true],
         'coherence' => ['profil' => 'courant', 'effort' => 'medium', 'nature' => 'interpretation', 'sortie_max' => 16_000, 'sortie_probable' => 6_000, 'differe' => true],

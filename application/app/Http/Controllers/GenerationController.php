@@ -111,7 +111,7 @@ class GenerationController extends Controller
             'reformulation' => ['etapes.*.passageIds' => 'required|list|size:1', 'etapes.*.passageIds.*' => 'uuid', 'etapes.*.intention' => ['required', Rule::in(Consignes::TYPES_INTENTION)]],
             'citations' => ['etapes.*.sourceId' => 'required|uuid'],
             'verification' => ['etapes.*.enonceId' => 'required|uuid'],
-            'resume', 'revision' => ['etapes.*.chapitreId' => 'required|uuid'],
+            'resume', 'revision', 'sections' => ['etapes.*.chapitreId' => 'required|uuid'],
             'extrait', 'chapitre' => ['etapes.*.chapitreId' => 'required|uuid', 'etapes.*.section' => 'required|string|max:2000',
                 'etapes.*.referenceIds' => 'sometimes|list|max:200', 'etapes.*.referenceIds.*' => 'uuid'],
         };
