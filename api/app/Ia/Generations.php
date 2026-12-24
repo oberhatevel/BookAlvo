@@ -39,13 +39,16 @@ class Generations
     public function estimer(Projet $projet, string $type, array $entrees): array
     {
         $this->exigerFournisseur();
+        $ia = Fournisseurs::pour($projet);
+        // Les traitements différés restent chez le fournisseur du site.
+        $lots = $ia->nom() === $this->ia->nom();
         $etapes = $this->contexte->decouper($projet, $type, $entrees);
         $reglages = config("ia.fonctions.{$type}");
         $probable = $maximum = $probableDiffere = $maximumDiffere = $premiere = 0;
         $avertissements = [];
         foreach ($etapes as $etape) {
             $demande = $this->contexte->construire($projet, $type, $etape);
-            $requete = $this->consignes->requete($demande);
+            $requete = $this->consignes->requete($demande, fournisseur: $ia->nom());
             $this->budget->verifierLongueur($requete);
             $probable += $this->tarifs->coutProbable($requete);
             $cout = $this->tarifs->coutMaximal($requete);
@@ -60,15 +63,15 @@ class Generations
 
         return [
             'etapes' => count($etapes),
-            'modele' => $this->tarifs->profil($reglages['profil'])['nom'],
+            'modele' => $this->tarifs->profil($this->tarifs->profilPour($reglages['profil'], $ia->nom()))['nom'],
             'nature' => $reglages['nature'],
-            'simulation' => $this->ia->nom() === 'simule',
+            'simulation' => $ia->nom() === 'simule',
             'probable' => $probable,
             'maximum' => $maximum,
             'possible' => $premiere <= $reste,
             // Le budget pourrait s'arrêter en cours de route : chaque étape est vérifiée avant son envoi.
             'incertain' => $maximum > $reste,
-            'differe' => $reglages['differe'] ? ['probable' => $probableDiffere, 'maximum' => $maximumDiffere, 'possible' => $maximumDiffere <= $reste] : null,
+            'differe' => $reglages['differe'] && $lots ? ['probable' => $probableDiffere, 'maximum' => $maximumDiffere, 'possible' => $maximumDiffere <= $reste] : null,
             'budget' => $etat,
             'avertissements' => array_values($avertissements),
         ];
@@ -78,7 +81,7 @@ class Generations
     public function demarrer(Projet $projet, string $type, array $entrees, bool $differe = false): Generation
     {
         $this->exigerFournisseur();
-        if ($differe && ! config("ia.fonctions.{$type}.differe")) {
+        if ($differe && (! config("ia.fonctions.{$type}.differe") || Fournisseurs::pour($projet)->nom() !== $this->ia->nom())) {
             throw new ErreurMetier('differe_impossible', 'Cette demande ne peut pas être différée.');
         }
 
@@ -151,7 +154,7 @@ class Generations
 
         $debut = hrtime(true);
         try {
-            $issue = $this->ia->repondre($requete);
+            $issue = Fournisseurs::creerPourAppel($appel->fournisseur, $this->ia)->repondre($requete);
         } catch (EchecAppel $e) {
             $issue = $e;
         } catch (Throwable $e) {
@@ -309,9 +312,10 @@ class Generations
             ->flatMap(fn ($e) => array_column($e->resultat['paragraphes'], 'texte'))->values()->all() : [];
         $repetee = $etapes->count() > 1 && ! $lot;
         $demande = $this->contexte->construire($projet, $generation->type, $etape->entree, $repetee, $precedents);
-        $requete = $this->consignes->requete($demande, differe: $lot !== null);
+        $ia = $lot ? $this->ia : Fournisseurs::pour($projet);
+        $requete = $this->consignes->requete($demande, differe: $lot !== null, fournisseur: $ia->nom());
 
-        $appel = $this->budget->reserver($projet, $requete, $this->ia->nom(), $lot !== null, [
+        $appel = $this->budget->reserver($projet, $requete, $ia->nom(), $lot !== null, [
             'chapitre_id' => $demande->chapitreId, 'etape_id' => $etape->id, 'lot_id' => $lot?->id, 'tentative' => $etape->tentatives + 1,
         ]);
         // Le compteur est porté par le compte : supprimer un projet ne le remet pas à zéro.

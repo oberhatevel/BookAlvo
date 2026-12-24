@@ -252,6 +252,19 @@ export function assistance(livre) {
       h("div", { class: "entete" }, h("h1", null, "Assistance IA")),
       conso?.simulation && h("p", { class: "info" }, "Mode simulation : aucun appel payant, textes fictifs."),
       conso && barreBudget(conso.budget),
+      conso && conso.fournisseurs.choix.length > 1 && h("div", { class: "champ fournisseur-ia" },
+        h("label", { for: "fournisseur-ia" }, "Fournisseur d'IA pour ce livre"),
+        h("select", {
+          id: "fournisseur-ia", disabled: !conso.fournisseurs.ouvert, "aria-describedby": "aide-fournisseur-ia",
+          onchange: (/** @type {Event} */ e) => {
+            const choix = /** @type {HTMLSelectElement} */ (e.target).value;
+            void api("PATCH", `projets/${livre.id}`, { fournisseurIa: choix }).then(() => dire("Fournisseur d'IA modifié pour ce livre."), signaler).finally(recharger);
+          },
+        }, conso.fournisseurs.choix.map((f) => h("option", { value: f.id, selected: f.id === conso?.fournisseurs.actuel }, f.nom))),
+        h("p", { class: "aide", id: "aide-fournisseur-ia" }, conso.fournisseurs.ouvert
+          ? "Le budget du livre est en euros : un fournisseur moins cher permet plus de demandes. Les demandes différées ne sont proposées qu'avec le fournisseur par défaut."
+          : "Le choix du fournisseur est réservé aux livres payés."),
+      ),
       h("section", null,
         h("h2", null, "Livre entier"),
         h("ul", { class: "demandes" },

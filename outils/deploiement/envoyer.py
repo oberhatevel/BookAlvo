@@ -18,7 +18,8 @@ CORRESPONDANCES = {
     'DB_HOTE': 'DB_HOST', 'DB_NOM': 'DB_DATABASE', 'DB_UTILISATEUR': 'DB_USERNAME', 'DB_MOT_DE_PASSE': 'DB_PASSWORD',
     'DB_PORT': 'DB_PORT', 'SITE_URL': 'APP_URL',
     'MAIL_HOTE': 'MAIL_HOST', 'MAIL_UTILISATEUR': 'MAIL_USERNAME', 'MAIL_MOT_DE_PASSE': 'MAIL_PASSWORD', 'MAIL_EXPEDITEUR': 'MAIL_FROM_ADDRESS',
-    'BOOKALVO_IA': 'BOOKALVO_IA', 'CLE_ANTHROPIC': 'ANTHROPIC_API_KEY',
+    'BOOKALVO_IA': 'BOOKALVO_IA', 'CLE_ANTHROPIC': 'ANTHROPIC_API_KEY', 'CLE_MISTRAL': 'MISTRAL_API_KEY',
+    'CREDITS_OFFERTS': 'BOOKALVO_CREDITS_OFFERTS',
     'PLAFOND_IA_MOIS': 'BOOKALVO_PLAFOND_MOIS', 'PLAFOND_IA_DECOUVERTE': 'BOOKALVO_PLAFOND_DECOUVERTE',
 }
 OBLIGATOIRES = ('OVH_FTP_HOTE', 'OVH_FTP_UTILISATEUR', 'OVH_FTP_MOT_DE_PASSE', 'DB_HOTE', 'DB_NOM', 'DB_UTILISATEUR', 'DB_MOT_DE_PASSE', 'SECRET_SITE')
@@ -99,7 +100,7 @@ def appeler(adresse: str, jeton: str | None = None) -> tuple[int, str]:
 def propre(texte: str) -> str:
     """Un extrait de réponse, sans balises ni valeur confidentielle : le journal est public."""
     texte = re.sub(r'\s+', ' ', re.sub(r'<(script|style)\b.*?</\1>|<[^>]+>', ' ', texte, flags=re.S | re.I)).strip()
-    for nom in (*OBLIGATOIRES, 'MAIL_UTILISATEUR', 'MAIL_MOT_DE_PASSE', 'CLE_ANTHROPIC'):
+    for nom in (*OBLIGATOIRES, 'MAIL_UTILISATEUR', 'MAIL_MOT_DE_PASSE', 'CLE_ANTHROPIC', 'CLE_MISTRAL', 'CREDITS_OFFERTS'):
         if len(env(nom)) > 3:
             texte = texte.replace(env(nom), '***')
     return texte[:300]
@@ -154,7 +155,9 @@ def main() -> None:
     for nom in ('PLAFOND_IA_MOIS', 'PLAFOND_IA_DECOUVERTE'):
         if env(nom) and not env(nom).isdigit():
             sys.exit(f'{nom} doit être un nombre entier de micro-euros (1 000 000 = 1 €).')
-    print(f"Assistance IA : {env('BOOKALVO_IA', 'absent')}.")
+    if env('CREDITS_OFFERTS') and not re.fullmatch(r'[^:\s]+@[^:\s]+:\d{1,2}:[\w-]+', env('CREDITS_OFFERTS')):
+        sys.exit('CREDITS_OFFERTS doit avoir la forme adresse:nombre:référence, par exemple auteur@exemple.fr:3:lot1.')
+    print(f"Assistance IA : {env('BOOKALVO_IA', 'absent')}" + (', Mistral au choix pour les livres payés.' if env('CLE_MISTRAL') and env('BOOKALVO_IA') == 'anthropic' else '.'))
     if len(env('SECRET_SITE')) < 32:
         sys.exit('SECRET_SITE doit compter au moins 32 caractères.')
     jeton = derive('entretien').hex()

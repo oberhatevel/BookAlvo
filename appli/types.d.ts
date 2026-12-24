@@ -75,6 +75,8 @@ export interface Estimation {
 export interface Consommation {
   budget: Budget;
   simulation: boolean;
+  /** Sans choix proposé, la liste est vide. */
+  fournisseurs: { actuel: string; choix: { id: string; nom: string }[]; ouvert: boolean };
   parFonction: { cle: TypeGeneration; appels: number; cout: number }[];
   parModele: { cle: string; appels: number; cout: number }[];
   parChapitre: { cle: string | null; appels: number; cout: number }[];

@@ -1,5 +1,7 @@
 <?php
 
+use App\Livre\Credits;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
@@ -16,6 +18,12 @@ Route::post('/api/entretien', function (Request $request) {
             if (Artisan::call($commande, $options) !== 0) {
                 throw new RuntimeException("La commande $commande a échoué.");
             }
+        }
+        // Crédits offerts à un compte, faute de paiement en ligne : « adresse:nombre:référence ».
+        // Une référence ne compte qu'une fois ; la changer en ouvre de nouveaux. Rien n'en sort dans la réponse.
+        $offre = explode(':', (string) config('bookalvo.credits_offerts'));
+        if (count($offre) === 3 && ($compte = User::where('email', trim($offre[0]))->first()) && (int) $offre[1] >= 1 && (int) $offre[1] <= 20) {
+            app(Credits::class)->ouvrir($compte, 'offert-'.trim($offre[2]), (int) $offre[1], 0);
         }
     } catch (Throwable $e) {
         // La réponse part dans un journal public : seuls la nature de l'erreur et son numéro en sortent.

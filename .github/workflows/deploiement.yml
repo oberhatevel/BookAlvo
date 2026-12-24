@@ -90,6 +90,8 @@ jobs:
           MAIL_EXPEDITEUR: ${{ secrets.MAIL_EXPEDITEUR }}
           BOOKALVO_IA: ${{ vars.BOOKALVO_IA }}
           CLE_ANTHROPIC: ${{ secrets.CLE_ANTHROPIC }}
+          CLE_MISTRAL: ${{ secrets.CLE_MISTRAL }}
+          CREDITS_OFFERTS: ${{ secrets.CREDITS_OFFERTS }}
           # En micro-euros : 1 000 000 = 1 €. Sans variable, les valeurs d'env.exemple s'appliquent.
           PLAFOND_IA_MOIS: ${{ vars.PLAFOND_IA_MOIS }}
           PLAFOND_IA_DECOUVERTE: ${{ vars.PLAFOND_IA_DECOUVERTE }}

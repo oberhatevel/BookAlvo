@@ -16,6 +16,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(FournisseurIa::class, fn () => Fournisseurs::creer(config('ia.fournisseur')));
+        $this->app->bind('ia.fournisseur.mistral', fn () => Fournisseurs::creer('mistral'));
     }
 
     public function boot(): void

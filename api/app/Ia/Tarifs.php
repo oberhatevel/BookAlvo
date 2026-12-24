@@ -13,6 +13,12 @@ class Tarifs
         return config("ia.profils.{$nom}") ?? throw new InvalidArgumentException("Profil d'IA inconnu : {$nom}");
     }
 
+    /** Le profil équivalent chez un autre fournisseur que celui du site. */
+    public function profilPour(string $profil, string $fournisseur): string
+    {
+        return config("ia.fournisseurs.{$fournisseur}.profils.{$profil}") ?? $profil;
+    }
+
     public function microDollars(string $profil, Consommation $c, bool $differe = false): int
     {
         $p = $this->palier($profil, $c->demande());

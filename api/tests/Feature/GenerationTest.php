@@ -18,6 +18,7 @@ use App\Models\AppelIa;
 use App\Models\Generation;
 use Closure;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 use RuntimeException;
@@ -284,6 +285,64 @@ class GenerationTest extends TestCase
         // La dépense du mois dernier ne compte plus.
         AppelIa::query()->update(['created_at' => now()->subMonth()]);
         $this->assertSame(0, app(Budget::class)->depenseDuMois());
+    }
+
+    public function test_mistral_au_choix_pour_un_livre_paye(): void
+    {
+        $this->preparer(credits: 1);
+        config(['ia.fournisseurs.mistral.cle' => 'cle-mistral']);
+        $this->getJson("/api/projets/{$this->projet}/consommation")->assertJsonPath('fournisseurs.actuel', 'simule')
+            ->assertJsonPath('fournisseurs.ouvert', true)->assertJsonPath('fournisseurs.choix.1.id', 'mistral');
+        $this->patchJson("/api/projets/{$this->projet}", ['fournisseurIa' => 'mistral'])->assertOk();
+        $this->fournisseur(fn () => $this->fail('Le fournisseur du site ne doit pas être appelé.'));
+        Http::fake(['api.mistral.ai/*' => Http::response([
+            'model' => 'mistral-large-2411',
+            'choices' => [['finish_reason' => 'stop', 'message' => ['content' => json_encode(['paragraphes' => [['texte' => 'bon', 'references' => [1]]], 'manques' => []])]]],
+            'usage' => ['prompt_tokens' => 1000, 'completion_tokens' => 200],
+        ])]);
+
+        $estimation = $this->postJson("/api/projets/{$this->projet}/generations/estimation", ['type' => 'extrait', 'etapes' => [
+            ['chapitreId' => $this->livre['chapitres'][0]['id'], 'section' => 'Début', 'referenceIds' => [$this->livre['references'][0]['id']]]]]);
+        $estimation->assertOk()->assertJsonPath('modele', config('ia.profils.mistral_avance.nom'))->assertJsonPath('differe', null);
+        $this->suivante($this->demarrer('extrait')->json('id'))->assertJsonPath('statut', 'terminee');
+
+        Http::assertSent(fn ($r) => $r->url() === 'https://api.mistral.ai/v1/chat/completions' && $r->hasHeader('Authorization', 'Bearer cle-mistral')
+            && $r['model'] === config('ia.profils.mistral_avance.modele') && $r['max_tokens'] === config('ia.fonctions.extrait.sortie_max')
+            && $r['response_format']['json_schema']['strict'] === true && $r['messages'][0]['role'] === 'system');
+        $appel = AppelIa::firstOrFail();
+        $consommation = new Consommation(entree: 1000, sortie: 200);
+        $this->assertSame(['mistral', 'mistral_avance', 'mistral-large-2411'], [$appel->fournisseur, $appel->profil, $appel->modele]);
+        // Le coût suit le tarif de Mistral : le même plafond en euros laisse donc plus de volume.
+        $this->assertSame(app(Tarifs::class)->cout('mistral_avance', $consommation), $appel->cout);
+        $this->assertLessThan(app(Tarifs::class)->cout('avance', $consommation), $appel->cout);
+        $this->assertSame($appel->cout, $this->coutProjet());
+
+        // Retour au fournisseur du site.
+        $this->patchJson("/api/projets/{$this->projet}", ['fournisseurIa' => 'simule'])->assertOk();
+        $this->getJson("/api/projets/{$this->projet}/consommation")->assertJsonPath('fournisseurs.actuel', 'simule');
+    }
+
+    public function test_une_erreur_de_mistral_n_est_pas_facturee(): void
+    {
+        $this->preparer(credits: 1);
+        config(['ia.fournisseurs.mistral.cle' => 'cle-mistral']);
+        $this->patchJson("/api/projets/{$this->projet}", ['fournisseurIa' => 'mistral'])->assertOk();
+        Http::fake(['api.mistral.ai/*' => Http::response(['message' => 'Unauthorized'], 401)]);
+        $this->suivante($this->demarrer('extrait')->json('id'))->assertJsonPath('statut', 'echouee');
+        $this->assertSame(['non_facture', 'acces_refuse', 0], [AppelIa::firstOrFail()->statut, AppelIa::firstOrFail()->motif, $this->coutProjet()]);
+    }
+
+    public function test_le_choix_du_fournisseur_est_reserve_aux_livres_payes(): void
+    {
+        $this->preparer();
+        $this->patchJson("/api/projets/{$this->projet}", ['fournisseurIa' => 'mistral'])->assertStatus(422)->assertJsonPath('code', 'fournisseur_inconnu');
+        config(['ia.fournisseurs.mistral.cle' => 'cle-mistral']);
+        $this->getJson("/api/projets/{$this->projet}/consommation")->assertJsonPath('fournisseurs.ouvert', false);
+        $this->patchJson("/api/projets/{$this->projet}", ['fournisseurIa' => 'mistral'])->assertStatus(402)->assertJsonPath('code', 'choix_reserve');
+        Http::fake();
+        $this->fournisseur(fn () => self::redaction(['bon']));
+        $this->suivante($this->demarrer('extrait')->json('id'))->assertJsonPath('statut', 'terminee');
+        Http::assertNothingSent();
     }
 
     public function test_supprimer_un_livre_ne_recharge_pas_la_decouverte(): void
