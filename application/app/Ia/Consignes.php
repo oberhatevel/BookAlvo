@@ -5,7 +5,7 @@ namespace App\Ia;
 /** Transforme une demande en requête : consigne versionnée, données balisées, réglages de la fonction. */
 class Consignes
 {
-    private const BALISES = 'livre|intention|plan|chapitre|bible|references|reference|document|paragraphe|style|precedent|section|affirmation|demande';
+    private const BALISES = 'livre|intention|plan|chapitre|bible|references|reference|document|paragraphe|style|precedent|section|affirmation|demande|selection|suite';
 
     private const INTENTIONS = [
         'plus_clair' => 'Plus clair', 'plus_court' => 'Plus court', 'plus_vivant' => 'Plus vivant', 'plus_soutenu' => 'Plus soutenu',
@@ -66,6 +66,11 @@ class Consignes
             'bible' => [$livre.$references, $this->paragraphes($c['passages'])],
             'sections' => ['', $livre.$this->plan($c).$references.$this->balise('chapitre', $c['chapitre']['titre'], ['objectif' => $c['chapitre']['objectif']])
                 .($c['existant'] !== '' ? $this->balise('precedent', $c['existant'], ['note' => 'Texte déjà écrit dans ce chapitre']) : '')],
+            'roue' => [$livre, ($c['avantTexte'] !== '' ? $this->balise('precedent', $c['avantTexte'], ['note' => 'Ce qui précède la sélection']) : '')
+                .$this->balise('selection', $c['selection'])
+                .($c['apresTexte'] !== '' ? $this->balise('suite', $c['apresTexte'], ['note' => 'Ce qui suit la sélection']) : '')
+                .$this->balise('demande', sprintf('registre : %+d ; couleur : %+d', round($c['x'] * 100), round($c['y'] * 100))
+                    .($c['idee'] !== '' ? "\nIdée ou mot à intégrer : {$c['idee']}" : ''))],
             'resume' => [$livre, $this->balise('chapitre', $c['chapitre']['titre']).$this->paragraphes($c['passages'])],
             'verification' => [$livre, $references.$this->paragraphes([$c['passage']]).$this->balise('affirmation', $c['affirmation'])],
             'coherence' => ['', $livre.$references.$this->paragraphes($c['passages'])],

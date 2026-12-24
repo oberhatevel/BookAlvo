@@ -1,18 +1,19 @@
 // Écrire : le chapitre, son éditeur, et le panneau de contrôle, de rédaction et d'historique.
-/** @import { Fait } from "../../src/index.js?v=77346ee7af" */
-/** @import { Enfant } from "../noyau/dom.js?v=77346ee7af" */
+/** @import { Fait } from "../../src/index.js?v=94a52c5e3e" */
+/** @import { Enfant } from "../noyau/dom.js?v=94a52c5e3e" */
 /** @import { Selection, VersionPassage, Vue } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=77346ee7af" */
-import { api } from "../api.js?v=77346ee7af";
-import { creerEditeur } from "../editeur/editeur.js?v=77346ee7af";
-import { decrireFait } from "../livre/etat.js?v=77346ee7af";
-import { champ, date, dire, formulaire, h, nombre, ouvrirDialogue, ouvrirMenu, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js?v=77346ee7af";
-import { lien, naviguer } from "../noyau/routeur.js?v=77346ee7af";
-import { affirmation } from "./affirmation.js?v=77346ee7af";
-import { lancerIa } from "./assistance.js?v=77346ee7af";
-import { champsFait, lireFait } from "./champs-fait.js?v=77346ee7af";
-import { ETATS } from "./plan.js?v=77346ee7af";
-import { blocPlanDetaille, clePlan } from "./plan-detaille.js?v=77346ee7af";
+/** @import { Livre } from "../livre/livre.js?v=94a52c5e3e" */
+import { api } from "../api.js?v=94a52c5e3e";
+import { creerEditeur } from "../editeur/editeur.js?v=94a52c5e3e";
+import { decrireFait } from "../livre/etat.js?v=94a52c5e3e";
+import { champ, date, dire, formulaire, h, nombre, ouvrirDialogue, ouvrirMenu, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js?v=94a52c5e3e";
+import { lien, naviguer } from "../noyau/routeur.js?v=94a52c5e3e";
+import { affirmation } from "./affirmation.js?v=94a52c5e3e";
+import { lancerIa } from "./assistance.js?v=94a52c5e3e";
+import { champsFait, lireFait } from "./champs-fait.js?v=94a52c5e3e";
+import { ETATS } from "./plan.js?v=94a52c5e3e";
+import { blocPlanDetaille, clePlan } from "./plan-detaille.js?v=94a52c5e3e";
+import { ouvrirRoue, pictoAlvo } from "./roue.js?v=94a52c5e3e";
 
 const INTENTIONS = { plus_clair: "Plus clair", plus_court: "Plus court", plus_vivant: "Plus vivant", plus_soutenu: "Plus soutenu" };
 const PANNEAUX = /** @type {const} */ ({ verifier: "Vérifier", rediger: "Rédiger", historique: "Historique", notes: "Bloc-notes" });
@@ -223,6 +224,16 @@ export function ecrire(livre) {
         forme("surligne", h("mark", null, "Surligné en jaune")),
         { libelle: note === null ? "Ajouter une note…" : "Modifier la note…", inactif: !choisi && note === null, aide: note === null ? sansChoix : undefined, action: annoter },
         "separateur",
+        {
+          libelle: [pictoAlvo(), "Roue Alvo…"], inactif: !selection.texte.trim() || !passageId, aide: selection.texte.trim() ? undefined : "Sélectionnez du texte dans un seul paragraphe.",
+          action: () => {
+            livre.vider();
+            // Les espaces en bordure restent en place : seul le texte est réécrit.
+            const texte = selection.texte.trim();
+            const debut = selection.debut + selection.texte.indexOf(texte);
+            if (passageId) ouvrirRoue(livre, { passageId, debut, fin: debut + texte.length, texte }, undefined, () => editeur.reprendre());
+          },
+        },
         { libelle: "Développer ce paragraphe avec l'IA…", inactif: !passageId, aide: sansParagraphe, action: () => demanderIa("developper") },
         { libelle: "Résumer ce paragraphe en une phrase…", inactif: !passageId, aide: sansParagraphe, action: () => demanderIa("une_phrase") },
         "separateur",

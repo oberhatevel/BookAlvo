@@ -1,6 +1,6 @@
 // Demandes d'assistance par IA : le serveur les exécute étape par étape.
 /** @import { Estimation, Generation, TypeGeneration } from "../types.d.ts" */
-import { api, ErreurApi } from "../api.js?v=77346ee7af";
+import { api, ErreurApi } from "../api.js?v=94a52c5e3e";
 
 const attendre = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 

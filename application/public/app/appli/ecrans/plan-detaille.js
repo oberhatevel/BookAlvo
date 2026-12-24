@@ -1,9 +1,9 @@
 // Plan détaillé d'un chapitre : des sections, des options proposées par l'IA, et le choix de l'auteur.
 // Un choix ajoute ses éléments à la bible ; en changer les retire, sauf ceux que l'auteur a retouchés.
 /** @import { PlanDetaille, SectionDetaillee } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=77346ee7af" */
-import { dire, h, pluriel, signaler } from "../noyau/dom.js?v=77346ee7af";
-import { lancerIa } from "./assistance.js?v=77346ee7af";
+/** @import { Livre } from "../livre/livre.js?v=94a52c5e3e" */
+import { dire, h, pluriel, signaler } from "../noyau/dom.js?v=94a52c5e3e";
+import { lancerIa } from "./assistance.js?v=94a52c5e3e";
 
 /** @param {Livre} livre @param {string} chapitreId @returns {PlanDetaille | undefined} */
 export const planDetaille = (livre, chapitreId) => livre.projet.plansDetailles[chapitreId];

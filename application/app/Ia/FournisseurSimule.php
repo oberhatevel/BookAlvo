@@ -86,6 +86,8 @@ class FournisseurSimule implements FournisseurIa
                 'titre' => "Option {$o}", 'resume' => "{$t}, traitée selon l'option {$o}.",
                 'elements' => [['type' => 'fiche', 'contenu' => "Personnage de l'option {$o} ({$t})"]],
             ], ['A', 'B'])], ['Ouverture', 'Bascule'])],
+            'roue' => ['texte' => '[Simulation '.trim(preg_replace('/\s+/', ' ', self::balises($r->variable, 'demande')[1] ?? '')).'] '.(self::balises($r->variable, 'selection')[1] ?? ''),
+                'explication' => '[Simulation] Texte repris tel quel.'],
             'resume' => ['resume' => '[Simulation] '.mb_substr(implode(' ', $paragraphes), 0, 200)],
             'verification' => ['avis' => array_map(
                 fn ($t, $n) => ['reference' => $n, 'relation' => 'nuance', 'extrait' => $t, 'explication' => '[Simulation] La référence porte sur un autre périmètre.'],

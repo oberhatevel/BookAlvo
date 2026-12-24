@@ -50,6 +50,7 @@ class ReponseValide
             'bible' => ['elements' => 'present|list|max:200', 'elements.*.type' => 'required|in:fiche,evenement,regle', 'elements.*.contenu' => $court,
                 'elements.*.paragraphe' => $numero, 'elements.*.preuve' => $texte, 'elements.*.faits' => 'present|list'],
             'resume' => ['resume' => $court],
+            'roue' => ['texte' => $texte, 'explication' => $court],
             'verification' => ['avis' => 'present|list|max:300', 'avis.*.reference' => $numero, 'avis.*.relation' => 'required|in:soutient,nuance,contredit,sans_rapport',
                 'avis.*.extrait' => 'present|nullable|string|max:20000', 'avis.*.explication' => $court],
             'coherence' => ['ecarts' => 'present|list|max:200', 'ecarts.*.extraits' => 'present|list|max:20', 'ecarts.*.extraits.*.paragraphe' => $numero,
@@ -125,6 +126,8 @@ class ReponseValide
                 'titre' => self::ligne($o['titre']), 'resume' => self::ligne($o['resume']),
                 'elements' => $c['typeProjet'] === 'fiction' ? array_map(fn ($e) => ['type' => $e['type'], 'contenu' => self::ligne($e['contenu'])], $o['elements']) : [],
             ], $s['options'])], $r['sections'])],
+            'roue' => ['passageId' => $c['passageId'], 'debut' => $c['debut'], 'fin' => $c['fin'], 'avant' => $c['selection'],
+                'texte' => self::ligne($r['texte']), 'explication' => $r['explication'], 'chiffresAjoutes' => Nombres::ajoutes($r['texte'], $c['selection'].' '.$c['idee'])],
             'extrait', 'chapitre' => $this->redaction($r),
             'revision' => ['synthese' => $r['synthese'], 'remarques' => $this->garder($r['remarques'], function ($e) {
                 $passage = $this->passage($e['paragraphe'], $e['extrait']);

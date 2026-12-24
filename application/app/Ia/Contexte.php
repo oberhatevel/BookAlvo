@@ -90,6 +90,32 @@ class Contexte
                     'intention' => $entree['intention'] ?? null,
                     'references' => $type === 'bible' ? $this->references($projet) : [],
                 ], $passages[0]['chapitreId'] ?? null);
+            case 'roue':
+                $passage = $this->passages($projet, ['passageIds' => $entree['passageIds']])[0] ?? $this->introuvable();
+                // Les positions viennent du navigateur, qui compte en unités UTF-16.
+                $brut = mb_convert_encoding($passage['texte'], 'UTF-16LE', 'UTF-8');
+                [$debut, $fin] = [(int) $entree['debut'], (int) $entree['fin']];
+                $part = fn (int $de, ?int $longueur = null) => mb_convert_encoding(substr($brut, $de * 2, $longueur === null ? null : $longueur * 2), 'UTF-8', 'UTF-16LE');
+                $selection = $fin > $debut && $fin * 2 <= strlen($brut) ? $part($debut, $fin - $debut) : '';
+                if (trim($selection) === '' || ! mb_check_encoding($selection, 'UTF-8')) {
+                    throw new ErreurMetier('selection_introuvable', 'Le texte a changé depuis la sélection. Sélectionnez à nouveau le passage.');
+                }
+                if (mb_strlen($selection) > config('ia.volumes.roue_selection')) {
+                    throw new ErreurMetier('selection_trop_longue', 'Cette sélection est trop longue pour la roue. Choisissez un passage plus court.');
+                }
+                $voisins = $this->passages($projet, ['chapitreId' => $passage['chapitreId']]);
+                $rang = array_search($passage['id'], array_column($voisins, 'id'), true);
+                $textes = array_column($voisins, 'texte');
+                $volume = config('ia.volumes.roue_contexte');
+                $avant = ($entree['avant'] ?? true) ? mb_substr(implode("\n\n", [...array_slice($textes, 0, (int) $rang), $part(0, $debut)]), -$volume) : '';
+                $apres = ($entree['apres'] ?? true) ? mb_substr(implode("\n\n", [$part($fin), ...array_slice($textes, (int) $rang + 1)]), 0, $volume) : '';
+
+                return $demande([
+                    'passageId' => $passage['id'], 'debut' => $debut, 'fin' => $fin, 'selection' => $selection,
+                    'avantTexte' => trim($avant), 'apresTexte' => trim($apres),
+                    'x' => max(-1, min(1, (float) ($entree['x'] ?? 0))), 'y' => max(-1, min(1, (float) ($entree['y'] ?? 0))),
+                    'idee' => trim((string) ($entree['idee'] ?? '')),
+                ], $passage['chapitreId']);
             case 'verification':
                 $enonce = DB::table('enonces')->where('projet_id', $projet->id)->where('id', $entree['enonceId'])->first() ?? $this->introuvable();
                 $passage = $this->passages($projet, ['passageIds' => [$enonce->passage_id]])[0];

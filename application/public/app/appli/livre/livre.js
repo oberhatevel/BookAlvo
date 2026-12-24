@@ -1,9 +1,9 @@
 // Le livre ouvert : moteur, chapitres et sources, enregistrés automatiquement.
-/** @import { Enonce, Source } from "../../src/index.js?v=77346ee7af" */
+/** @import { Enonce, Source } from "../../src/index.js?v=94a52c5e3e" */
 /** @import { Bloc, Brouillon, Chapitre, EtatServeur, Lot, ResumeProjet, Sauvegarde, SourceLivre, TypeObjet } from "../types.d.ts" */
-import { ModeDocumentaire, ModeFiction, Moteur } from "../../src/index.js?v=77346ee7af";
-import { api, ErreurApi } from "../api.js?v=77346ee7af";
-import { garder, lire, oublier, reserver } from "./brouillon.js?v=77346ee7af";
+import { ModeDocumentaire, ModeFiction, Moteur } from "../../src/index.js?v=94a52c5e3e";
+import { api, ErreurApi } from "../api.js?v=94a52c5e3e";
+import { garder, lire, oublier, reserver } from "./brouillon.js?v=94a52c5e3e";
 
 /** @typedef {Record<TypeObjet, Map<string, string>>} Photo */
 
@@ -38,6 +38,11 @@ export class Livre {
   versionIa = 0;
   /** Fourni par l'éditeur : transmet au moteur les dernières frappes. @type {() => void} */
   vider = () => {};
+  /**
+   * Remplace une partie d'un paragraphe dans l'éditeur ouvert, en gardant la mise en forme autour. Faux si le texte a changé.
+   * @type {((passageId: string, debut: number, fin: number, avant: string, texte: string) => boolean) | undefined}
+   */
+  remplacer;
   /** Modifications retrouvées sur l'appareil à l'ouverture. @type {{ date: number, nombre: number } | undefined} */
   retrouve;
   /** @type {ReturnType<typeof setTimeout> | undefined} */

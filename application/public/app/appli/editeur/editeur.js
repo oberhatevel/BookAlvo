@@ -1,11 +1,11 @@
 // L'éditeur de texte d'un chapitre et sa barre de mise en forme.
 /** @import { Marque, Selection } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=77346ee7af" */
-import { Editor } from "../bibliotheques/tiptap.js?v=77346ee7af";
-import { etatEnonce } from "../livre/etat.js?v=77346ee7af";
-import { h, signaler } from "../noyau/dom.js?v=77346ee7af";
-import { actualiser as transmettrePassage, reconcilier } from "./reconcilier.js?v=77346ee7af";
-import { cleMarques, depuisEditeur, extensions, versEditeur } from "./schema.js?v=77346ee7af";
+/** @import { Livre } from "../livre/livre.js?v=94a52c5e3e" */
+import { Editor } from "../bibliotheques/tiptap.js?v=94a52c5e3e";
+import { etatEnonce } from "../livre/etat.js?v=94a52c5e3e";
+import { h, signaler } from "../noyau/dom.js?v=94a52c5e3e";
+import { actualiser as transmettrePassage, reconcilier } from "./reconcilier.js?v=94a52c5e3e";
+import { cleMarques, depuisEditeur, extensions, versEditeur } from "./schema.js?v=94a52c5e3e";
 
 const INTERNE = "bookalvo";
 /** Mises en forme que l'auteur peut poser sur une sélection. */
@@ -86,6 +86,19 @@ export function creerEditeur({ livre, chapitreId, selectionner }) {
     if (attente !== undefined) transmettre();
   };
   livre.vider = vider;
+  /** @type {NonNullable<Livre["remplacer"]>} */
+  const remplacer = (passageId, debut, fin, avant, texte) => {
+    let fait = false;
+    editor.state.doc.forEach((noeud, position) => {
+      if (fait || noeud.attrs["id"] !== passageId || fin > noeud.content.size) return;
+      const [de, a] = [position + 1 + debut, position + 1 + fin];
+      if (editor.state.doc.textBetween(de, a) !== avant) return;
+      editor.view.dispatch(editor.state.tr.insertText(texte, de, a));
+      fait = true;
+    });
+    return fait;
+  };
+  livre.remplacer = remplacer;
 
   // --- Barre de mise en forme ---
   const garder = (/** @type {Event} */ e) => e.preventDefault();
@@ -93,7 +106,7 @@ export function creerEditeur({ livre, chapitreId, selectionner }) {
     "aria-label": "Style du paragraphe",
     onchange: () => editor.chain().focus().updateAttributes("passage", { style: style.value || null }).run(),
   }, Object.entries(STYLES).map(([v, l]) => h("option", { value: v }, l)));
-  /** @param {import("../noyau/dom.js?v=77346ee7af").Enfant} libelle @param {() => void} action */
+  /** @param {import("../noyau/dom.js?v=94a52c5e3e").Enfant} libelle @param {() => void} action */
   const bouton = (libelle, action) => h("button", { type: "button", onmousedown: garder, onclick: action }, libelle);
   const gras = bouton(h("b", null, "Gras"), () => editor.chain().focus().toggleBold().run());
   const italique = bouton(h("i", null, "Italique"), () => editor.chain().focus().toggleItalic().run());
@@ -184,6 +197,7 @@ export function creerEditeur({ livre, chapitreId, selectionner }) {
     fermer() {
       vider();
       if (livre.vider === vider) livre.vider = () => {};
+      if (livre.remplacer === remplacer) livre.remplacer = undefined;
       editor.destroy();
     },
   };

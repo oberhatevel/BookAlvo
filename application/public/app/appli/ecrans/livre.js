@@ -1,14 +1,14 @@
 // Le livre ouvert : barre, onglets, état de l'enregistrement et export.
 /** @import { Vue } from "../types.d.ts" */
-import { exporterTexte, exporterWord } from "../livre/exporter.js?v=77346ee7af";
-import { Livre } from "../livre/livre.js?v=77346ee7af";
-import { dire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js?v=77346ee7af";
-import { BASE, accueil, lien, naviguer } from "../noyau/routeur.js?v=77346ee7af";
-import { assistance } from "./assistance.js?v=77346ee7af";
-import { ecrire } from "./ecrire.js?v=77346ee7af";
-import { plan } from "./plan.js?v=77346ee7af";
-import { references } from "./references.js?v=77346ee7af";
-import { verifier } from "./verifier.js?v=77346ee7af";
+import { exporterTexte, exporterWord } from "../livre/exporter.js?v=94a52c5e3e";
+import { Livre } from "../livre/livre.js?v=94a52c5e3e";
+import { dire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js?v=94a52c5e3e";
+import { BASE, accueil, lien, naviguer } from "../noyau/routeur.js?v=94a52c5e3e";
+import { assistance } from "./assistance.js?v=94a52c5e3e";
+import { ecrire } from "./ecrire.js?v=94a52c5e3e";
+import { plan } from "./plan.js?v=94a52c5e3e";
+import { references } from "./references.js?v=94a52c5e3e";
+import { verifier } from "./verifier.js?v=94a52c5e3e";
 
 const VUES = { plan, ecrire, references, verifier, assistance };
 const CONSIGNES = {
