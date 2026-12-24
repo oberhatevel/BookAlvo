@@ -71,6 +71,7 @@ class Consignes
                 .($c['apresTexte'] !== '' ? $this->balise('suite', $c['apresTexte'], ['note' => 'Ce qui suit la sélection']) : '')
                 .$this->balise('demande', sprintf('registre : %+d ; couleur : %+d', round($c['x'] * 100), round($c['y'] * 100))
                     .($c['idee'] !== '' ? "\nIdée ou mot à intégrer : {$c['idee']}" : ''))],
+            'intensite' => [$livre, $this->balise('chapitre', $c['chapitre']['titre']).$this->paragraphes($c['passages'])],
             'resume' => [$livre, $this->balise('chapitre', $c['chapitre']['titre']).$this->paragraphes($c['passages'])],
             'verification' => [$livre, $references.$this->paragraphes([$c['passage']]).$this->balise('affirmation', $c['affirmation'])],
             'coherence' => ['', $livre.$references.$this->paragraphes($c['passages'])],

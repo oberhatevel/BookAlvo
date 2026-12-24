@@ -1,11 +1,11 @@
 // Assistance par IA : annonce du coût, lancement après accord, suivi et consommation.
 /** @import { Budget, Conditions, Consommation, Demande, Estimation, Generation, TypeGeneration, Vue } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=40502f0406" */
-import { api, ErreurApi } from "../api.js?v=40502f0406";
-import { annuler, demarrer, estimer, expliquerEchec, poursuivre, rechercher } from "../livre/generation.js?v=40502f0406";
-import { date, dire, euros, h, nombre, ouvrirDialogue, pluriel, signaler, statut, zone } from "../noyau/dom.js?v=40502f0406";
-import { naviguer } from "../noyau/routeur.js?v=40502f0406";
-import { resultatIa } from "./resultat-ia.js?v=40502f0406";
+/** @import { Livre } from "../livre/livre.js?v=4e52a31260" */
+import { api, ErreurApi } from "../api.js?v=4e52a31260";
+import { annuler, demarrer, estimer, expliquerEchec, poursuivre, rechercher } from "../livre/generation.js?v=4e52a31260";
+import { date, dire, euros, h, nombre, ouvrirDialogue, pluriel, signaler, statut, zone } from "../noyau/dom.js?v=4e52a31260";
+import { naviguer } from "../noyau/routeur.js?v=4e52a31260";
+import { resultatIa } from "./resultat-ia.js?v=4e52a31260";
 
 /** @type {Record<TypeGeneration, { titre: string, effet: string }>} */
 export const FONCTIONS = {
@@ -15,6 +15,7 @@ export const FONCTIONS = {
   faits: { titre: "Affirmations repérées", effet: "L'IA relève les phrases qui énoncent un fait vérifiable." },
   citations: { titre: "Preuves proposées", effet: "L'IA relève des extraits dans la source. Chaque extrait est ensuite recherché mot pour mot dans le document." },
   bible: { titre: "Éléments pour la bible", effet: "L'IA relève les personnages, lieux et événements déjà établis dans votre texte." },
+  intensite: { titre: "Intensité du chapitre", effet: "L'IA note chaque paragraphe : action, émotion, complexité, description. Votre texte ne change pas." },
   resume: { titre: "Résumé de chapitre", effet: "L'IA résume le chapitre. Ce résumé l'aidera à rédiger les suivants." },
   verification: { titre: "Avis sur une affirmation", effet: "L'IA compare le sens de votre phrase à vos références confirmées. Son avis ne change pas le résultat du contrôle." },
   coherence: { titre: "Contradictions possibles", effet: "L'IA relit tout le livre et signale les passages qui semblent s'opposer." },

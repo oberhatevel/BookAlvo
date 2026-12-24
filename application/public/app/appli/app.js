@@ -1,13 +1,13 @@
 // Point d'entrée : session, puis écran correspondant à l'adresse.
-import "./noyau/theme.js?v=40502f0406";
+import "./noyau/theme.js?v=4e52a31260";
 /** @import { Profil } from "./types.d.ts" */
-import { api, ErreurApi } from "./api.js?v=40502f0406";
-import { acces, reinitialisation } from "./ecrans/acces.js?v=40502f0406";
-import { bibliotheque } from "./ecrans/bibliotheque.js?v=40502f0406";
-import { compte } from "./ecrans/compte.js?v=40502f0406";
-import { ecranLivre } from "./ecrans/livre.js?v=40502f0406";
-import { h, remplir } from "./noyau/dom.js?v=40502f0406";
-import { chemin, naviguer, surNavigation } from "./noyau/routeur.js?v=40502f0406";
+import { api, ErreurApi } from "./api.js?v=4e52a31260";
+import { acces, reinitialisation } from "./ecrans/acces.js?v=4e52a31260";
+import { bibliotheque } from "./ecrans/bibliotheque.js?v=4e52a31260";
+import { compte } from "./ecrans/compte.js?v=4e52a31260";
+import { ecranLivre } from "./ecrans/livre.js?v=4e52a31260";
+import { h, remplir } from "./noyau/dom.js?v=4e52a31260";
+import { chemin, naviguer, surNavigation } from "./noyau/routeur.js?v=4e52a31260";
 
 const racine = document.getElementById("racine") ?? document.body;
 /** @type {Profil | null | undefined} undefined tant que la session n'est pas connue */

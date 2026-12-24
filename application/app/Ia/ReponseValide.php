@@ -50,6 +50,8 @@ class ReponseValide
             'bible' => ['elements' => 'present|list|max:200', 'elements.*.type' => 'required|in:fiche,evenement,regle', 'elements.*.contenu' => $court,
                 'elements.*.paragraphe' => $numero, 'elements.*.preuve' => $texte, 'elements.*.faits' => 'present|list'],
             'resume' => ['resume' => $court],
+            'intensite' => ['paragraphes' => 'present|list|max:5000', 'paragraphes.*.paragraphe' => $numero]
+                + array_fill_keys(['paragraphes.*.action', 'paragraphes.*.emotion', 'paragraphes.*.complexite', 'paragraphes.*.description'], $numero),
             'roue' => ['texte' => $texte, 'explication' => $court],
             'verification' => ['avis' => 'present|list|max:300', 'avis.*.reference' => $numero, 'avis.*.relation' => 'required|in:soutient,nuance,contredit,sans_rapport',
                 'avis.*.extrait' => 'present|nullable|string|max:20000', 'avis.*.explication' => $court],
@@ -74,6 +76,14 @@ class ReponseValide
         $c = $this->demande->contexte;
         $resultat = match ($this->demande->type) {
             'plan', 'resume' => $r,
+            // Une mesure par paragraphe connu ; les notes sont ramenées entre 0 et 10.
+            'intensite' => ['paragraphes' => $this->garder($r['paragraphes'], function ($e) {
+                $passage = $this->demande->contexte['passages'][$e['paragraphe'] - 1] ?? null;
+                $note = fn (string $cle) => max(0, min(10, $e[$cle]));
+
+                return $passage ? ['passageId' => $passage['id'], 'action' => $note('action'), 'emotion' => $note('emotion'),
+                    'complexite' => $note('complexite'), 'description' => $note('description')] : null;
+            })],
             'faits' => ['enonces' => $this->garder($r['enonces'], function ($e) {
                 $passage = $this->passage($e['paragraphe'], $e['texte']);
                 $faits = self::faits($e['faits']);

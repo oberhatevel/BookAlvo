@@ -1,15 +1,16 @@
 // Ce que l'IA propose. Rien n'entre dans le livre sans un geste de l'auteur.
-/** @import { Fait } from "../../src/index.js?v=40502f0406" */
-/** @import { Enfant, Ton } from "../noyau/dom.js?v=40502f0406" */
+/** @import { Fait } from "../../src/index.js?v=4e52a31260" */
+/** @import { Enfant, Ton } from "../noyau/dom.js?v=4e52a31260" */
 /** @import { Generation, Resultats } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=40502f0406" */
-import { trouverCitation } from "../../src/index.js?v=40502f0406";
-import { decrireFait } from "../livre/etat.js?v=40502f0406";
-import { dire, h, pluriel, remplir, signaler, statut, zone } from "../noyau/dom.js?v=40502f0406";
-import { lien } from "../noyau/routeur.js?v=40502f0406";
-import { lancerIa, nature } from "./assistance.js?v=40502f0406";
-import { ajouterASection, garderPlan } from "./plan-detaille.js?v=40502f0406";
-import { decrireReglage, ouvrirRoue } from "./roue.js?v=40502f0406";
+/** @import { Livre } from "../livre/livre.js?v=4e52a31260" */
+import { trouverCitation } from "../../src/index.js?v=4e52a31260";
+import { decrireFait } from "../livre/etat.js?v=4e52a31260";
+import { dire, h, pluriel, remplir, signaler, statut, zone } from "../noyau/dom.js?v=4e52a31260";
+import { lien } from "../noyau/routeur.js?v=4e52a31260";
+import { lancerIa, nature } from "./assistance.js?v=4e52a31260";
+import { ajouterASection, garderPlan } from "./plan-detaille.js?v=4e52a31260";
+import { garderMesures } from "./intensite.js?v=4e52a31260";
+import { decrireReglage, ouvrirRoue } from "./roue.js?v=4e52a31260";
 
 /** @param {Livre} livre @param {Generation} g @param {() => void} fermer @returns {Enfant} */
 export function resultatIa(livre, g, fermer) {
@@ -27,6 +28,7 @@ export function resultatIa(livre, g, fermer) {
       case "faits": return faits(livre, lire("faits").flatMap((r) => r.enonces), fermer);
       case "citations": return citations(livre, lire("citations"), fermer);
       case "bible": return bible(livre, lire("bible").flatMap((r) => r.elements), fermer);
+      case "intensite": return intensite(livre, g, lire("intensite").flatMap((r) => r.paragraphes), fermer);
       case "resume": return resume(livre, g, lire("resume")[0]?.resume ?? "", fermer);
       case "verification": return avis(livre, lire("verification")[0]);
       case "coherence": return ecarts(livre, lire("coherence").flatMap((r) => r.ecarts), fermer);
@@ -345,5 +347,19 @@ function redaction(livre, g, resultats, fermer) {
       }, dansUneSection ? "Ajouter dans cette section" : vide ? "Ajouter au chapitre" : "Ajouter à la fin du chapitre"),
       h("button", { class: "discret", onclick: fermer }, "Garder pour plus tard"),
     ),
+  ];
+}
+
+/** @param {Livre} livre @param {Generation} g @param {Resultats["intensite"]["paragraphes"]} lignes @param {() => void} fermer */
+function intensite(livre, g, lignes, fermer) {
+  const chapitreId = g.etapes[0]?.entree.chapitreId;
+  return [
+    h("p", null, `L'IA a noté ${pluriel(lignes.length, "paragraphe", "paragraphes")} sur quatre mesures. Ces notes remplacent l'estimation tant que le paragraphe n'est pas modifié.`),
+    h("div", { class: "actions" },
+      h("button", {
+        disabled: !chapitreId || lignes.length === 0,
+        onclick: () => chapitreId && void garderMesures(livre, chapitreId, lignes).then(() => { dire("Mesures de l'IA affichées dans « Intensité »."); fermer(); }, signaler),
+      }, "Utiliser ces mesures"),
+      h("button", { class: "discret", onclick: fermer }, "Garder l'estimation")),
   ];
 }

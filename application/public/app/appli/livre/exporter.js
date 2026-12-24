@@ -1,6 +1,6 @@
 // Exports : texte brut et Word, créés dans le navigateur.
-/** @import { Passage } from "../../src/index.js?v=40502f0406" */
-/** @import { Livre } from "./livre.js?v=40502f0406" */
+/** @import { Passage } from "../../src/index.js?v=4e52a31260" */
+/** @import { Livre } from "./livre.js?v=4e52a31260" */
 
 /** @param {Blob} contenu @param {string} nom */
 function telecharger(contenu, nom) {
@@ -47,7 +47,7 @@ export function notesDuPassage(livre, passageId) {
 export async function exporterWord(livre) {
   // Une preuve périmée ne donne pas de note : on refait d'abord les contrôles.
   await livre.toutControler();
-  const d = await import("../bibliotheques/docx.js?v=40502f0406");
+  const d = await import("../bibliotheques/docx.js?v=4e52a31260");
   /** @type {Record<number, { children: InstanceType<typeof d.Paragraph>[] }>} */
   const notes = {};
   let numero = 0;

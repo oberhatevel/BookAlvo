@@ -1,5 +1,5 @@
 // Mode clair ou sombre, au choix de l'auteur. Le choix reste sur l'appareil ; le clair est le mode d'origine.
-import { h } from "./dom.js?v=40502f0406";
+import { h } from "./dom.js?v=4e52a31260";
 
 const CLE = "bookalvo.theme";
 /** @type {Set<() => void>} */

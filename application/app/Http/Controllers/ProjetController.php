@@ -53,6 +53,12 @@ class ProjetController extends Controller
             'archive' => 'sometimes|boolean',
             'fournisseurIa' => 'sometimes|string|max:20',
             // Plans détaillés par chapitre : sections, options proposées, choix de l'auteur et fiches de bible qui en viennent.
+            // Mesures de l'IA : par chapitre, une ligne par paragraphe, liée à l'empreinte du texte mesuré.
+            'intensites' => ['sometimes', 'array', 'max:300', fn ($a, $v, $echec) => strlen(json_encode($v)) > 600_000 && $echec('Les mesures sont trop volumineuses.')],
+            'intensites.*.analyseLe' => 'required|date', 'intensites.*.mesures' => 'present|list|max:5000',
+            'intensites.*.mesures.*.passageId' => 'required|uuid', 'intensites.*.mesures.*.empreinte' => 'required|string|max:32',
+            'intensites.*.mesures.*.action' => 'required|integer|between:0,10', 'intensites.*.mesures.*.emotion' => 'required|integer|between:0,10',
+            'intensites.*.mesures.*.complexite' => 'required|integer|between:0,10', 'intensites.*.mesures.*.description' => 'required|integer|between:0,10',
             'plansDetailles' => ['sometimes', 'array', 'max:300', fn ($a, $v, $echec) => strlen(json_encode($v)) > 400_000 && $echec('Les plans détaillés sont trop volumineux.')],
             // Fiches de personnages : toutes les rubriques sont facultatives, elles se complètent au fil de l'écriture.
             'personnages' => 'sometimes|list|max:200',
@@ -76,6 +82,9 @@ class ProjetController extends Controller
             if (isset($donnees['type']) && $donnees['type'] !== $modele->type
                 && ($contient('passages') || $contient('references_livre'))) {
                 throw new ErreurMetier('type_fige', 'Le type ne peut plus changer : ce livre a déjà du contenu.');
+            }
+            if (array_key_exists('intensites', $donnees)) {
+                $donnees['intensites'] = $donnees['intensites'] ?: null;
             }
             if (array_key_exists('plansDetailles', $donnees)) {
                 $donnees['plans_detailles'] = $donnees['plansDetailles'] ?: null;

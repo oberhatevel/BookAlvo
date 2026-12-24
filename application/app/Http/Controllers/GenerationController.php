@@ -115,7 +115,7 @@ class GenerationController extends Controller
                 'etapes.*.idee' => 'sometimes|nullable|string|max:300', 'etapes.*.avant' => 'required|boolean', 'etapes.*.apres' => 'required|boolean'],
             'citations' => ['etapes.*.sourceId' => 'required|uuid'],
             'verification' => ['etapes.*.enonceId' => 'required|uuid'],
-            'resume', 'revision', 'sections' => ['etapes.*.chapitreId' => 'required|uuid'],
+            'resume', 'revision', 'sections', 'intensite' => ['etapes.*.chapitreId' => 'required|uuid'],
             'extrait', 'chapitre' => ['etapes.*.chapitreId' => 'required|uuid', 'etapes.*.section' => 'required|string|max:2000',
                 'etapes.*.referenceIds' => 'sometimes|list|max:200', 'etapes.*.referenceIds.*' => 'uuid',
                 // Section du plan détaillé visée : sert seulement à ranger le texte accepté.

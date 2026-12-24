@@ -411,3 +411,26 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
 :root[data-theme="sombre"] .couleur-6 { --section: #262E17; --section-trait: #A7BB5E; }
 .pour-theme { font-size: 1.25rem; line-height: 1; padding-inline: 8px; }
 .atelier.concentration .manuscrit { max-width: none; }
+
+/* Panneau « Intensité ». */
+.intensite > * + * { margin-top: 12px; }
+.intensite h3 { font: 600 .8125rem/1.4 var(--ba-ui); text-transform: uppercase; letter-spacing: .04em; color: var(--ba-muted); }
+.intensite svg { display: block; }
+.intensite .bande { fill: var(--section); }
+.intensite .nom { font: 600 13px var(--ba-ui); fill: var(--ba-ink); }
+.intensite .val { font: 11.5px var(--ba-ui); fill: var(--ba-muted); }
+.intensite .trait { fill: none; stroke: var(--ba-ink); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.intensite .aire { fill: var(--ba-ink); opacity: .08; }
+.intensite .pic { fill: var(--ba-action); stroke: var(--ba-surface); stroke-width: 1.5; }
+.intensite .cible { fill: transparent; cursor: pointer; }
+.intensite .cible:hover { fill: var(--ba-ink); opacity: .06; }
+.segments { display: flex; border: 1px solid var(--ba-edge); border-radius: var(--ba-radius); overflow: hidden; }
+.segments button { flex: 1; border: 0; border-radius: 0; background: transparent; color: var(--ba-ink); font-weight: 400; }
+.segments button[aria-pressed="true"] { background: var(--ba-soft); color: var(--ba-action); font-weight: 600; }
+.carte-mesure { border-left: 5px solid var(--section-trait, var(--ba-edge)); background: var(--section, var(--ba-paper)); border-radius: var(--ba-radius); padding: 4px 12px 12px; }
+.carte-mesure > button { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--ba-ink); text-align: left; text-decoration: none; }
+.barre-mesure { display: grid; grid-template-columns: 6.5rem 1fr 2rem; gap: 8px; align-items: center; font-size: .875rem; margin-top: 4px; }
+.barre-mesure i { display: block; height: 8px; background: var(--ba-surface); border: 1px solid var(--ba-line); border-radius: 4px; }
+.barre-mesure b { display: block; height: 100%; background: var(--ba-ink); border-radius: 4px; }
+.barre-mesure em { font-style: normal; text-align: right; color: var(--ba-muted); }
+.origine-mesures { border-top: 1px solid var(--ba-line); padding-top: 12px; display: grid; gap: 8px; justify-items: start; }
