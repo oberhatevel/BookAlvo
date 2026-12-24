@@ -1,11 +1,11 @@
 // L'éditeur de texte d'un chapitre et sa barre de mise en forme.
 /** @import { Marque, Selection } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=c627855740" */
-import { Editor } from "../bibliotheques/tiptap.js?v=c627855740";
-import { etatEnonce } from "../livre/etat.js?v=c627855740";
-import { h, signaler } from "../noyau/dom.js?v=c627855740";
-import { actualiser as transmettrePassage, reconcilier } from "./reconcilier.js?v=c627855740";
-import { cleMarques, cleSections, depuisEditeur, extensions, versEditeur } from "./schema.js?v=c627855740";
+/** @import { Livre } from "../livre/livre.js?v=cfd4c63791" */
+import { Editor } from "../bibliotheques/tiptap.js?v=cfd4c63791";
+import { etatEnonce } from "../livre/etat.js?v=cfd4c63791";
+import { h, signaler } from "../noyau/dom.js?v=cfd4c63791";
+import { actualiser as transmettrePassage, reconcilier } from "./reconcilier.js?v=cfd4c63791";
+import { cleMarques, cleSections, depuisEditeur, extensions, versEditeur } from "./schema.js?v=cfd4c63791";
 
 const INTERNE = "bookalvo";
 /** Mises en forme que l'auteur peut poser sur une sélection. */
@@ -110,7 +110,7 @@ export function creerEditeur({ livre, chapitreId, selectionner, sections }) {
     "aria-label": "Style du paragraphe",
     onchange: () => editor.chain().focus().updateAttributes("passage", { style: style.value || null }).run(),
   }, Object.entries(STYLES).map(([v, l]) => h("option", { value: v }, l)));
-  /** @param {import("../noyau/dom.js?v=c627855740").Enfant} libelle @param {() => void} action */
+  /** @param {import("../noyau/dom.js?v=cfd4c63791").Enfant} libelle @param {() => void} action */
   const bouton = (libelle, action) => h("button", { type: "button", onmousedown: garder, onclick: action }, libelle);
   const gras = bouton(h("b", null, "Gras"), () => editor.chain().focus().toggleBold().run());
   const italique = bouton(h("i", null, "Italique"), () => editor.chain().focus().toggleItalic().run());

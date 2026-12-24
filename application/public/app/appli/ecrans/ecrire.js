@@ -1,19 +1,19 @@
 // Écrire : le chapitre, son éditeur, et le panneau de contrôle, de rédaction et d'historique.
-/** @import { Fait } from "../../src/index.js?v=c627855740" */
-/** @import { Enfant } from "../noyau/dom.js?v=c627855740" */
+/** @import { Fait } from "../../src/index.js?v=cfd4c63791" */
+/** @import { Enfant } from "../noyau/dom.js?v=cfd4c63791" */
 /** @import { Selection, VersionPassage, Vue } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=c627855740" */
-import { api } from "../api.js?v=c627855740";
-import { creerEditeur } from "../editeur/editeur.js?v=c627855740";
-import { decrireFait } from "../livre/etat.js?v=c627855740";
-import { champ, date, dire, formulaire, h, nombre, ouvrirDialogue, ouvrirMenu, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js?v=c627855740";
-import { lien, naviguer } from "../noyau/routeur.js?v=c627855740";
-import { affirmation } from "./affirmation.js?v=c627855740";
-import { lancerIa } from "./assistance.js?v=c627855740";
-import { champsFait, lireFait } from "./champs-fait.js?v=c627855740";
-import { ETATS } from "./plan.js?v=c627855740";
-import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattacher, sectionsDuChapitre } from "./plan-detaille.js?v=c627855740";
-import { ouvrirRoue, pictoAlvo } from "./roue.js?v=c627855740";
+/** @import { Livre } from "../livre/livre.js?v=cfd4c63791" */
+import { api } from "../api.js?v=cfd4c63791";
+import { creerEditeur } from "../editeur/editeur.js?v=cfd4c63791";
+import { decrireFait } from "../livre/etat.js?v=cfd4c63791";
+import { champ, date, dire, formulaire, h, nombre, ouvrirDialogue, ouvrirMenu, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js?v=cfd4c63791";
+import { lien, naviguer } from "../noyau/routeur.js?v=cfd4c63791";
+import { affirmation } from "./affirmation.js?v=cfd4c63791";
+import { lancerIa } from "./assistance.js?v=cfd4c63791";
+import { champsFait, lireFait } from "./champs-fait.js?v=cfd4c63791";
+import { ETATS } from "./plan.js?v=cfd4c63791";
+import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattacher, sectionsDuChapitre } from "./plan-detaille.js?v=cfd4c63791";
+import { ouvrirRoue, pictoAlvo } from "./roue.js?v=cfd4c63791";
 
 const INTENTIONS = { plus_clair: "Plus clair", plus_court: "Plus court", plus_vivant: "Plus vivant", plus_soutenu: "Plus soutenu" };
 const PANNEAUX = /** @type {const} */ ({ verifier: "Vérifier", rediger: "Rédiger", historique: "Historique", notes: "Bloc-notes" });

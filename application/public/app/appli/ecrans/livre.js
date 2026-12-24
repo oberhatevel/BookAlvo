@@ -1,14 +1,14 @@
 // Le livre ouvert : barre, onglets, état de l'enregistrement et export.
 /** @import { Vue } from "../types.d.ts" */
-import { exporterTexte, exporterWord } from "../livre/exporter.js?v=94a52c5e3e";
-import { Livre } from "../livre/livre.js?v=94a52c5e3e";
-import { dire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js?v=94a52c5e3e";
-import { BASE, accueil, lien, naviguer } from "../noyau/routeur.js?v=94a52c5e3e";
-import { assistance } from "./assistance.js?v=94a52c5e3e";
-import { ecrire } from "./ecrire.js?v=94a52c5e3e";
-import { plan } from "./plan.js?v=94a52c5e3e";
-import { references } from "./references.js?v=94a52c5e3e";
-import { verifier } from "./verifier.js?v=94a52c5e3e";
+import { exporterTexte, exporterWord } from "../livre/exporter.js?v=cfd4c63791";
+import { Livre } from "../livre/livre.js?v=cfd4c63791";
+import { dire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js?v=cfd4c63791";
+import { BASE, accueil, lien, naviguer } from "../noyau/routeur.js?v=cfd4c63791";
+import { assistance } from "./assistance.js?v=cfd4c63791";
+import { ecrire } from "./ecrire.js?v=cfd4c63791";
+import { plan } from "./plan.js?v=cfd4c63791";
+import { references } from "./references.js?v=cfd4c63791";
+import { verifier } from "./verifier.js?v=cfd4c63791";
 
 const VUES = { plan, ecrire, references, verifier, assistance };
 const CONSIGNES = {
@@ -179,16 +179,26 @@ export function ecranLivre({ id, racine }) {
       const premier = livre.chapitres[0];
       return naviguer(premier ? `/livre/${livre.id}/ecrire/${premier.id}` : `/livre/${livre.id}/plan`, { remplacer: true });
     }
-    if (vue?.onglet !== onglet) {
-      vue?.fermer?.();
-      // Les dernières frappes rejoignent le moteur avant que l'écran suivant ne le lise.
-      livre.vider();
-      vue = { ...VUES[/** @type {keyof typeof VUES} */ (onglet)](livre), onglet };
-      montrer(vue.element);
-      scrollTo(0, 0);
+    try {
+      if (vue?.onglet !== onglet) {
+        vue?.fermer?.();
+        vue = undefined;
+        // Les dernières frappes rejoignent le moteur avant que l'écran suivant ne le lise.
+        livre.vider();
+        vue = { ...VUES[/** @type {keyof typeof VUES} */ (onglet)](livre), onglet };
+        montrer(vue.element);
+        scrollTo(0, 0);
+      }
+      actualiserCadre?.();
+      vue.aller?.(chapitreId);
+    } catch (e) {
+      // Jamais de page vide : l'auteur voit ce qui s'est passé et peut le transmettre.
+      console.error(e);
+      try { vue?.fermer?.(); } catch { /* l'écran était déjà en défaut */ }
+      vue = undefined;
+      actualiserCadre?.();
+      montrer(ecranEnDefaut(e));
     }
-    actualiserCadre?.();
-    vue.aller?.(chapitreId);
   }
 
   ouvrir();
@@ -209,6 +219,26 @@ export function ecranLivre({ id, racine }) {
       livre?.fermer();
     },
   };
+}
+
+/**
+ * Remplace un écran qui n'a pas pu s'afficher. Le détail ne contient que le message et les lignes de code en cause.
+ * @param {unknown} erreur
+ */
+function ecranEnDefaut(erreur) {
+  const e = erreur instanceof Error ? erreur : new Error(String(erreur));
+  const lieux = (e.stack ?? "").split("\n").filter((l) => /\.js/.test(l)).slice(0, 6)
+    .map((l) => l.trim().replace(/https?:\/\/[^/]+/g, "").replace(/\?v=[0-9a-f]+/g, ""));
+  const detail = [`${e.name} : ${e.message}`.slice(0, 300), ...lieux].join("\n");
+  return h("main", { class: "page" },
+    h("h1", null, "Cet écran n'a pas pu s'afficher"),
+    h("p", null, "Votre livre n'est pas touché : ce qui était enregistré le reste. Rechargez la page pour continuer."),
+    h("p", { class: "actions" },
+      h("button", { onclick: () => location.reload() }, "Recharger la page"),
+      h("button", { class: "discret", onclick: () => void navigator.clipboard?.writeText(detail).then(() => dire("Détail copié.")) }, "Copier le détail")),
+    h("p", { class: "note" }, "Détail technique, à transmettre pour corriger le défaut :"),
+    h("pre", { class: "detail-erreur" }, detail),
+  );
 }
 
 /** @param {Livre} livre */
