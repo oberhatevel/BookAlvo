@@ -100,8 +100,8 @@ export interface ResumeProjet {
   plansDetailles: Record<string, PlanDetaille>;
   /** Mesures d'intensité affinées par l'IA, par chapitre. */
   intensites: Record<string, { analyseLe: string; mesures: MesureIa[] }>;
-  /** Illustration proposée par l'IA et retenue par l'auteur : un dessin vectoriel, sans texte. */
-  couverture: { svg: string; description: string; creeLe: string } | null;
+  /** Couverture gardée avec le livre : le dessin vectoriel de l'IA (`svg`) ou une image importée (`imageId`). */
+  couverture: { svg?: string; description?: string; imageId?: string; creeLe: string } | null;
   planValideLe: string | null;
   archiveLe: string | null;
   modifieLe: string;

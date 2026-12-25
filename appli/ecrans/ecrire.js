@@ -15,6 +15,7 @@ import { ETATS } from "./plan.js";
 import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattacher, sectionsDuChapitre } from "./plan-detaille.js";
 import { ouvrirRoue, pictoAlvo } from "./roue.js";
 import { conseilsPourRedaction, panneauIntensite } from "./intensite.js";
+import { envoyerImage, reduire } from "../livre/images.js";
 import { panneauBlocNotes } from "./bloc-notes.js";
 
 const INTENTIONS = { plus_clair: "Plus clair", plus_court: "Plus court", plus_vivant: "Plus vivant", plus_soutenu: "Plus soutenu" };
@@ -316,6 +317,24 @@ export function ecrire(livre) {
         forme("barre", h("s", null, "Barré")),
         forme("surligne", h("mark", null, "Surligné en jaune")),
         { libelle: note === null ? "Ajouter une note…" : "Modifier la note…", inactif: !choisi && note === null, aide: note === null ? sansChoix : undefined, action: annoter },
+        {
+          libelle: "Insérer une illustration ici…", action: () => {
+            const choix = h("input", { type: "file", accept: "image/jpeg,image/png,image/webp" });
+            choix.onchange = () => {
+              const fichier = choix.files?.[0];
+              if (!fichier) return;
+              livre.vider();
+              void reduire(fichier, 1600, 1600).then((blob) => envoyerImage(livre.id, "illustration", blob)).then((image) => {
+                const suivants = livre.moteur.passagesDuChapitre(livre.id, chapitreId);
+                const rang = suivants.findIndex((p) => p.id === passageId);
+                const [id] = livre.ajouterBlocs(chapitreId, [{ texte: "", forme: { style: "image", image } }], rang < 0 ? undefined : rang + 1);
+                dire("Illustration ajoutée. Écrivez sa légende sous l'image ; Retour arrière au début de la légende la retire.");
+                if (id) requestAnimationFrame(() => editeur.montrer(id));
+              }).catch(signaler);
+            };
+            choix.click();
+          },
+        },
         "separateur",
         {
           libelle: [pictoAlvo(), "Roue Alvo…"], inactif: !selection.texte.trim() || !passageId, aide: selection.texte.trim() ? undefined : "Sélectionnez du texte dans un seul paragraphe.",

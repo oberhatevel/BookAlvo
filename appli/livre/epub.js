@@ -2,8 +2,9 @@
 // Module sans interface : il se teste seul.
 
 /** @typedef {{ titre: string, xhtml: string }} ChapitreEpub le corps du chapitre, en XHTML valide, sans son titre */
+/** @typedef {{ nom: string, donnees: Uint8Array }} ImageEpub une illustration JPEG, nommée comme dans le XHTML (`images/….jpg`) */
 /** @typedef {{ donnees: Uint8Array, type: "image/jpeg" | "image/png" }} Couverture */
-/** @typedef {{ id: string, titre: string, auteur?: string, langue?: string, modifieLe?: string, couverture?: Couverture, chapitres: ChapitreEpub[] }} LivreEpub */
+/** @typedef {{ id: string, titre: string, auteur?: string, langue?: string, modifieLe?: string, couverture?: Couverture, images?: ImageEpub[], chapitres: ChapitreEpub[] }} LivreEpub */
 
 const TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
   let c = n;
@@ -91,6 +92,9 @@ mark { background: #fff3a3; }
 .notes { margin-top: 2.5em; border-top: 1px solid #999; padding-top: .8em; font-size: .9em; }
 .notes h2 { font-size: 1em; }
 .notes p, .notes aside { text-indent: 0; text-align: left; margin: .3em 0; }
+figure { margin: 1.5em 0; text-align: center; break-inside: avoid; page-break-inside: avoid; }
+figure img { max-width: 100%; max-height: 80vh; }
+figcaption { font-size: .9em; font-style: italic; margin-top: .5em; }
 section.couverture { margin: 0; text-align: center; }
 section.couverture img { max-width: 100%; max-height: 100vh; }
 nav ol { list-style: none; padding: 0; }
@@ -130,7 +134,7 @@ export function epub(livre) {
     <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
     <item id="style" href="style.css" media-type="text/css"/>
     <item id="titre" href="titre.xhtml" media-type="application/xhtml+xml"/>${image ? `\n    <item id="image-couverture" href="${image}" media-type="${livre.couverture?.type}" properties="cover-image"/>\n    <item id="couverture" href="couverture.xhtml" media-type="application/xhtml+xml"/>` : ""}
-${livre.chapitres.map((_, i) => `    <item id="c${i + 1}" href="${nom(i)}" media-type="application/xhtml+xml"/>`).join("\n")}
+${livre.chapitres.map((_, i) => `    <item id="c${i + 1}" href="${nom(i)}" media-type="application/xhtml+xml"/>`).join("\n")}${(livre.images ?? []).map((im, i) => `\n    <item id="image-${i + 1}" href="${xml(im.nom)}" media-type="image/jpeg"/>`).join("")}
   </manifest>
   <spine>${image ? '\n    <itemref idref="couverture"/>' : ""}
     <itemref idref="titre"/>
@@ -150,6 +154,7 @@ ${livre.chapitres.map((_, i) => `    <itemref idref="c${i + 1}"/>`).join("\n")}
     ] : []),
     { nom: "OEBPS/titre.xhtml", contenu: page(langue, livre.titre, `<section class="titre-livre" epub:type="titlepage"><h1>${xml(livre.titre)}</h1>${auteur ? `<p>${xml(auteur)}</p>` : ""}</section>`) },
     { nom: "OEBPS/nav.xhtml", contenu: page(langue, "Sommaire", `<nav epub:type="toc" id="sommaire"><h1>Sommaire</h1><ol>\n${livre.chapitres.map((c, i) => `<li><a href="${nom(i)}">${xml(c.titre)}</a></li>`).join("\n")}\n</ol></nav>`) },
+    ...(livre.images ?? []).map((im) => ({ nom: `OEBPS/${im.nom}`, contenu: im.donnees })),
     ...livre.chapitres.map((c, i) => ({ nom: `OEBPS/${nom(i)}`, contenu: page(langue, c.titre, `<section epub:type="chapter"><h1>${xml(c.titre)}</h1>\n${c.xhtml}\n</section>`) })),
   ]);
 }

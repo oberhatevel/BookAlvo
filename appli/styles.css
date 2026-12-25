@@ -533,3 +533,8 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
 .option-couverture { display: grid; gap: 8px; }
 .option-couverture > label { display: flex; align-items: center; gap: 8px; min-height: var(--ba-target); }
 .apercu-couverture img { display: block; width: 160px; max-width: 100%; border-radius: 4px; box-shadow: 0 2px 10px rgb(0 0 0 / .25); }
+
+/* Illustration dans le texte : l'image au-dessus, la légende dans le paragraphe. */
+.manuscrit p[data-style="image"] { text-align: center; text-indent: 0; font-style: italic; font-size: .9em; color: var(--ba-muted); margin-block: 1.5em; }
+.manuscrit p[data-style="image"]::before { content: ""; display: block; width: min(100%, var(--largeur)); aspect-ratio: var(--ratio); max-height: 26rem; margin: 0 auto .6em; background: var(--image) center / contain no-repeat; border-radius: 4px; }
+.manuscrit p[data-style="image"]:has(> br:only-child)::after { content: "Légende (facultative)"; opacity: .7; }

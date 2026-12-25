@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -150,6 +151,41 @@ class ProjetTest extends TestCase
             $this->patchJson("/api/projets/{$projet}", $couverture($refuse))->assertStatus(422);
         }
         $this->patchJson("/api/projets/{$projet}", ['couverture' => null])->assertOk()->assertJsonPath('couverture', null);
+    }
+
+    public function test_images_du_livre_gardees_en_base(): void
+    {
+        $this->auteur();
+        $projet = $this->projet();
+        $toile = imagecreatetruecolor(60, 90);
+        ob_start();
+        imagejpeg($toile);
+        $jpeg = (string) ob_get_clean();
+        $fichier = fn (string $octets, string $nom = 'c.jpg') => UploadedFile::fake()->createWithContent($nom, $octets);
+        $image = $this->post("/api/projets/{$projet}/images", ['role' => 'couverture', 'image' => $fichier($jpeg)], ['Accept' => 'application/json'])
+            ->assertCreated()->assertJsonPath('largeur', 60)->assertJsonPath('hauteur', 90)->json('id');
+        $lue = $this->get("/api/projets/{$projet}/images/{$image}")->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->assertSame($jpeg, $lue->getContent());
+        // Ni autre format, ni fichier déguisé.
+        ob_start();
+        imagepng($toile);
+        $this->post("/api/projets/{$projet}/images", ['role' => 'illustration', 'image' => $fichier((string) ob_get_clean(), 'c.png')], ['Accept' => 'application/json'])->assertStatus(422);
+        $this->post("/api/projets/{$projet}/images", ['role' => 'illustration', 'image' => $fichier('<?php echo 1;')], ['Accept' => 'application/json'])->assertStatus(422);
+
+        // La couverture importée désigne une image de ce livre ; une illustration se place dans le texte.
+        $this->patchJson("/api/projets/{$projet}", ['couverture' => ['imageId' => $image, 'creeLe' => '2026-12-26T10:00:00.000Z']])->assertOk()->assertJsonPath('couverture.imageId', $image);
+        $this->patchJson("/api/projets/{$projet}", ['couverture' => ['imageId' => (string) Str::uuid(), 'creeLe' => '2026-12-26T10:00:00.000Z']])->assertStatus(422);
+        $livre = $this->livre();
+        $forme = ['style' => 'image', 'image' => ['id' => $image, 'largeur' => 60, 'hauteur' => 90]];
+        $this->envoyer($projet, 0, ['passages' => [['forme' => $forme] + $livre['passages'][0]]] + $livre)->assertOk();
+        $this->assertEquals($forme, $this->getJson("/api/projets/{$projet}")->json('passages.0.forme'));
+        $this->envoyer($projet, 1, ['passages' => [['forme' => ['style' => 'image'], 'version' => 2] + $livre['passages'][0]]])->assertStatus(422);
+
+        // Un autre compte ne voit rien ; la limite par livre est tenue ; la suppression du livre emporte ses images.
+        config(['bookalvo.images.nombre_max' => 1]);
+        $this->post("/api/projets/{$projet}/images", ['role' => 'illustration', 'image' => $fichier($jpeg)], ['Accept' => 'application/json'])->assertStatus(422)->assertJsonPath('code', 'trop_d_images');
+        $this->auteur();
+        $this->get("/api/projets/{$projet}/images/{$image}")->assertNotFound();
     }
 
     public function test_surlignage_note_de_l_auteur_et_bloc_notes(): void

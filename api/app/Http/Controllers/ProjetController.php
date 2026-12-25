@@ -15,6 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class ProjetController extends Controller
 {
@@ -56,8 +57,12 @@ class ProjetController extends Controller
             // Plans détaillés par chapitre : sections, options proposées, choix de l'auteur et fiches de bible qui en viennent.
             // Mesures de l'IA : par chapitre, une ligne par paragraphe, liée à l'empreinte du texte mesuré.
             'intensites' => ['sometimes', 'array', 'max:300', fn ($a, $v, $echec) => strlen(json_encode($v)) > 600_000 && $echec('Les mesures sont trop volumineuses.')],
-            'couverture' => 'sometimes|nullable|array:svg,description,creeLe', 'couverture.description' => 'required_with:couverture|string|max:500', 'couverture.creeLe' => 'required_with:couverture|date',
-            'couverture.svg' => ['required_with:couverture', 'string', fn ($a, $v, $echec) => is_string($v) && ! Illustration::sure($v) && $echec("Cette illustration n'est pas acceptée.")],
+            // Une illustration de l'IA (dessin vectoriel) ou une image importée, gardée dans la table des images.
+            'couverture' => ['sometimes', 'nullable', 'array:svg,description,creeLe,imageId',
+                fn ($a, $v, $echec) => is_array($v) && isset($v['svg']) === isset($v['imageId']) && $echec('La couverture est une illustration ou une image importée.')],
+            'couverture.description' => 'required_with:couverture.svg|string|max:500', 'couverture.creeLe' => 'required_with:couverture|date',
+            'couverture.imageId' => ['sometimes', 'uuid', Rule::exists('images', 'id')->where('projet_id', $projet)],
+            'couverture.svg' => ['sometimes', 'string', fn ($a, $v, $echec) => is_string($v) && ! Illustration::sure($v) && $echec("Cette illustration n'est pas acceptée.")],
             'intensites.*.analyseLe' => 'required|date', 'intensites.*.mesures' => 'present|list|max:5000',
             'intensites.*.mesures.*.passageId' => 'required|uuid', 'intensites.*.mesures.*.empreinte' => 'required|string|max:32',
             'intensites.*.mesures.*.action' => 'required|integer|between:0,10', 'intensites.*.mesures.*.emotion' => 'required|integer|between:0,10', 'intensites.*.mesures.*.rythme' => 'sometimes|integer|between:0,10', 'intensites.*.mesures.*.soutenu' => 'sometimes|integer|between:0,10', 'intensites.*.mesures.*.naturel' => 'sometimes|integer|between:0,10',
@@ -89,6 +94,11 @@ class ProjetController extends Controller
             if (isset($donnees['type']) && $donnees['type'] !== $modele->type
                 && ($contient('passages') || $contient('references_livre'))) {
                 throw new ErreurMetier('type_fige', 'Le type ne peut plus changer : ce livre a déjà du contenu.');
+            }
+            if (array_key_exists('couverture', $donnees)) {
+                // L'image de couverture remplacée ne sert plus à rien.
+                DB::table('images')->where(['projet_id' => $projet, 'role' => 'couverture'])
+                    ->where('id', '!=', $donnees['couverture']['imageId'] ?? '')->delete();
             }
             if (array_key_exists('intensites', $donnees)) {
                 $donnees['intensites'] = $donnees['intensites'] ?: null;
@@ -218,8 +228,13 @@ class ProjetController extends Controller
             'passages.*.version' => $version,
             'passages.*.archive' => $booleen,
             'passages.*.moment' => 'nullable|numeric:strict',
-            'passages.*.forme' => 'nullable|array:style,marques',
-            'passages.*.forme.style' => 'sometimes|in:titre,citation,puce,scene',
+            'passages.*.forme' => 'nullable|array:style,marques,image',
+            'passages.*.forme.style' => 'sometimes|in:titre,citation,puce,scene,image',
+            // Illustration placée dans le texte : le paragraphe porte sa légende.
+            'passages.*.forme.image' => 'required_if:passages.*.forme.style,image|array:id,largeur,hauteur',
+            'passages.*.forme.image.id' => 'required_with:passages.*.forme.image|uuid',
+            'passages.*.forme.image.largeur' => 'required_with:passages.*.forme.image|integer|between:1,4000',
+            'passages.*.forme.image.hauteur' => 'required_with:passages.*.forme.image|integer|between:1,4000',
             'passages.*.forme.marques' => 'sometimes|list|max:2000',
             'passages.*.forme.marques.*' => 'array:de,a,type,note',
             'passages.*.forme.marques.*.de' => $entier,

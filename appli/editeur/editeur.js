@@ -5,7 +5,7 @@ import { Editor } from "../bibliotheques/tiptap.js";
 import { etatEnonce } from "../livre/etat.js";
 import { h, signaler } from "../noyau/dom.js";
 import { actualiser as transmettrePassage, reconcilier } from "./reconcilier.js";
-import { cleLecture, cleMarques, cleSections, depuisEditeur, extensions, versEditeur } from "./schema.js";
+import { cleLecture, cleMarques, cleSections, contexte, depuisEditeur, extensions, versEditeur } from "./schema.js";
 
 const INTERNE = "bookalvo";
 /** Mises en forme que l'auteur peut poser sur une sélection. */
@@ -22,6 +22,7 @@ export function creerEditeur({ livre, chapitreId, selectionner, sections }) {
   let vueTexte = livre.versionTexte;
   let cleAffichee = "";
   let cleSectionsAffichee = "";
+  contexte.projetId = livre.id;
   const montage = h("div");
   const contenu = () => versEditeur(livre.moteur.passagesDuChapitre(livre.id, chapitreId));
   const dansLeChapitre = (/** @type {string} */ id) => {

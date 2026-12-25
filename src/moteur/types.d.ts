@@ -44,7 +44,9 @@ export interface Passage {
 }
 
 export interface Forme {
-  style?: "titre" | "citation" | "puce" | "scene";
+  style?: "titre" | "citation" | "puce" | "scene" | "image";
+  /** Illustration placée dans le texte : le paragraphe porte sa légende. */
+  image?: { id: string; largeur: number; hauteur: number };
   /** Positions dans `texte`. */
   /** `note` : remarque de l'auteur, portée par les seules marques de type « note ». */
   marques?: { de: number; a: number; type: "gras" | "italique" | "barre" | "surligne" | "note"; note?: string }[];

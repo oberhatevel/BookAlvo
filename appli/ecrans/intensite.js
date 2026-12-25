@@ -66,7 +66,7 @@ export function mesurer(livre, chapitreId) {
   const sectionDe = new Map(sections.flatMap((x) => x.passageIds.map((id) => /** @type {[string, typeof x]} */ ([id, x]))));
   /** @type {(typeof sections)[number] | undefined} */
   let courante;
-  return livre.moteur.passagesDuChapitre(livre.id, chapitreId).filter((p) => p.texte.trim()).map((p) => {
+  return livre.moteur.passagesDuChapitre(livre.id, chapitreId).filter((p) => p.texte.trim() && p.forme?.style !== "image").map((p) => {
     courante = sectionDe.get(p.id) ?? courante;
     const ia = affinees.get(p.id);
     const parIa = !!ia && ia.empreinte === empreinte(p.texte);

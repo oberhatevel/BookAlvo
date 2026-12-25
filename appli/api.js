@@ -42,9 +42,10 @@ export async function api(methode, chemin, corps, secondEssai = false) {
       headers: {
         Accept: "application/json",
         "X-XSRF-TOKEN": jeton(),
-        ...(corps !== undefined && { "Content-Type": "application/json" }),
+        ...(corps !== undefined && !(corps instanceof FormData) && { "Content-Type": "application/json" }),
       },
-      ...(corps !== undefined && { body: JSON.stringify(corps) }),
+      // Un fichier part tel quel ; le reste en JSON.
+      ...(corps !== undefined && { body: corps instanceof FormData ? corps : JSON.stringify(corps) }),
     });
   } catch {
     throw new ErreurApi(0, "Connexion impossible. Vérifiez votre accès à Internet.");
