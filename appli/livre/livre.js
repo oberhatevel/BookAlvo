@@ -296,6 +296,11 @@ export class Livre {
 
   // --- Enregistrement ------------------------------------------------------
 
+  /** La révision du serveur que cet onglet connaît. */
+  get revision() {
+    return this.#revision;
+  }
+
   get enAttente() {
     return this.sauvegarde.etat !== "enregistre";
   }

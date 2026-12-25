@@ -281,10 +281,12 @@ export function ouvrirMenu({ x, y, libelle, clavier, alaFermeture }, entrees) {
     if (!menu.isConnected) return;
     menu.remove();
     removeEventListener("pointerdown", dehors, true);
-    removeEventListener("scroll", fermer, true);
+    removeEventListener("scroll", defilement, true);
     removeEventListener("resize", fermer);
     if (!choisi) alaFermeture?.();
   };
+  // Le menu défile sur lui-même quand l'écran est bas ; seul un défilement de la page le ferme.
+  const defilement = (/** @type {Event} */ e) => { if (e.target !== menu) fermer(); };
   const dehors = (/** @type {Event} */ e) => {
     if (!(e.target instanceof globalThis.Node && menu.contains(e.target))) fermer();
   };
@@ -325,7 +327,7 @@ export function ouvrirMenu({ x, y, libelle, clavier, alaFermeture }, entrees) {
   menu.style.top = `${Math.max(8, Math.min(y, innerHeight - height - 8))}px`;
   if (clavier) boutons.find((b) => !b.disabled)?.focus();
   addEventListener("pointerdown", dehors, true);
-  addEventListener("scroll", fermer, true);
+  addEventListener("scroll", defilement, true);
   addEventListener("resize", fermer);
   return fermer;
 }

@@ -317,6 +317,20 @@ mkdirSync(DOSSIER, { recursive: true });
     assert.match(await page.locator("iframe.impression").getAttribute("srcdoc"), /<figure><img src="data:image\/jpeg;base64,[^"]+" alt="Vue du rivage"/);
     assert.match(await page.locator("iframe.impression").getAttribute("srcdoc"), /<section class="mentions">[\s\S]*<p>ISBN : 978-3-16-148410-0<\/p>[\s\S]*<p>Imprimé par Imprimerie Exemple, 1 rue du Test, 75000 Paris<\/p>\n<p>Prix : 14,90 €<\/p>/);
     if (process.env.CAPTURES) require("node:fs").writeFileSync(join(process.env.CAPTURES, "export.html"), await page.locator("iframe.impression").getAttribute("srcdoc"));
+    // Modifié sur un autre appareil : au retour sur l'onglet, le livre est rechargé tout seul.
+    const changerAilleurs = (titre) => page.evaluate(async (t) => {
+      const jeton = decodeURIComponent(/(?:^|; )XSRF-TOKEN=([^;]*)/.exec(document.cookie)[1]);
+      const reponse = await fetch(`/api/projets/${location.pathname.split("/")[3]}`, { method: "PATCH", headers: { "Content-Type": "application/json", Accept: "application/json", "X-XSRF-TOKEN": jeton }, body: JSON.stringify({ titre: t }) });
+      return reponse.status;
+    }, titre);
+    await page.getByText(/^Enregistré/).first().waitFor();
+    for (const titre of ["Titre changé ailleurs", "L'IA au travail"]) {
+      assert.equal(await changerAilleurs(titre), 200);
+      await page.waitForTimeout(15500);
+      await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await page.locator(".titre-livre", { hasText: titre }).waitFor();
+    }
+    await page.getByText("Ce livre a été modifié sur un autre appareil : il vient d'être rechargé.").first().waitFor();
     await page.getByRole("dialog").waitFor({ state: "detached" });
 
     etape("rédaction par l'IA simulée");
@@ -393,6 +407,19 @@ mkdirSync(DOSSIER, { recursive: true });
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
     assert.equal(await editeur.locator("s").count(), 1);
+    // Écran peu haut : le menu tient dans la fenêtre, défile sur lui-même et sa dernière entrée reste utilisable.
+    await page.setViewportSize({ width: 1024, height: 420 });
+    await editeur.locator("mark").dblclick();
+    await editeur.locator("mark").click({ button: "right" });
+    const cadreMenu = await menu.boundingBox();
+    assert.ok(cadreMenu.y >= 0 && cadreMenu.y + cadreMenu.height <= 420, JSON.stringify(cadreMenu));
+    await menu.evaluate((m) => { m.scrollTop = m.scrollHeight; });
+    await page.waitForTimeout(200);
+    const derniere = menu.getByRole("menuitem", { name: "Déplacer dans le bloc-notes" });
+    const cadreDerniere = await derniere.boundingBox();
+    assert.ok(cadreDerniere && cadreDerniere.y + cadreDerniere.height <= 420, "la dernière entrée est atteignable");
+    await page.keyboard.press("Escape");
+    await page.setViewportSize({ width: 1440, height: 900 });
     await editeur.locator("mark").dblclick();
     await editeur.locator("mark").click({ button: "right" });
     await menu.getByRole("menuitem", { name: "Ajouter une note…" }).click();

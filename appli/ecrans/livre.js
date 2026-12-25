@@ -2,6 +2,8 @@
 /** @import { Vue } from "../types.d.ts" */
 import { FORMATS_PDF, PAPIERS, cotesCouverture, couvertureComposee, exporterCouverture, exporterEpub, exporterPdf, exporterTexte, exporterWord } from "../livre/exporter.js";
 import { adresseImage, envoyerImage, reduire } from "../livre/images.js";
+import { api } from "../api.js";
+import { canonique } from "../editeur/reconcilier.js";
 import { chiffresIsbn } from "../livre/isbn.js";
 import { Livre } from "../livre/livre.js";
 import { boutonTheme } from "../noyau/theme.js";
@@ -62,10 +64,27 @@ export function ecranLivre({ id, racine }) {
     livre.garderBrouillon();
     if (livre.enAttente) void livre.enregistrer().catch(() => {});
   };
+  // Retour sur l'onglet : si le livre a changé sur un autre appareil et que rien n'attend ici, il est rechargé.
+  let verifieLe = Date.now();
+  const CHAMPS = /** @type {const} */ (["titre", "brief", "blocNotes", "personnages", "plansDetailles", "intensites", "couverture", "edition", "planValideLe"]);
+  const revenir = () => {
+    const l = livre;
+    if (document.hidden || !l || l.enAttente || Date.now() - verifieLe < 15_000) return;
+    verifieLe = Date.now();
+    void api("GET", "projets").then((/** @type {import("../types.d.ts").ResumeProjet[]} */ liste) => {
+      const serveur = liste.find((p) => p.id === l.id);
+      if (!serveur || livre !== l || l.enAttente || document.querySelector("dialog[open]")) return;
+      if (serveur.revision === l.revision && CHAMPS.every((c) => canonique(serveur[c]) === canonique(l.projet[c]))) return;
+      dire("Ce livre a été modifié sur un autre appareil : il vient d'être rechargé.");
+      recharger();
+    }, () => {});
+  };
   const fermerPage = () => livre?.garderBrouillon();
   addEventListener("pagehide", fermerPage);
   addEventListener("beforeunload", quitter);
   document.addEventListener("visibilitychange", masquer);
+  document.addEventListener("visibilitychange", revenir);
+  addEventListener("focus", revenir);
 
   function ouvrir() {
     remplir(racine, h("p", { class: "attente" }, "Ouverture du livre…"));
@@ -218,6 +237,8 @@ export function ecranLivre({ id, racine }) {
       removeEventListener("beforeunload", quitter);
       removeEventListener("pagehide", fermerPage);
       document.removeEventListener("visibilitychange", masquer);
+      document.removeEventListener("visibilitychange", revenir);
+      removeEventListener("focus", revenir);
       desabonner();
       vue?.fermer?.();
       livre?.fermer();
