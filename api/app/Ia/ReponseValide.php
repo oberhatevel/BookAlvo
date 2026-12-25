@@ -51,7 +51,7 @@ class ReponseValide
                 'elements.*.paragraphe' => $numero, 'elements.*.preuve' => $texte, 'elements.*.faits' => 'present|list'],
             'resume' => ['resume' => $court],
             'intensite' => ['paragraphes' => 'present|list|max:5000', 'paragraphes.*.paragraphe' => $numero]
-                + array_fill_keys(['paragraphes.*.action', 'paragraphes.*.emotion', 'paragraphes.*.rythme', 'paragraphes.*.soutenu', 'paragraphes.*.complexite', 'paragraphes.*.description'], $numero),
+                + array_fill_keys(['paragraphes.*.action', 'paragraphes.*.emotion', 'paragraphes.*.rythme', 'paragraphes.*.soutenu', 'paragraphes.*.complexite', 'paragraphes.*.description', 'paragraphes.*.naturel'], $numero),
             'roue' => ['texte' => $texte, 'explication' => $court],
             'verification' => ['avis' => 'present|list|max:300', 'avis.*.reference' => $numero, 'avis.*.relation' => 'required|in:soutient,nuance,contredit,sans_rapport',
                 'avis.*.extrait' => 'present|nullable|string|max:20000', 'avis.*.explication' => $court],
@@ -82,7 +82,7 @@ class ReponseValide
                 $note = fn (string $cle) => max(0, min(10, $e[$cle]));
 
                 return $passage ? ['passageId' => $passage['id'], 'action' => $note('action'), 'emotion' => $note('emotion'), 'rythme' => $note('rythme'), 'soutenu' => $note('soutenu'),
-                    'complexite' => $note('complexite'), 'description' => $note('description')] : null;
+                    'complexite' => $note('complexite'), 'description' => $note('description'), 'naturel' => $note('naturel')] : null;
             })],
             'faits' => ['enonces' => $this->garder($r['enonces'], function ($e) {
                 $passage = $this->passage($e['paragraphe'], $e['texte']);

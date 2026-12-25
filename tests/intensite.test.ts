@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { conseils, empreinte, estimer, moyenne, pointMedian, regularite } from "../appli/livre/intensite.js";
+import { conseils, empreinte, estimer, moyenne, naturel, pointMedian, regularite } from "../appli/livre/intensite.js";
 
 const action = "Il bondit. La porte claqua. Marc courut vers le quai, sauta la barrière et attrapa la rampe. Trop tard !";
 const description = "La pièce était vaste et sombre, avec de hauts murs gris où la lumière pâle d'une fenêtre étroite dessinait de longues ombres sur le plancher de bois ancien.";
@@ -66,11 +66,17 @@ test("point médian : médiane pondérée, dans le disque, null sans texte", () 
 test("régularité : écart type pondéré autour de la moyenne, et son niveau", () => {
   const p = (mots: number, soutenu: number, emotion: number, action: number) => ({ id: "x", mots, mesure: { action, emotion, rythme: 5, soutenu, complexite: 5, description: 5 } });
   assert.equal(regularite([p(100, 5, 5, 5)]), null);
-  assert.deepEqual(regularite([p(100, 6, 5, 5), p(50, 6, 5, 5)]), { ecart: 0, registre: 0, couleur: 0, niveau: "regulier" });
+  assert.deepEqual(regularite([p(100, 6, 5, 5), p(50, 6, 5, 5)]), { x: 0.2, y: 0, ecart: 0, registre: 0, couleur: 0, niveau: "regulier" });
   // Deux paragraphes égaux, aux deux bouts du registre : écart type de 1 sur cet axe.
-  assert.deepEqual(regularite([p(100, 0, 5, 5), p(100, 10, 5, 5)]), { ecart: 1, registre: 1, couleur: 0, niveau: "contraste" });
+  assert.deepEqual(regularite([p(100, 0, 5, 5), p(100, 10, 5, 5)]), { x: 0, y: 0, ecart: 1, registre: 1, couleur: 0, niveau: "contraste" });
   // Un court paragraphe à part pèse peu.
   const r = regularite([p(300, 5, 5, 5), p(300, 5, 5, 5), p(20, 10, 5, 5)]);
   assert.ok(r && r.ecart < 0.2 && r.niveau === "nuance", JSON.stringify(r));
   assert.equal(regularite([p(100, 5, 9, 1), p(100, 5, 1, 9)])?.couleur, 0.8);
+});
+
+test("naturel : moyenne pondérée des seuls paragraphes notés par l'IA", () => {
+  assert.equal(naturel([{ mots: 100 }, { mots: 50 }]), null);
+  assert.deepEqual(naturel([{ mots: 300, naturel: 8 }, { mots: 100, naturel: 4 }, { mots: 900 }]), { part: 70, notes: 2 });
+  assert.deepEqual(naturel([{ mots: 10, naturel: 0 }]), { part: 0, notes: 1 });
 });
