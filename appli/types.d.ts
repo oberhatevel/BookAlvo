@@ -100,6 +100,8 @@ export interface ResumeProjet {
   plansDetailles: Record<string, PlanDetaille>;
   /** Mesures d'intensité affinées par l'IA, par chapitre. */
   intensites: Record<string, { analyseLe: string; mesures: MesureIa[] }>;
+  /** Déclarations de l'auteur pour publier : reprises dans la page de mentions et sur la couverture à plat. */
+  edition: Edition | null;
   /** Couverture gardée avec le livre : le dessin vectoriel de l'IA (`svg`) ou une image importée (`imageId`). */
   couverture: { svg?: string; description?: string; imageId?: string; creeLe: string } | null;
   planValideLe: string | null;
@@ -235,6 +237,12 @@ export interface ChapitreImporte {
 // --- Éditeur ---------------------------------------------------------------
 
 /** Paragraphe affiché dans l'éditeur. `id` est nul tant que le moteur ne le connaît pas. */
+/** `papier` : épaisseur d'une page en mm ; `fondPerdu` en mm. */
+export interface Edition {
+  auteur?: string | null; isbnPapier?: string | null; isbnNumerique?: string | null; imprimeur?: string | null; depotLegal?: string | null;
+  prix?: string | null; quatrieme?: string | null; pages?: number | null; papier?: number | null; fondPerdu?: number | null;
+}
+
 export interface Paragraphe {
   id: string | null;
   texte: string;

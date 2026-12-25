@@ -151,6 +151,10 @@ class ProjetTest extends TestCase
             $this->patchJson("/api/projets/{$projet}", $couverture($refuse))->assertStatus(422);
         }
         $this->patchJson("/api/projets/{$projet}", ['couverture' => null])->assertOk()->assertJsonPath('couverture', null);
+        $edition = ['auteur' => 'A. Auteur', 'isbnPapier' => '978-3-16-148410-0', 'pages' => 220, 'papier' => 0.0572, 'quatrieme' => 'Un livre.'];
+        $this->patchJson("/api/projets/{$projet}", ['edition' => $edition])->assertOk()->assertJsonPath('edition.isbnPapier', '978-3-16-148410-0')->assertJsonPath('edition.pages', 220);
+        $this->patchJson("/api/projets/{$projet}", ['edition' => ['pages' => 0]])->assertStatus(422);
+        $this->patchJson("/api/projets/{$projet}", ['edition' => ['inconnu' => 'x']])->assertStatus(422);
     }
 
     public function test_images_du_livre_gardees_en_base(): void

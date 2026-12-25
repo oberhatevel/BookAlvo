@@ -539,3 +539,8 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
 .manuscrit p[data-style="image"] { text-align: center; text-indent: 0; font-style: italic; font-size: .9em; color: var(--ba-muted); margin-block: 1.5em; }
 .manuscrit p[data-style="image"]::before { content: ""; display: block; width: min(100%, var(--largeur)); aspect-ratio: var(--ratio); max-height: 26rem; margin: 0 auto .6em; background: var(--image) center / contain no-repeat; border-radius: 4px; }
 .manuscrit p[data-style="image"]:has(> br:only-child)::after { content: "Légende (facultative)"; opacity: .7; }
+
+/* Export : déclarations de publication. */
+.publication { border: 1px solid var(--ba-line); border-radius: var(--ba-radius); padding: 0 16px; }
+.publication > summary { min-height: var(--ba-target); display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.publication[open] { padding-bottom: 12px; }

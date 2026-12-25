@@ -85,5 +85,11 @@ export function reconcilier(moteur, projetId, chapitreId, affiches) {
 export function actualiser(moteur, id, { texte, forme }) {
   const actuel = moteur.passage(id);
   if (actuel.texte !== texte) moteur.modifierPassage(id, { texte });
-  if (JSON.stringify(actuel.forme) !== JSON.stringify(forme)) moteur.mettreEnForme(id, forme);
+  // Le serveur rend les clés dans un autre ordre : seul le contenu compte, sinon chaque ouverture créerait une fausse modification.
+  if (canonique(actuel.forme) !== canonique(forme)) moteur.mettreEnForme(id, forme);
+}
+
+/** Une valeur en JSON, clés triées : deux objets de même contenu donnent le même texte. @param {unknown} valeur @returns {string} */
+export function canonique(valeur) {
+  return JSON.stringify(valeur, (_, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)) ?? "";
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { reconcilier } from "../appli/editeur/reconcilier.js";
+import { canonique, reconcilier } from "../appli/editeur/reconcilier.js";
 import { ModeDocumentaire, ModeFiction, Moteur } from "../src/index.js";
 
 function prepare(...textes: string[]) {
@@ -83,4 +83,12 @@ test("suites aléatoires : le moteur contient toujours le texte affiché", () =>
     assert.deepEqual(moteur.passagesDuChapitre(projet.id, "c").map((p) => [p.id, p.texte]), attendu);
     assert.ok(affiches.every(([k, t]) => k || !t));
   }
+});
+
+test("la mise en forme se compare sans tenir compte de l'ordre des clés", () => {
+  const client = { style: "image", image: { id: "a", largeur: 60, hauteur: 90 }, marques: [{ de: 0, a: 3, type: "gras" }] };
+  const serveur = { image: { id: "a", hauteur: 90, largeur: 60 }, marques: [{ a: 3, de: 0, type: "gras" }], style: "image" };
+  assert.equal(canonique(client), canonique(serveur));
+  assert.notEqual(canonique(client), canonique({ ...serveur, style: "titre" }));
+  assert.equal(canonique(undefined), canonique(undefined));
 });
