@@ -1,15 +1,15 @@
 // Le livre ouvert : barre, onglets, état de l'enregistrement et export.
 /** @import { Vue } from "../types.d.ts" */
-import { exporterTexte, exporterWord } from "../livre/exporter.js?v=a6d7f16f1c";
-import { Livre } from "../livre/livre.js?v=a6d7f16f1c";
-import { boutonTheme } from "../noyau/theme.js?v=a6d7f16f1c";
-import { dire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js?v=a6d7f16f1c";
-import { BASE, accueil, lien, naviguer } from "../noyau/routeur.js?v=a6d7f16f1c";
-import { assistance } from "./assistance.js?v=a6d7f16f1c";
-import { ecrire } from "./ecrire.js?v=a6d7f16f1c";
-import { plan } from "./plan.js?v=a6d7f16f1c";
-import { references } from "./references.js?v=a6d7f16f1c";
-import { verifier } from "./verifier.js?v=a6d7f16f1c";
+import { FORMATS_PDF, exporterEpub, exporterPdf, exporterTexte, exporterWord } from "../livre/exporter.js?v=db5fd96da4";
+import { Livre } from "../livre/livre.js?v=db5fd96da4";
+import { boutonTheme } from "../noyau/theme.js?v=db5fd96da4";
+import { champ, dire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js?v=db5fd96da4";
+import { BASE, accueil, lien, naviguer } from "../noyau/routeur.js?v=db5fd96da4";
+import { assistance } from "./assistance.js?v=db5fd96da4";
+import { ecrire } from "./ecrire.js?v=db5fd96da4";
+import { plan } from "./plan.js?v=db5fd96da4";
+import { references } from "./references.js?v=db5fd96da4";
+import { verifier } from "./verifier.js?v=db5fd96da4";
 
 const VUES = { plan, ecrire, references, verifier, assistance };
 const CONSIGNES = {
@@ -255,6 +255,14 @@ function exporter(livre) {
     vides > 0 && `${pluriel(vides, "chapitre est vide", "chapitres sont vides")}.`,
     !livre.fiction && !notes && "Aucune source n'est rendue publique : le document n'aura pas de notes de bas de page.",
   ].filter((a) => a !== false);
+  const auteur = champ({ libelle: "Nom d'auteur sur la page de titre (facultatif)", nom: "auteur", valeur: localStorage.getItem("bookalvo.auteur") ?? "", max: 120 });
+  const format = h("div", { class: "champ" }, h("label", { for: "format-pdf" }, "Format du PDF"),
+    h("select", { id: "format-pdf" }, Object.entries(FORMATS_PDF).map(([valeur, nom]) => h("option", { value: valeur }, nom))));
+  const options = () => {
+    const nom = /** @type {HTMLInputElement} */ (auteur.querySelector("input")).value.trim();
+    localStorage.setItem("bookalvo.auteur", nom);
+    return { auteur: nom, format: /** @type {keyof typeof FORMATS_PDF} */ (/** @type {HTMLSelectElement} */ (format.querySelector("select")).value) };
+  };
   ouvrirDialogue({ titre: "Exporter le livre" }, (fermer) => [
     h("p", null, `${livre.projet.titre} · ${pluriel(livre.chapitres.length, "chapitre")} · ${pluriel(mots, "mot")}, dans leur état actuel.`),
     avertissements.length > 0 && h("div", { class: "attention" }, h("p", null, "À savoir avant l'export :"), h("ul", { class: "puces" }, avertissements.map((a) => h("li", null, a)))),
@@ -267,6 +275,16 @@ function exporter(livre) {
       }, "Créer le document Word"),
       h("button", { class: "discret", onclick: () => { exporterTexte(livre); fermer(); } }, "Créer un fichier texte"),
     ),
-    h("p", { class: "note" }, "L'export EPUB n'est pas encore disponible."),
+    h("h3", null, "Livre numérique et PDF"),
+    auteur, format,
+    h("div", { class: "actions" },
+      h("button", {
+        class: "discret", onclick: () => void exporterEpub(livre, options()).then(() => { dire("Livre numérique EPUB créé."); fermer(); }, signaler),
+      }, "Créer l'EPUB"),
+      h("button", {
+        class: "discret", onclick: () => void exporterPdf(livre, options()).then(() => { dire("Dans la fenêtre d'impression, choisissez « Enregistrer au format PDF »."); fermer(); }, signaler),
+      }, "Mettre en page pour le PDF"),
+    ),
+    h("p", { class: "note" }, "L'EPUB se lit sur liseuse, téléphone et tablette. Le PDF passe par l'impression de votre navigateur : choisissez « Enregistrer au format PDF » comme imprimante, sans en-têtes ni pieds de page du navigateur."),
   ]);
 }
