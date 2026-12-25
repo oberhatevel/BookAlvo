@@ -1,11 +1,11 @@
 // L'éditeur de texte d'un chapitre et sa barre de mise en forme.
 /** @import { Marque, Selection } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=a6d7f16f1c" */
-import { Editor } from "../bibliotheques/tiptap.js?v=a6d7f16f1c";
-import { etatEnonce } from "../livre/etat.js?v=a6d7f16f1c";
-import { h, signaler } from "../noyau/dom.js?v=a6d7f16f1c";
-import { actualiser as transmettrePassage, reconcilier } from "./reconcilier.js?v=a6d7f16f1c";
-import { cleMarques, cleSections, depuisEditeur, extensions, versEditeur } from "./schema.js?v=a6d7f16f1c";
+/** @import { Livre } from "../livre/livre.js?v=a54cd7052c" */
+import { Editor } from "../bibliotheques/tiptap.js?v=a54cd7052c";
+import { etatEnonce } from "../livre/etat.js?v=a54cd7052c";
+import { h, signaler } from "../noyau/dom.js?v=a54cd7052c";
+import { actualiser as transmettrePassage, reconcilier } from "./reconcilier.js?v=a54cd7052c";
+import { cleLecture, cleMarques, cleSections, depuisEditeur, extensions, versEditeur } from "./schema.js?v=a54cd7052c";
 
 const INTERNE = "bookalvo";
 /** Mises en forme que l'auteur peut poser sur une sélection. */
@@ -110,7 +110,7 @@ export function creerEditeur({ livre, chapitreId, selectionner, sections }) {
     "aria-label": "Style du paragraphe",
     onchange: () => editor.chain().focus().updateAttributes("passage", { style: style.value || null }).run(),
   }, Object.entries(STYLES).map(([v, l]) => h("option", { value: v }, l)));
-  /** @param {import("../noyau/dom.js?v=a6d7f16f1c").Enfant} libelle @param {() => void} action */
+  /** @param {import("../noyau/dom.js?v=a54cd7052c").Enfant} libelle @param {() => void} action */
   const bouton = (libelle, action) => h("button", { type: "button", onmousedown: garder, onclick: action }, libelle);
   const gras = bouton(h("b", null, "Gras"), () => editor.chain().focus().toggleBold().run());
   const italique = bouton(h("i", null, "Italique"), () => editor.chain().focus().toggleItalic().run());
@@ -165,6 +165,17 @@ export function creerEditeur({ livre, chapitreId, selectionner, sections }) {
       if (cle === cleAffichee) return;
       cleAffichee = cle;
       editor.view.dispatch(editor.state.tr.setMeta(cleMarques, marques).setMeta("addToHistory", false));
+    },
+    /** Surligne un paragraphe et le fait venir à l'écran, sans déplacer le curseur ; null retire le surlignage. @param {string | null} id */
+    lire(id) {
+      if (editor.isDestroyed) return;
+      editor.view.dispatch(editor.state.tr.setMeta(cleLecture, { id }).setMeta("addToHistory", false));
+      if (!id) return;
+      editor.state.doc.forEach((noeud, position) => {
+        if (noeud.attrs["id"] !== id) return;
+        const el = editor.view.nodeDOM(position);
+        if (el instanceof HTMLElement) el.scrollIntoView({ block: "center", behavior: "smooth" });
+      });
     },
     /** Place le curseur dans un paragraphe et le montre. @param {string} cible */
     montrer(cible) {

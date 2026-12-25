@@ -1,21 +1,21 @@
 // Écrire : le chapitre, son éditeur, et le panneau de contrôle, de rédaction et d'historique.
-/** @import { Fait } from "../../src/index.js?v=a6d7f16f1c" */
-/** @import { Enfant } from "../noyau/dom.js?v=a6d7f16f1c" */
+/** @import { Fait } from "../../src/index.js?v=a54cd7052c" */
+/** @import { Enfant } from "../noyau/dom.js?v=a54cd7052c" */
 /** @import { Selection, VersionPassage, Vue } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=a6d7f16f1c" */
-import { api } from "../api.js?v=a6d7f16f1c";
-import { creerEditeur } from "../editeur/editeur.js?v=a6d7f16f1c";
-import { decrireFait } from "../livre/etat.js?v=a6d7f16f1c";
-import { champ, date, dire, formulaire, h, nombre, ouvrirDialogue, ouvrirMenu, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js?v=a6d7f16f1c";
-import { lien, naviguer } from "../noyau/routeur.js?v=a6d7f16f1c";
-import { affirmation } from "./affirmation.js?v=a6d7f16f1c";
-import { lancerIa } from "./assistance.js?v=a6d7f16f1c";
-import { champsFait, lireFait } from "./champs-fait.js?v=a6d7f16f1c";
-import { ETATS } from "./plan.js?v=a6d7f16f1c";
-import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattacher, sectionsDuChapitre } from "./plan-detaille.js?v=a6d7f16f1c";
-import { ouvrirRoue, pictoAlvo } from "./roue.js?v=a6d7f16f1c";
-import { conseilsPourRedaction, panneauIntensite } from "./intensite.js?v=a6d7f16f1c";
-import { panneauBlocNotes } from "./bloc-notes.js?v=a6d7f16f1c";
+/** @import { Livre } from "../livre/livre.js?v=a54cd7052c" */
+import { api } from "../api.js?v=a54cd7052c";
+import { creerEditeur } from "../editeur/editeur.js?v=a54cd7052c";
+import { decrireFait } from "../livre/etat.js?v=a54cd7052c";
+import { champ, date, dire, formulaire, h, nombre, ouvrirDialogue, ouvrirMenu, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js?v=a54cd7052c";
+import { lien, naviguer } from "../noyau/routeur.js?v=a54cd7052c";
+import { affirmation } from "./affirmation.js?v=a54cd7052c";
+import { lancerIa } from "./assistance.js?v=a54cd7052c";
+import { champsFait, lireFait } from "./champs-fait.js?v=a54cd7052c";
+import { ETATS } from "./plan.js?v=a54cd7052c";
+import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattacher, sectionsDuChapitre } from "./plan-detaille.js?v=a54cd7052c";
+import { ouvrirRoue, pictoAlvo } from "./roue.js?v=a54cd7052c";
+import { conseilsPourRedaction, panneauIntensite } from "./intensite.js?v=a54cd7052c";
+import { panneauBlocNotes } from "./bloc-notes.js?v=a54cd7052c";
 
 const INTENTIONS = { plus_clair: "Plus clair", plus_court: "Plus court", plus_vivant: "Plus vivant", plus_soutenu: "Plus soutenu" };
 const PANNEAUX = /** @type {const} */ ({ verifier: "Vérifier", rediger: "Rédiger", historique: "Historique", notes: "Bloc-notes", intensite: "Intensité" });
@@ -177,7 +177,7 @@ export function ecrire(livre) {
       else if (panneau === "rediger") panneauRediger();
       else if (panneau === "notes") panneauNotes();
       else if (panneau === "intensite") {
-        const p = panneauIntensite(livre, chapitreId, (id) => { droite.basculer(false); editeur.montrer(id); });
+        const p = panneauIntensite(livre, chapitreId, (id) => { droite.basculer(false); editeur.montrer(id); }, (id) => editeur.lire(id));
         actualiserPanneau = () => p.actualiser();
         remplir(zonePanneau, p.element);
       }

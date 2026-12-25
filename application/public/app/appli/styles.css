@@ -511,3 +511,6 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
 .mini-roue .coin.bas { top: 158px; }
 .mini-roue .coin.droite { left: 184px; }
 .mini-roue .coin.gauche { right: 184px; }
+
+/* Lecture animée de la roue : le paragraphe en cours. */
+.manuscrit .en-lecture { outline: 2px solid var(--ba-action); outline-offset: 6px; border-radius: 4px; background-color: var(--ba-soft); transition: background-color .2s; }

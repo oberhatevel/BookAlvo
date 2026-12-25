@@ -1,8 +1,8 @@
 // Structure du texte dans l'éditeur : un paragraphe est un passage du moteur.
-/** @import { Forme, Passage } from "../../src/index.js?v=a6d7f16f1c" */
-/** @import { JSONContent, NoeudPM } from "../bibliotheques/tiptap.js?v=a6d7f16f1c" */
+/** @import { Forme, Passage } from "../../src/index.js?v=a54cd7052c" */
+/** @import { JSONContent, NoeudPM } from "../bibliotheques/tiptap.js?v=a54cd7052c" */
 /** @import { Marque, Paragraphe } from "../types.d.ts" */
-import { Bold, Decoration, DecorationSet, Extension, Italic, Mark, Node, Placeholder, Plugin, PluginKey, Text, UndoRedo } from "../bibliotheques/tiptap.js?v=a6d7f16f1c";
+import { Bold, Decoration, DecorationSet, Extension, Italic, Mark, Node, Placeholder, Plugin, PluginKey, Text, UndoRedo } from "../bibliotheques/tiptap.js?v=a54cd7052c";
 
 const Doc = Node.create({ name: "doc", topNode: true, content: "passage+" });
 
@@ -137,6 +137,39 @@ const Sections = Extension.create({
   },
 });
 
+/** @type {PluginKey<{ id: string | null, decorations: DecorationSet }>} */
+export const cleLecture = new PluginKey("lecture");
+
+/** Surligne le paragraphe en cours pendant la lecture animée de la roue Alvo. Rien n'est écrit dans le texte. */
+const Lecture = Extension.create({
+  name: "lecture",
+  addProseMirrorPlugins() {
+    /** @param {NoeudPM} doc @param {string | null} id */
+    const marquer = (doc, id) => {
+      /** @type {Decoration[]} */
+      const decorations = [];
+      if (id) doc.forEach((noeud, position) => { if (noeud.attrs["id"] === id) decorations.push(Decoration.node(position, position + noeud.nodeSize, { class: "en-lecture" })); });
+      return DecorationSet.create(doc, decorations);
+    };
+    return [
+      new Plugin({
+        key: cleLecture,
+        state: {
+          init: () => ({ id: /** @type {string | null} */ (null), decorations: DecorationSet.empty }),
+          apply(tr, precedent) {
+            /** @type {{ id: string | null } | undefined} */
+            const demande = tr.getMeta(cleLecture);
+            if (!demande && !tr.docChanged) return precedent;
+            const id = demande ? demande.id : precedent.id;
+            return { id, decorations: marquer(tr.doc, id) };
+          },
+        },
+        props: { decorations: (etat) => cleLecture.getState(etat)?.decorations },
+      }),
+    ];
+  },
+});
+
 export const extensions = [
   Doc,
   NoeudPassage,
@@ -150,6 +183,7 @@ export const extensions = [
   Placeholder.configure({ placeholder: "Commencez à écrire, ou collez votre texte." }),
   Marques,
   Sections,
+  Lecture,
 ];
 
 const MARQUES = /** @type {const} */ ({ gras: "bold", italique: "italic", barre: "barre", surligne: "surligne", note: "note" });
