@@ -338,6 +338,7 @@ class IaTest extends TestCase
                 ['type' => 'correction', 'etapes' => [['passageIds' => [$passage]]]], ['type' => 'reformulation', 'etapes' => [['passageIds' => [$passage], 'intention' => 'plus_court']]],
                 ['type' => 'extrait', 'etapes' => [['chapitreId' => $chapitre, 'section' => 'S']]], ['type' => 'chapitre', 'etapes' => [['chapitreId' => $chapitre, 'section' => 'S']]],
                 ['type' => 'revision', 'etapes' => [['chapitreId' => $chapitre]]], ['type' => 'sections', 'etapes' => [['chapitreId' => $chapitre]]], ['type' => 'intensite', 'etapes' => [['chapitreId' => $chapitre]]],
+                ['type' => 'couverture', 'etapes' => [['indications' => 'bord de mer, tons chauds']]],
                 ['type' => 'roue', 'etapes' => [['passageIds' => [$passage], 'debut' => 0, 'fin' => 5, 'x' => 0.42, 'y' => -1, 'idee' => 'la gare', 'avant' => true, 'apres' => false]]],
             ];
             $this->assertEqualsCanonicalizing(array_keys(config('ia.fonctions')), array_column($demandes, 'type'));

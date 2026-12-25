@@ -100,13 +100,15 @@ export interface ResumeProjet {
   plansDetailles: Record<string, PlanDetaille>;
   /** Mesures d'intensité affinées par l'IA, par chapitre. */
   intensites: Record<string, { analyseLe: string; mesures: MesureIa[] }>;
+  /** Illustration proposée par l'IA et retenue par l'auteur : un dessin vectoriel, sans texte. */
+  couverture: { svg: string; description: string; creeLe: string } | null;
   planValideLe: string | null;
   archiveLe: string | null;
   modifieLe: string;
 }
 
 export type TypeGeneration =
-  | "plan" | "sections" | "roue" | "intensite" | "faits" | "citations" | "bible" | "resume" | "verification" | "coherence"
+  | "plan" | "sections" | "roue" | "couverture" | "intensite" | "faits" | "citations" | "bible" | "resume" | "verification" | "coherence"
   | "correction" | "reformulation" | "extrait" | "chapitre" | "revision";
 
 export interface Generation {
@@ -119,7 +121,7 @@ export interface Generation {
   etapes: {
     position: number;
     statut: "a_faire" | "en_cours" | "reussie" | "echouee";
-    entree: { chapitreId?: string; passageIds?: string[]; section?: string; sectionId?: string; conseils?: string[] } & Partial<ReglageRoue> & { debut?: number; fin?: number };
+    entree: { chapitreId?: string; passageIds?: string[]; section?: string; sectionId?: string; conseils?: string[]; indications?: string } & Partial<ReglageRoue> & { debut?: number; fin?: number };
     /** Déjà contrôlé par le serveur : citations retrouvées, numéros connus. */
     resultat: Record<string, unknown> | null;
     tentatives: number;
@@ -289,6 +291,7 @@ export interface Resultats {
   citations: { sourceId: string; citations: { extrait: string; faits: Fait[] }[] };
   bible: { elements: { type: "fiche" | "evenement" | "regle"; contenu: string; preuve: string; passageId: string; faits: Fait[] }[] };
   resume: { resume: string };
+  couverture: { svg: string; description: string };
   verification: { enonceId: string; avis: { referenceId: string; relation: "soutient" | "nuance" | "contredit"; extrait: string; explication: string }[] };
   coherence: { ecarts: { extraits: { passageId: string; extrait: string }[]; referenceIds: string[]; explication: string; certitude: "probable" | "possible" }[] };
   paragraphes: { paragraphes: { passageId: string; avant: string; texte: string; explication: string; chiffresAjoutes: string[] }[] };

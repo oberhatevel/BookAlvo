@@ -143,19 +143,48 @@ export function chapitresEnXhtml(livre) {
 }
 
 /**
- * Couverture composée quand l'auteur ne fournit pas d'image : titre et nom d'auteur sur fond encre, au format 2:3.
- * @param {string} titre @param {string} [auteur]
+ * Un dessin de l'IA n'est affiché que s'il ne peut rien faire d'autre que dessiner. Même règle que sur le serveur.
+ * @param {string} svg
+ */
+export const illustrationSure = (svg) => svg.length <= 40_000 && /^<svg\b[^>]*\bxmlns="http:\/\/www\.w3\.org\/2000\/svg"[^>]*>[\s\S]*<\/svg>$/.test(svg.trim())
+  && !/<\s*\/?\s*(script|foreignObject|image|use|text|tspan|a|style|iframe|animate\w*|set|link|feImage)\b/i.test(svg)
+  && !/\bon\w+\s*=|href\s*=|<!|<\?|&#|javascript:/i.test(svg) && !/url\(\s*["']?\s*(?!#)/i.test(svg);
+
+/** @param {string} svg @returns {Promise<HTMLImageElement>} */
+function dessin(svg) {
+  if (!illustrationSure(svg)) return Promise.reject(new Error("Cette illustration ne peut pas être affichée."));
+  const adresse = URL.createObjectURL(new Blob([svg.replace(/^<svg\b/, '<svg width="1600" height="2400"')], { type: "image/svg+xml" }));
+  return new Promise((ok, echec) => {
+    const image = new Image();
+    image.onload = () => { URL.revokeObjectURL(adresse); ok(image); };
+    image.onerror = () => { URL.revokeObjectURL(adresse); echec(new Error("Cette illustration ne peut pas être affichée.")); };
+    image.src = adresse;
+  });
+}
+
+/**
+ * Couverture composée au format 2:3 : titre et nom d'auteur sur fond encre, ou sur l'illustration proposée par l'IA.
+ * @param {string} titre @param {string} [auteur] @param {string} [illustration] le dessin vectoriel de l'IA
  * @returns {Promise<Blob>}
  */
-export function couvertureComposee(titre, auteur) {
+export async function couvertureComposee(titre, auteur, illustration) {
+  const fond = illustration ? await dessin(illustration) : null;
   const [largeur, hauteur] = [1600, 2400];
   const toile = Object.assign(document.createElement("canvas"), { width: largeur, height: hauteur });
   const c = /** @type {CanvasRenderingContext2D} */ (toile.getContext("2d"));
   c.fillStyle = "#151F31";
   c.fillRect(0, 0, largeur, hauteur);
-  c.strokeStyle = "#92EAC5";
-  c.lineWidth = 6;
-  c.strokeRect(90, 90, largeur - 180, hauteur - 180);
+  if (fond) {
+    c.drawImage(fond, 0, 0, largeur, hauteur);
+    // Bandeaux sombres : le titre et le nom d'auteur restent lisibles sur n'importe quel dessin.
+    c.fillStyle = "rgb(21 31 49 / .82)";
+    c.fillRect(0, 500, largeur, 680);
+    if (auteur?.trim()) c.fillRect(0, hauteur - 470, largeur, 230);
+  } else {
+    c.strokeStyle = "#92EAC5";
+    c.lineWidth = 6;
+    c.strokeRect(90, 90, largeur - 180, hauteur - 180);
+  }
   c.fillStyle = "#FAF9F5";
   c.textAlign = "center";
   // Le titre est coupé en lignes, puis réduit s'il en faut plus de six.
@@ -171,7 +200,7 @@ export function couvertureComposee(titre, auteur) {
       else lignes.push(mot);
     }
     corps -= 14;
-  } while ((lignes.length > 6 || lignes.some((l) => c.measureText(l).width > largeur - 320)) && corps > 60);
+  } while ((lignes.length > (fond ? 4 : 6) || lignes.some((l) => c.measureText(l).width > largeur - 320)) && corps > 60);
   const interligne = (corps + 14) * 1.25;
   lignes.forEach((l, i) => c.fillText(l, largeur / 2, 820 - ((lignes.length - 1) * interligne) / 2 + i * interligne));
   c.fillStyle = "#92EAC5";
@@ -181,17 +210,20 @@ export function couvertureComposee(titre, auteur) {
     c.font = '72px Georgia, "Times New Roman", serif';
     c.fillText(auteur.trim(), largeur / 2, hauteur - 330, largeur - 360);
   }
-  return new Promise((ok, echec) => toile.toBlob((b) => (b ? ok(b) : echec(new Error("La couverture n'a pas pu être composée."))), "image/jpeg", 0.9));
+  return await new Promise((ok, echec) => toile.toBlob((b) => (b ? ok(b) : echec(new Error("La couverture n'a pas pu être composée."))), "image/jpeg", 0.9));
 }
 
-/** @typedef {{ auteur?: string, format?: keyof typeof FORMATS_PDF, image?: File | null }} OptionsExport */
+/** @typedef {{ auteur?: string, format?: keyof typeof FORMATS_PDF, couverture?: "composee" | "image" | "ia", image?: File | null }} OptionsExport */
 
 /** L'image de l'auteur, ou la couverture composée. @param {Livre} livre @param {OptionsExport} options */
 async function couverture(livre, options) {
-  const image = options.image;
+  const image = options.couverture === "image" || options.couverture === undefined ? options.image : null;
+  if (options.couverture === "image" && !image) throw new Error("Choisissez d'abord une image de couverture.");
+  const illustration = options.couverture === "ia" ? livre.projet.couverture?.svg : undefined;
+  if (options.couverture === "ia" && !illustration) throw new Error("Générez d'abord une illustration avec l'IA.");
   if (image && !["image/jpeg", "image/png"].includes(image.type)) throw new Error("La couverture doit être une image JPEG ou PNG.");
   if (image && image.size > 10 * 1024 * 1024) throw new Error("L'image de couverture dépasse 10 Mo.");
-  const blob = image ?? await couvertureComposee(livre.projet.titre, options.auteur);
+  const blob = image ?? await couvertureComposee(livre.projet.titre, options.auteur, illustration);
   return { blob, type: /** @type {"image/jpeg" | "image/png"} */ (blob.type === "image/png" ? "image/png" : "image/jpeg") };
 }
 

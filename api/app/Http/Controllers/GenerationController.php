@@ -113,6 +113,7 @@ class GenerationController extends Controller
                 'etapes.*.debut' => 'required|integer|min:0', 'etapes.*.fin' => 'required|integer|gt:etapes.*.debut',
                 'etapes.*.x' => 'required|numeric|between:-1,1', 'etapes.*.y' => 'required|numeric|between:-1,1',
                 'etapes.*.idee' => 'sometimes|nullable|string|max:300', 'etapes.*.avant' => 'required|boolean', 'etapes.*.apres' => 'required|boolean'],
+            'couverture' => ['etapes' => 'required|list|size:1', 'etapes.*.indications' => 'sometimes|nullable|string|max:300'],
             'citations' => ['etapes.*.sourceId' => 'required|uuid'],
             'verification' => ['etapes.*.enonceId' => 'required|uuid'],
             'resume', 'revision', 'sections', 'intensite' => ['etapes.*.chapitreId' => 'required|uuid'],
@@ -122,9 +123,9 @@ class GenerationController extends Controller
                 // Section du plan détaillé visée : sert seulement à ranger le texte accepté.
                 'etapes.*.sectionId' => 'sometimes|uuid'],
         };
-        $request->validate(['etapes' => ['required', 'list', 'max:'.(in_array($type, ['extrait', 'roue'], true) ? 1 : 50)], 'etapes.*' => 'array'] + $regles);
+        $request->validate(['etapes' => ['required', 'list', 'max:'.(in_array($type, ['extrait', 'roue', 'couverture'], true) ? 1 : 50)], 'etapes.*' => 'array'] + $regles);
         // Une étape vide désigne tout le livre : la validation de Laravel l'omettrait.
-        $permis = ['passageIds' => 1, 'chapitreId' => 1, 'intention' => 1, 'sourceId' => 1, 'enonceId' => 1, 'section' => 1, 'referenceIds' => 1, 'sectionId' => 1, 'conseils' => 1,
+        $permis = ['passageIds' => 1, 'chapitreId' => 1, 'intention' => 1, 'sourceId' => 1, 'enonceId' => 1, 'section' => 1, 'referenceIds' => 1, 'sectionId' => 1, 'conseils' => 1, 'indications' => 1,
             'debut' => 1, 'fin' => 1, 'x' => 1, 'y' => 1, 'idee' => 1, 'avant' => 1, 'apres' => 1];
 
         return [$type, array_map(fn (array $e) => array_intersect_key($e, $permis), $request->input('etapes'))];

@@ -31,6 +31,7 @@ class Schemas
                 'paragraphe' => $numero, 'action' => $numero, 'emotion' => $numero, 'rythme' => $numero, 'soutenu' => $numero, 'complexite' => $numero, 'description' => $numero, 'naturel' => $numero,
             ]))],
             'roue' => ['texte' => $texte, 'explication' => $texte],
+            'couverture' => ['svg' => $texte, 'description' => $texte],
             'verification' => ['avis' => self::liste(self::objet([
                 'reference' => $numero, 'relation' => self::choix('soutient', 'nuance', 'contredit', 'sans_rapport'),
                 'extrait' => $texte, 'explication' => $texte,

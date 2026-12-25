@@ -135,6 +135,23 @@ class ProjetTest extends TestCase
         $this->getJson("/api/projets/{$projet}")->assertJsonPath('passages.0.forme.marques.0.a', 5);
     }
 
+    public function test_couverture_gardee_si_c_est_un_simple_dessin(): void
+    {
+        $this->auteur();
+        $projet = $this->projet();
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 2400"><defs><linearGradient id="g"><stop offset="0" stop-color="#123"/></linearGradient></defs><rect width="1600" height="2400" fill="url(#g)"/></svg>';
+        $couverture = fn (string $dessin) => ['couverture' => ['svg' => $dessin, 'description' => 'Un fond uni.', 'creeLe' => '2026-12-26T10:00:00.000Z']];
+        $this->patchJson("/api/projets/{$projet}", $couverture($svg))->assertOk()->assertJsonPath('couverture.svg', $svg);
+        foreach ([
+            str_replace('<rect', '<script>alert(1)</script><rect', $svg), str_replace('<rect', '<rect onload="x()"', $svg),
+            str_replace('<rect', '<image href="https://exemple.test/a.png"/><rect', $svg), str_replace('url(#g)', 'url(https://exemple.test/a)', $svg),
+            str_replace('<rect', '<text>Titre</text><rect', $svg), str_replace('<rect', '<foreignObject/><rect', $svg), '<p>pas un dessin</p>',
+        ] as $refuse) {
+            $this->patchJson("/api/projets/{$projet}", $couverture($refuse))->assertStatus(422);
+        }
+        $this->patchJson("/api/projets/{$projet}", ['couverture' => null])->assertOk()->assertJsonPath('couverture', null);
+    }
+
     public function test_surlignage_note_de_l_auteur_et_bloc_notes(): void
     {
         $this->auteur();

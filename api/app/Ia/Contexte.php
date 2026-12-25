@@ -91,6 +91,8 @@ class Contexte
                     'intention' => $entree['intention'] ?? null,
                     'references' => $type === 'bible' ? $this->references($projet) : [],
                 ], $passages[0]['chapitreId'] ?? null);
+            case 'couverture':
+                return $demande(['indications' => trim((string) ($entree['indications'] ?? ''))]);
             case 'roue':
                 $passage = $this->passages($projet, ['passageIds' => $entree['passageIds']])[0] ?? $this->introuvable();
                 // Les positions viennent du navigateur, qui compte en unités UTF-16.

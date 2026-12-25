@@ -1,11 +1,11 @@
 // Le livre ouvert : barre, onglets, état de l'enregistrement et export.
 /** @import { Vue } from "../types.d.ts" */
-import { FORMATS_PDF, exporterEpub, exporterPdf, exporterTexte, exporterWord } from "../livre/exporter.js";
+import { FORMATS_PDF, couvertureComposee, exporterEpub, exporterPdf, exporterTexte, exporterWord } from "../livre/exporter.js";
 import { Livre } from "../livre/livre.js";
 import { boutonTheme } from "../noyau/theme.js";
 import { champ, dire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js";
 import { BASE, accueil, lien, naviguer } from "../noyau/routeur.js";
-import { assistance } from "./assistance.js";
+import { assistance, lancerIa } from "./assistance.js";
 import { ecrire } from "./ecrire.js";
 import { plan } from "./plan.js";
 import { references } from "./references.js";
@@ -258,15 +258,52 @@ function exporter(livre) {
   const auteur = champ({ libelle: "Nom d'auteur sur la page de titre (facultatif)", nom: "auteur", valeur: localStorage.getItem("bookalvo.auteur") ?? "", max: 120 });
   const format = h("div", { class: "champ" }, h("label", { for: "format-pdf" }, "Format du PDF"),
     h("select", { id: "format-pdf" }, Object.entries(FORMATS_PDF).map(([valeur, nom]) => h("option", { value: valeur }, nom))));
-  const image = h("input", { type: "file", id: "image-couverture", accept: "image/jpeg,image/png" });
-  const couverture = h("div", { class: "champ" }, h("label", { for: "image-couverture" }, "Image de couverture (JPEG ou PNG, facultatif)"), image,
-    h("p", { class: "note" }, "Format portrait conseillé, 1 600 × 2 400 px. Sans image, une couverture simple est composée avec le titre et le nom d'auteur. L'image n'est pas conservée : elle est à choisir à chaque export."));
+  const image = h("input", { type: "file", id: "image-couverture", accept: "image/jpeg,image/png", "aria-label": "Image de couverture (JPEG ou PNG)" });
+  const indications = h("input", { type: "text", id: "indications-couverture", maxlength: 300, placeholder: "Par exemple : bord de mer, tons chauds, style épuré" });
+  const apercu = h("div", { class: "apercu-couverture" });
+  /** @type {"composee" | "image" | "ia"} */
+  let choix = livre.projet.couverture ? "ia" : "composee";
+  const montrerApercu = () => {
+    const svg = livre.projet.couverture?.svg;
+    remplir(apercu);
+    if (choix !== "ia" || !svg) return;
+    void couvertureComposee(livre.projet.titre, /** @type {HTMLInputElement} */ (auteur.querySelector("input")).value, svg).then((blob) => {
+      const vue = h("img", { src: URL.createObjectURL(blob), alt: `Couverture : ${livre.projet.couverture?.description ?? livre.projet.titre}` });
+      vue.onload = () => URL.revokeObjectURL(vue.src);
+      remplir(apercu, vue);
+    }, signaler);
+  };
+  /** @param {typeof choix} valeur @param {string} nom @param {import("../noyau/dom.js").Enfant} [detail] */
+  const option = (valeur, nom, detail) => {
+    const radio = h("input", { type: "radio", name: "couverture", value: valeur, checked: choix === valeur, onchange: () => { choix = valeur; dessinerCouverture(); } });
+    return h("div", { class: "option-couverture" }, h("label", null, radio, h("span", null, nom)), choix === valeur && detail);
+  };
+  const couverture = h("fieldset", { class: "choix-couverture" });
+  function dessinerCouverture() {
+    remplir(couverture,
+      h("legend", null, "Couverture"),
+      option("composee", "Composée avec le titre et le nom d'auteur"),
+      option("image", "Importer une image", [image, h("p", { class: "note" }, "JPEG ou PNG, format portrait conseillé (1 600 × 2 400 px). L'image n'est pas conservée : elle est à choisir à chaque export.")]),
+      option("ia", "Générer une illustration par IA", [
+        apercu,
+        h("div", { class: "champ" }, h("label", { for: "indications-couverture" }, "Indications pour l'IA (facultatif)"), indications),
+        h("button", { class: "discret", type: "button", onclick: () => { fermerExport?.(); lancerIa(livre, { type: "couverture", etapes: [{ indications: indications.value.trim() }] }); } },
+          livre.projet.couverture ? "Générer une autre illustration" : "Générer l'illustration"),
+        h("p", { class: "note" }, "L'IA dessine une illustration stylisée, pas une photographie. Le coût s'affiche avant l'envoi. Le titre et le nom d'auteur sont composés par-dessus."),
+      ]),
+    );
+    montrerApercu();
+  }
+  dessinerCouverture();
+  /** @type {(() => void) | undefined} */
+  let fermerExport;
   const options = () => {
     const nom = /** @type {HTMLInputElement} */ (auteur.querySelector("input")).value.trim();
     localStorage.setItem("bookalvo.auteur", nom);
-    return { auteur: nom, image: image.files?.[0] ?? null, format: /** @type {keyof typeof FORMATS_PDF} */ (/** @type {HTMLSelectElement} */ (format.querySelector("select")).value) };
+    return { auteur: nom, couverture: choix, image: image.files?.[0] ?? null, format: /** @type {keyof typeof FORMATS_PDF} */ (/** @type {HTMLSelectElement} */ (format.querySelector("select")).value) };
   };
   ouvrirDialogue({ titre: "Exporter le livre" }, (fermer) => [
+    (fermerExport = fermer, null),
     h("p", null, `${livre.projet.titre} · ${pluriel(livre.chapitres.length, "chapitre")} · ${pluriel(mots, "mot")}, dans leur état actuel.`),
     avertissements.length > 0 && h("div", { class: "attention" }, h("p", null, "À savoir avant l'export :"), h("ul", { class: "puces" }, avertissements.map((a) => h("li", null, a)))),
     h("div", { class: "actions" },

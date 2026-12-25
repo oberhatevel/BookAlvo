@@ -5,6 +5,7 @@
 /** @import { Livre } from "../livre/livre.js" */
 import { trouverCitation } from "../../src/index.js";
 import { decrireFait } from "../livre/etat.js";
+import { couvertureComposee } from "../livre/exporter.js";
 import { dire, h, pluriel, remplir, signaler, statut, zone } from "../noyau/dom.js";
 import { lien } from "../noyau/routeur.js";
 import { lancerIa, nature } from "./assistance.js";
@@ -24,6 +25,7 @@ export function resultatIa(livre, g, fermer) {
     switch (g.type) {
       case "plan": return plan(livre, lire("plan").flatMap((r) => r.chapitres), fermer);
       case "roue": return roue(livre, g, lire("roue")[0], fermer);
+      case "couverture": return couverture(livre, g, lire("couverture")[0], fermer);
       case "sections": return sections(livre, g, lire("sections").flatMap((r) => r.sections), fermer);
       case "faits": return faits(livre, lire("faits").flatMap((r) => r.enonces), fermer);
       case "citations": return citations(livre, lire("citations"), fermer);
@@ -222,6 +224,29 @@ function resume(livre, g, texte, fermer) {
     h("p", null, texte),
     h("div", { class: "actions" },
       id && livre.chapitres.some((c) => c.id === id) && h("button", { onclick: () => { livre.modifierChapitre(id, { resume: texte }); dire("Résumé enregistré avec le chapitre."); fermer(); } }, "Enregistrer ce résumé"),
+      h("button", { class: "discret", onclick: fermer }, "Ignorer"),
+    ),
+  ];
+}
+
+/** @param {Livre} livre @param {Generation} g @param {Resultats["couverture"] | undefined} r @param {() => void} fermer */
+function couverture(livre, g, r, fermer) {
+  if (!r) return h("p", null, "L'IA n'a pas proposé d'illustration.");
+  const apercu = h("div", { class: "apercu-couverture" }, h("p", { class: "note" }, "Composition de la couverture…"));
+  void couvertureComposee(livre.projet.titre, localStorage.getItem("bookalvo.auteur") ?? "", r.svg).then((blob) => {
+    const vue = h("img", { src: URL.createObjectURL(blob), alt: `Couverture proposée : ${r.description}` });
+    vue.onload = () => URL.revokeObjectURL(vue.src);
+    remplir(apercu, vue);
+  }, () => remplir(apercu, h("p", { class: "attention" }, "Cette illustration ne peut pas être affichée. Demandez une autre proposition.")));
+  return [
+    apercu,
+    h("p", null, r.description),
+    h("div", { class: "actions" },
+      h("button", {
+        onclick: () => void livre.modifierProjet({ couverture: { svg: r.svg, description: r.description, creeLe: new Date().toISOString() } })
+          .then(() => { dire("Illustration gardée. Elle est proposée dans « Exporter »."); fermer(); }, signaler),
+      }, "Utiliser cette illustration"),
+      h("button", { class: "discret", onclick: () => { fermer(); lancerIa(livre, { type: "couverture", etapes: [{ ...g.etapes[0]?.entree }] }); } }, "Autre proposition"),
       h("button", { class: "discret", onclick: fermer }, "Ignorer"),
     ),
   ];

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\ErreurMetier;
 use App\Ia\Fournisseurs;
 use App\Ia\Generations;
+use App\Ia\Illustration;
 use App\Livre\Credits;
 use App\Livre\EtatProjet;
 use App\Livre\FaitsValides;
@@ -55,6 +56,8 @@ class ProjetController extends Controller
             // Plans détaillés par chapitre : sections, options proposées, choix de l'auteur et fiches de bible qui en viennent.
             // Mesures de l'IA : par chapitre, une ligne par paragraphe, liée à l'empreinte du texte mesuré.
             'intensites' => ['sometimes', 'array', 'max:300', fn ($a, $v, $echec) => strlen(json_encode($v)) > 600_000 && $echec('Les mesures sont trop volumineuses.')],
+            'couverture' => 'sometimes|nullable|array:svg,description,creeLe', 'couverture.description' => 'required_with:couverture|string|max:500', 'couverture.creeLe' => 'required_with:couverture|date',
+            'couverture.svg' => ['required_with:couverture', 'string', fn ($a, $v, $echec) => is_string($v) && ! Illustration::sure($v) && $echec("Cette illustration n'est pas acceptée.")],
             'intensites.*.analyseLe' => 'required|date', 'intensites.*.mesures' => 'present|list|max:5000',
             'intensites.*.mesures.*.passageId' => 'required|uuid', 'intensites.*.mesures.*.empreinte' => 'required|string|max:32',
             'intensites.*.mesures.*.action' => 'required|integer|between:0,10', 'intensites.*.mesures.*.emotion' => 'required|integer|between:0,10', 'intensites.*.mesures.*.rythme' => 'sometimes|integer|between:0,10', 'intensites.*.mesures.*.soutenu' => 'sometimes|integer|between:0,10', 'intensites.*.mesures.*.naturel' => 'sometimes|integer|between:0,10',
