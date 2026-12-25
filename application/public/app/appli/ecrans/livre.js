@@ -1,17 +1,19 @@
 // Le livre ouvert : barre, onglets, état de l'enregistrement et export.
 /** @import { Vue } from "../types.d.ts" */
-import { FORMATS_PDF, PAPIERS, cotesCouverture, couvertureComposee, exporterCouverture, exporterEpub, exporterPdf, exporterTexte, exporterWord } from "../livre/exporter.js?v=5a5adb15d4";
-import { adresseImage, envoyerImage, reduire } from "../livre/images.js?v=5a5adb15d4";
-import { chiffresIsbn } from "../livre/isbn.js?v=5a5adb15d4";
-import { Livre } from "../livre/livre.js?v=5a5adb15d4";
-import { boutonTheme } from "../noyau/theme.js?v=5a5adb15d4";
-import { champ, dire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js?v=5a5adb15d4";
-import { BASE, accueil, lien, naviguer } from "../noyau/routeur.js?v=5a5adb15d4";
-import { assistance, lancerIa } from "./assistance.js?v=5a5adb15d4";
-import { ecrire } from "./ecrire.js?v=5a5adb15d4";
-import { plan } from "./plan.js?v=5a5adb15d4";
-import { references } from "./references.js?v=5a5adb15d4";
-import { verifier } from "./verifier.js?v=5a5adb15d4";
+import { FORMATS_PDF, PAPIERS, cotesCouverture, couvertureComposee, exporterCouverture, exporterEpub, exporterPdf, exporterTexte, exporterWord } from "../livre/exporter.js?v=9a10c105b0";
+import { adresseImage, envoyerImage, reduire } from "../livre/images.js?v=9a10c105b0";
+import { api } from "../api.js?v=9a10c105b0";
+import { canonique } from "../editeur/reconcilier.js?v=9a10c105b0";
+import { chiffresIsbn } from "../livre/isbn.js?v=9a10c105b0";
+import { Livre } from "../livre/livre.js?v=9a10c105b0";
+import { boutonTheme } from "../noyau/theme.js?v=9a10c105b0";
+import { champ, dire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js?v=9a10c105b0";
+import { BASE, accueil, lien, naviguer } from "../noyau/routeur.js?v=9a10c105b0";
+import { assistance, lancerIa } from "./assistance.js?v=9a10c105b0";
+import { ecrire } from "./ecrire.js?v=9a10c105b0";
+import { plan } from "./plan.js?v=9a10c105b0";
+import { references } from "./references.js?v=9a10c105b0";
+import { verifier } from "./verifier.js?v=9a10c105b0";
 
 const VUES = { plan, ecrire, references, verifier, assistance };
 const CONSIGNES = {
@@ -62,10 +64,27 @@ export function ecranLivre({ id, racine }) {
     livre.garderBrouillon();
     if (livre.enAttente) void livre.enregistrer().catch(() => {});
   };
+  // Retour sur l'onglet : si le livre a changé sur un autre appareil et que rien n'attend ici, il est rechargé.
+  let verifieLe = Date.now();
+  const CHAMPS = /** @type {const} */ (["titre", "brief", "blocNotes", "personnages", "plansDetailles", "intensites", "couverture", "edition", "planValideLe"]);
+  const revenir = () => {
+    const l = livre;
+    if (document.hidden || !l || l.enAttente || Date.now() - verifieLe < 15_000) return;
+    verifieLe = Date.now();
+    void api("GET", "projets").then((/** @type {import("../types.d.ts").ResumeProjet[]} */ liste) => {
+      const serveur = liste.find((p) => p.id === l.id);
+      if (!serveur || livre !== l || l.enAttente || document.querySelector("dialog[open]")) return;
+      if (serveur.revision === l.revision && CHAMPS.every((c) => canonique(serveur[c]) === canonique(l.projet[c]))) return;
+      dire("Ce livre a été modifié sur un autre appareil : il vient d'être rechargé.");
+      recharger();
+    }, () => {});
+  };
   const fermerPage = () => livre?.garderBrouillon();
   addEventListener("pagehide", fermerPage);
   addEventListener("beforeunload", quitter);
   document.addEventListener("visibilitychange", masquer);
+  document.addEventListener("visibilitychange", revenir);
+  addEventListener("focus", revenir);
 
   function ouvrir() {
     remplir(racine, h("p", { class: "attente" }, "Ouverture du livre…"));
@@ -218,6 +237,8 @@ export function ecranLivre({ id, racine }) {
       removeEventListener("beforeunload", quitter);
       removeEventListener("pagehide", fermerPage);
       document.removeEventListener("visibilitychange", masquer);
+      document.removeEventListener("visibilitychange", revenir);
+      removeEventListener("focus", revenir);
       desabonner();
       vue?.fermer?.();
       livre?.fermer();
@@ -325,7 +346,7 @@ function exporter(livre) {
       remplir(apercu, vue);
     }, signaler);
   };
-  /** @param {typeof choix} valeur @param {string} nom @param {import("../noyau/dom.js?v=5a5adb15d4").Enfant} [detail] */
+  /** @param {typeof choix} valeur @param {string} nom @param {import("../noyau/dom.js?v=9a10c105b0").Enfant} [detail] */
   const option = (valeur, nom, detail) => {
     const radio = h("input", { type: "radio", name: "couverture", value: valeur, checked: choix === valeur, onchange: () => { choix = valeur; dessinerCouverture(); } });
     return h("div", { class: "option-couverture" }, h("label", null, radio, h("span", null, nom)), choix === valeur && detail);

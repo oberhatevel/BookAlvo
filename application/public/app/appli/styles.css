@@ -290,7 +290,7 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
 .plan-chapitre p { margin: 0; }
 .plan-chapitre a { display: inline-flex; align-items: center; min-height: var(--ba-target); }
 .atelier.concentration .plan-chapitre { display: none; }
-.menu-actions { position: fixed; z-index: 60; margin: 0; padding: 4px; list-style: none; min-width: 16rem; max-width: calc(100vw - 16px); background: var(--ba-surface); border: 1px solid var(--ba-line); border-radius: var(--ba-radius); box-shadow: 0 8px 24px rgb(21 31 49 / .18); }
+.menu-actions { position: fixed; z-index: 60; margin: 0; padding: 4px; list-style: none; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; min-width: 16rem; max-width: calc(100vw - 16px); background: var(--ba-surface); border: 1px solid var(--ba-line); border-radius: var(--ba-radius); box-shadow: 0 8px 24px rgb(21 31 49 / .18); }
 .menu-actions button { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; min-height: var(--ba-target); padding: 8px 12px; text-align: left; font: 400 .9375rem/1.4 var(--ba-ui); color: var(--ba-ink); background: none; border: 0; border-radius: 6px; cursor: pointer; }
 .menu-actions button:is(:hover, :focus-visible):not(:disabled) { background: var(--ba-paper); }
 .menu-actions button:disabled { color: var(--ba-muted); cursor: default; }
