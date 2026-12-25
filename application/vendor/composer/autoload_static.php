@@ -5653,6 +5653,7 @@ class ComposerStaticInit5419841ac99c0a77569af234abbeb2b3
         'App\\Ia\\FournisseurSimule' => __DIR__ . '/../..' . '/app/Ia/FournisseurSimule.php',
         'App\\Ia\\Fournisseurs' => __DIR__ . '/../..' . '/app/Ia/Fournisseurs.php',
         'App\\Ia\\Generations' => __DIR__ . '/../..' . '/app/Ia/Generations.php',
+        'App\\Ia\\Illustration' => __DIR__ . '/../..' . '/app/Ia/Illustration.php',
         'App\\Ia\\Nombres' => __DIR__ . '/../..' . '/app/Ia/Nombres.php',
         'App\\Ia\\ReponseIa' => __DIR__ . '/../..' . '/app/Ia/ReponseIa.php',
         'App\\Ia\\ReponseValide' => __DIR__ . '/../..' . '/app/Ia/ReponseValide.php',

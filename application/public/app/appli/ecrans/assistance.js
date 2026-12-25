@@ -1,15 +1,16 @@
 // Assistance par IA : annonce du coût, lancement après accord, suivi et consommation.
 /** @import { Budget, Conditions, Consommation, Demande, Estimation, Generation, TypeGeneration, Vue } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=7bc8e0899e" */
-import { api, ErreurApi } from "../api.js?v=7bc8e0899e";
-import { annuler, demarrer, estimer, expliquerEchec, poursuivre, rechercher } from "../livre/generation.js?v=7bc8e0899e";
-import { date, dire, euros, h, nombre, ouvrirDialogue, pluriel, signaler, statut, zone } from "../noyau/dom.js?v=7bc8e0899e";
-import { naviguer } from "../noyau/routeur.js?v=7bc8e0899e";
-import { resultatIa } from "./resultat-ia.js?v=7bc8e0899e";
+/** @import { Livre } from "../livre/livre.js?v=82873ecaad" */
+import { api, ErreurApi } from "../api.js?v=82873ecaad";
+import { annuler, demarrer, estimer, expliquerEchec, poursuivre, rechercher } from "../livre/generation.js?v=82873ecaad";
+import { date, dire, euros, h, nombre, ouvrirDialogue, pluriel, signaler, statut, zone } from "../noyau/dom.js?v=82873ecaad";
+import { naviguer } from "../noyau/routeur.js?v=82873ecaad";
+import { resultatIa } from "./resultat-ia.js?v=82873ecaad";
 
 /** @type {Record<TypeGeneration, { titre: string, effet: string }>} */
 export const FONCTIONS = {
   sections: { titre: "Plan détaillé du chapitre", effet: "L'IA propose des sections, avec plusieurs options pour chacune. Vous choisirez ensuite." },
+  couverture: { titre: "Illustration de couverture", effet: "L'IA dessine une illustration. Le titre et le nom d'auteur sont composés par-dessus par BookAlvo." },
   roue: { titre: "Roue Alvo", effet: "L'IA réécrit votre sélection selon le réglage de la roue. Rien ne change sans votre accord." },
   plan: { titre: "Proposition de plan", effet: "L'IA lit votre intention et vos sources, puis propose des chapitres." },
   faits: { titre: "Affirmations repérées", effet: "L'IA relève les phrases qui énoncent un fait vérifiable." },

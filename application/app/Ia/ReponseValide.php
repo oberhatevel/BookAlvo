@@ -53,6 +53,8 @@ class ReponseValide
             'intensite' => ['paragraphes' => 'present|list|max:5000', 'paragraphes.*.paragraphe' => $numero]
                 + array_fill_keys(['paragraphes.*.action', 'paragraphes.*.emotion', 'paragraphes.*.rythme', 'paragraphes.*.soutenu', 'paragraphes.*.complexite', 'paragraphes.*.description', 'paragraphes.*.naturel'], $numero),
             'roue' => ['texte' => $texte, 'explication' => $court],
+            'couverture' => ['description' => 'required|string|max:500',
+                'svg' => ['required', 'string', fn ($a, $v, $echec) => is_string($v) && ! Illustration::sure($v) && $echec("L'illustration reçue n'est pas un dessin acceptable.")]],
             'verification' => ['avis' => 'present|list|max:300', 'avis.*.reference' => $numero, 'avis.*.relation' => 'required|in:soutient,nuance,contredit,sans_rapport',
                 'avis.*.extrait' => 'present|nullable|string|max:20000', 'avis.*.explication' => $court],
             'coherence' => ['ecarts' => 'present|list|max:200', 'ecarts.*.extraits' => 'present|list|max:20', 'ecarts.*.extraits.*.paragraphe' => $numero,
@@ -76,6 +78,7 @@ class ReponseValide
         $c = $this->demande->contexte;
         $resultat = match ($this->demande->type) {
             'plan', 'resume' => $r,
+            'couverture' => ['svg' => trim($r['svg']), 'description' => self::ligne($r['description'])],
             // Une mesure par paragraphe connu ; les notes sont ramenées entre 0 et 10.
             'intensite' => ['paragraphes' => $this->garder($r['paragraphes'], function ($e) {
                 $passage = $this->demande->contexte['passages'][$e['paragraphe'] - 1] ?? null;

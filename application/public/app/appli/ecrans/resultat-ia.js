@@ -1,16 +1,17 @@
 // Ce que l'IA propose. Rien n'entre dans le livre sans un geste de l'auteur.
-/** @import { Fait } from "../../src/index.js?v=7bc8e0899e" */
-/** @import { Enfant, Ton } from "../noyau/dom.js?v=7bc8e0899e" */
+/** @import { Fait } from "../../src/index.js?v=82873ecaad" */
+/** @import { Enfant, Ton } from "../noyau/dom.js?v=82873ecaad" */
 /** @import { Generation, Resultats } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=7bc8e0899e" */
-import { trouverCitation } from "../../src/index.js?v=7bc8e0899e";
-import { decrireFait } from "../livre/etat.js?v=7bc8e0899e";
-import { dire, h, pluriel, remplir, signaler, statut, zone } from "../noyau/dom.js?v=7bc8e0899e";
-import { lien } from "../noyau/routeur.js?v=7bc8e0899e";
-import { lancerIa, nature } from "./assistance.js?v=7bc8e0899e";
-import { ajouterASection, garderPlan } from "./plan-detaille.js?v=7bc8e0899e";
-import { garderMesures } from "./intensite.js?v=7bc8e0899e";
-import { decrireReglage, ouvrirRoue } from "./roue.js?v=7bc8e0899e";
+/** @import { Livre } from "../livre/livre.js?v=82873ecaad" */
+import { trouverCitation } from "../../src/index.js?v=82873ecaad";
+import { decrireFait } from "../livre/etat.js?v=82873ecaad";
+import { couvertureComposee } from "../livre/exporter.js?v=82873ecaad";
+import { dire, h, pluriel, remplir, signaler, statut, zone } from "../noyau/dom.js?v=82873ecaad";
+import { lien } from "../noyau/routeur.js?v=82873ecaad";
+import { lancerIa, nature } from "./assistance.js?v=82873ecaad";
+import { ajouterASection, garderPlan } from "./plan-detaille.js?v=82873ecaad";
+import { garderMesures } from "./intensite.js?v=82873ecaad";
+import { decrireReglage, ouvrirRoue } from "./roue.js?v=82873ecaad";
 
 /** @param {Livre} livre @param {Generation} g @param {() => void} fermer @returns {Enfant} */
 export function resultatIa(livre, g, fermer) {
@@ -24,6 +25,7 @@ export function resultatIa(livre, g, fermer) {
     switch (g.type) {
       case "plan": return plan(livre, lire("plan").flatMap((r) => r.chapitres), fermer);
       case "roue": return roue(livre, g, lire("roue")[0], fermer);
+      case "couverture": return couverture(livre, g, lire("couverture")[0], fermer);
       case "sections": return sections(livre, g, lire("sections").flatMap((r) => r.sections), fermer);
       case "faits": return faits(livre, lire("faits").flatMap((r) => r.enonces), fermer);
       case "citations": return citations(livre, lire("citations"), fermer);
@@ -222,6 +224,29 @@ function resume(livre, g, texte, fermer) {
     h("p", null, texte),
     h("div", { class: "actions" },
       id && livre.chapitres.some((c) => c.id === id) && h("button", { onclick: () => { livre.modifierChapitre(id, { resume: texte }); dire("Résumé enregistré avec le chapitre."); fermer(); } }, "Enregistrer ce résumé"),
+      h("button", { class: "discret", onclick: fermer }, "Ignorer"),
+    ),
+  ];
+}
+
+/** @param {Livre} livre @param {Generation} g @param {Resultats["couverture"] | undefined} r @param {() => void} fermer */
+function couverture(livre, g, r, fermer) {
+  if (!r) return h("p", null, "L'IA n'a pas proposé d'illustration.");
+  const apercu = h("div", { class: "apercu-couverture" }, h("p", { class: "note" }, "Composition de la couverture…"));
+  void couvertureComposee(livre.projet.titre, localStorage.getItem("bookalvo.auteur") ?? "", r.svg).then((blob) => {
+    const vue = h("img", { src: URL.createObjectURL(blob), alt: `Couverture proposée : ${r.description}` });
+    vue.onload = () => URL.revokeObjectURL(vue.src);
+    remplir(apercu, vue);
+  }, () => remplir(apercu, h("p", { class: "attention" }, "Cette illustration ne peut pas être affichée. Demandez une autre proposition.")));
+  return [
+    apercu,
+    h("p", null, r.description),
+    h("div", { class: "actions" },
+      h("button", {
+        onclick: () => void livre.modifierProjet({ couverture: { svg: r.svg, description: r.description, creeLe: new Date().toISOString() } })
+          .then(() => { dire("Illustration gardée. Elle est proposée dans « Exporter »."); fermer(); }, signaler),
+      }, "Utiliser cette illustration"),
+      h("button", { class: "discret", onclick: () => { fermer(); lancerIa(livre, { type: "couverture", etapes: [{ ...g.etapes[0]?.entree }] }); } }, "Autre proposition"),
       h("button", { class: "discret", onclick: fermer }, "Ignorer"),
     ),
   ];

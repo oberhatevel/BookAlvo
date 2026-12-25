@@ -73,6 +73,7 @@ class Consignes
                     .($c['idee'] !== '' ? "\nIdée ou mot à intégrer : {$c['idee']}" : ''))],
             'intensite' => [$livre, $this->balise('chapitre', $c['chapitre']['titre']).$this->paragraphes($c['passages'])],
             'resume' => [$livre, $this->balise('chapitre', $c['chapitre']['titre']).$this->paragraphes($c['passages'])],
+            'couverture' => [$livre, $c['indications'] !== '' ? $this->balise('demande', $c['indications']) : 'Aucune demande particulière.'],
             'verification' => [$livre, $references.$this->paragraphes([$c['passage']]).$this->balise('affirmation', $c['affirmation'])],
             'coherence' => ['', $livre.$references.$this->paragraphes($c['passages'])],
             'reformulation' => [$livre, $this->paragraphes($c['passages']).$this->balise('demande', self::INTENTIONS[$c['intention']])],

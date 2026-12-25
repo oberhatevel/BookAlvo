@@ -5135,6 +5135,7 @@ return array(
     'App\\Ia\\FournisseurSimule' => $baseDir . '/app/Ia/FournisseurSimule.php',
     'App\\Ia\\Fournisseurs' => $baseDir . '/app/Ia/Fournisseurs.php',
     'App\\Ia\\Generations' => $baseDir . '/app/Ia/Generations.php',
+    'App\\Ia\\Illustration' => $baseDir . '/app/Ia/Illustration.php',
     'App\\Ia\\Nombres' => $baseDir . '/app/Ia/Nombres.php',
     'App\\Ia\\ReponseIa' => $baseDir . '/app/Ia/ReponseIa.php',
     'App\\Ia\\ReponseValide' => $baseDir . '/app/Ia/ReponseValide.php',
