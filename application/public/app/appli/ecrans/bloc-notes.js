@@ -1,11 +1,11 @@
 // Bloc-notes : passages et idées mis de côté, hors du livre. Une note peut être liée à une section, à un paragraphe
 // ou à une sélection, et citer un élément de la bible par « @nom ». Les notes sans lien restent des notes libres.
 /** @import { LienDeNote, NoteMiseDeCote, Personnage } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=5815727596" */
-import { date, dire, h, ouvrirDialogue, ouvrirMenu, remplir, signaler, zone } from "../noyau/dom.js?v=5815727596";
-import { lien as lienInterne } from "../noyau/routeur.js?v=5815727596";
-import { ENNEAGRAMME } from "../livre/enneagramme.js?v=5815727596";
-import { pastilleSection, sectionsDuChapitre } from "./plan-detaille.js?v=5815727596";
+/** @import { Livre } from "../livre/livre.js?v=e3d0063d8b" */
+import { date, dire, h, ouvrirDialogue, ouvrirMenu, remplir, signaler, zone } from "../noyau/dom.js?v=e3d0063d8b";
+import { lien as lienInterne } from "../noyau/routeur.js?v=e3d0063d8b";
+import { ENNEAGRAMME } from "../livre/enneagramme.js?v=e3d0063d8b";
+import { pastilleSection, sectionsDuChapitre } from "./plan-detaille.js?v=e3d0063d8b";
 
 /** @param {string} t */
 const simple = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -181,7 +181,7 @@ export function panneauBlocNotes({ livre, chapitreId, curseur, selection, montre
         ));
     };
 
-    /** @param {string} cle @param {import("../noyau/dom.js?v=5815727596").Enfant} titre @param {string} [classe] */
+    /** @param {string} cle @param {import("../noyau/dom.js?v=e3d0063d8b").Enfant} titre @param {string} [classe] */
     const bloc = (cle, titre, classe = "") => {
       const liste = notes.filter((n) => groupe(n) === cle);
       return liste.length > 0 && h("section", { class: `groupe-notes ${classe}` }, h("h3", null, titre, h("small", null, String(liste.length))), h("ul", { class: "fiches bloc-notes" }, liste.map(carte)));

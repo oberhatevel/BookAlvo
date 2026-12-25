@@ -1,5 +1,5 @@
 // Lecture des fichiers dans le navigateur : l'original n'est jamais envoyé.
-/** @import { Source } from "../../src/index.js?v=5815727596" */
+/** @import { Source } from "../../src/index.js?v=e3d0063d8b" */
 /** @import { Bloc, ChapitreImporte } from "../types.d.ts" */
 
 const TAILLE_MAX = 40 * 1024 * 1024;
@@ -15,7 +15,7 @@ export async function lireSource(fichier) {
   let contenu;
   if (type === "pdf") contenu = await lirePdf(fichier);
   else if (type === "docx") {
-    const { default: mammoth } = await import("../bibliotheques/mammoth.js?v=5815727596");
+    const { default: mammoth } = await import("../bibliotheques/mammoth.js?v=e3d0063d8b");
     contenu = { texte: (await mammoth.extractRawText({ arrayBuffer: await fichier.arrayBuffer() })).value };
   } else if (type === "txt" || type === "md") contenu = { texte: await lireTexte(fichier) };
   else throw new Error("Formats acceptés : PDF, Word (.docx) et texte (.txt).");
@@ -29,7 +29,7 @@ export async function lireSource(fichier) {
 
 /** @param {File} fichier @returns {Promise<Pick<Source, "texte" | "pages">>} */
 async function lirePdf(fichier) {
-  const pdfjs = await import("../bibliotheques/pdf.js?v=5815727596");
+  const pdfjs = await import("../bibliotheques/pdf.js?v=e3d0063d8b");
   pdfjs.GlobalWorkerOptions.workerSrc = new URL("../bibliotheques/pdf.worker.js", import.meta.url).href;
   const tache = pdfjs.getDocument({ data: new Uint8Array(await fichier.arrayBuffer()) });
   try {
@@ -64,7 +64,7 @@ export async function lireManuscrit(fichier) {
     return dernier;
   };
   if (type === "docx") {
-    const { default: mammoth } = await import("../bibliotheques/mammoth.js?v=5815727596");
+    const { default: mammoth } = await import("../bibliotheques/mammoth.js?v=e3d0063d8b");
     const { value } = await mammoth.convertToHtml({ arrayBuffer: await fichier.arrayBuffer() });
     const doc = new DOMParser().parseFromString(value, "text/html");
     for (const el of doc.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li")) {

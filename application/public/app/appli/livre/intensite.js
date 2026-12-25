@@ -209,3 +209,15 @@ export function naturel(points) {
   if (notes.length === 0 || mots === 0) return null;
   return { part: Math.round(notes.reduce((a, p) => a + (p.naturel ?? 0) * p.mots, 0) / mots * 10), notes: notes.length };
 }
+
+/**
+ * La jauge « naturel » dite à l'IA qui rédige la suite : la part mesurée, et ce qu'il faut en faire.
+ * @param {{ part: number } | null} jauge
+ * @returns {string | null}
+ */
+export function consigneNaturel(jauge) {
+  if (!jauge) return null;
+  const mesure = `Naturel du style : ${jauge.part} % du texte déjà écrit paraît d'une voix d'écrivain, ${100 - jauge.part} % paraît artificiel.`;
+  return jauge.part >= 75 ? `${mesure} Garde cette voix : détails concrets et singuliers, rythme irrégulier, aucune tournure passe-partout.`
+    : `${mesure} Écris cette section d'une voix plus naturelle : détails concrets et inattendus, phrases de longueurs inégales, pas d'énumération par trois, pas de transition convenue ni de phrase de conclusion moralisante.`;
+}

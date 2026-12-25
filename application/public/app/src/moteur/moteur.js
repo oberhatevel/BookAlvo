@@ -1,6 +1,6 @@
 /** @import { Decision, Enonce, EtatLivre, Fait, Forme, Lien, Mode, NouvelleReference, Passage, Projet, Reference, TypeProjet, ValeurVerdict, Verdict } from "./types.d.ts" */
-import { ErreurMoteur } from "./erreur.js?v=5815727596";
-import { cle } from "./texte.js?v=5815727596";
+import { ErreurMoteur } from "./erreur.js?v=e3d0063d8b";
+import { cle } from "./texte.js?v=e3d0063d8b";
 
 /** @template T @param {T} valeur @returns {T} */
 const copie = (valeur) => structuredClone(valeur);
