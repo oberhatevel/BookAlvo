@@ -1,5 +1,5 @@
 // Fait suivre au moteur ce que l'auteur tape, sans perdre l'identité des paragraphes.
-/** @import { Moteur } from "../../src/index.js?v=e3d0063d8b" */
+/** @import { Moteur } from "../../src/index.js?v=a6d7f16f1c" */
 /** @import { Paragraphe } from "../types.d.ts" */
 
 /**

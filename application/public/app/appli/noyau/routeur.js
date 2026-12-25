@@ -1,7 +1,7 @@
 // Navigation sans rechargement, sous l'adresse où l'application est servie (« /app/ »).
-import { h } from "./dom.js?v=e3d0063d8b";
+import { h } from "./dom.js?v=a6d7f16f1c";
 
-/** @import { Attributs, Enfant } from "./dom.js?v=e3d0063d8b" */
+/** @import { Attributs, Enfant } from "./dom.js?v=a6d7f16f1c" */
 
 /** Dossier de l'application, avec la barre finale. */
 export const BASE = new URL("../..", import.meta.url).pathname;

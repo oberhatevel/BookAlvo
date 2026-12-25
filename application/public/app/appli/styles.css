@@ -493,3 +493,21 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
 .jauge .part-artificiel { background: var(--ba-edge); }
 .legende-jauge { display: flex; justify-content: space-between; gap: 12px; font-size: .875rem; margin: 0; }
 .origine-jauge { margin: 0; font: 600 .75rem/1.3 var(--ba-ui); color: var(--ba-muted); text-transform: uppercase; letter-spacing: .04em; }
+
+/* Petite roue : diagonales nommées, textes lisibles, lecture animée. */
+.titre-roue { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lecture-roue { width: var(--ba-target); min-height: var(--ba-target); padding: 0; border-radius: 50%; font-size: 1rem; line-height: 1; flex: none; }
+.mini-roue { width: 264px; max-width: 100%; height: 216px; }
+.mini-roue .disque { left: 68px; top: 44px; width: 128px; height: 128px;
+  background-image: linear-gradient(90deg, transparent calc(50% - 1px), rgb(255 255 255 / .4) calc(50% - 1px), rgb(255 255 255 / .4) 50%, transparent 50%), linear-gradient(0deg, transparent calc(50% - 1px), rgb(255 255 255 / .4) calc(50% - 1px), rgb(255 255 255 / .4) 50%, transparent 50%),
+    linear-gradient(45deg, transparent calc(50% - .5px), rgb(255 255 255 / .16) 50%, transparent calc(50% + .5px)), linear-gradient(-45deg, transparent calc(50% - .5px), rgb(255 255 255 / .16) 50%, transparent calc(50% + .5px)); }
+.mini-roue .axe { font: 600 .8125rem/1.2 var(--ba-ui); color: var(--ba-ink); }
+.mini-roue .axe.haut { top: 22px; }
+.mini-roue .axe.bas { top: 178px; bottom: auto; }
+.mini-roue .axe.gauche { left: auto; right: 202px; }
+.mini-roue .axe.droite { left: 202px; right: auto; }
+.mini-roue .coin { position: absolute; font: 500 .8125rem/1.2 var(--ba-ui); color: var(--ba-ink); }
+.mini-roue .coin.haut { top: 44px; }
+.mini-roue .coin.bas { top: 158px; }
+.mini-roue .coin.droite { left: 184px; }
+.mini-roue .coin.gauche { right: 184px; }
