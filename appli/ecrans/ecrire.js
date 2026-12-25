@@ -169,7 +169,10 @@ export function ecrire(livre) {
 
     /** @param {boolean} actif */
     function concentrer(actif) {
+      // L'animation de lecture n'existe qu'en concentration : en la quittant, elle s'arrête.
+      if (!actif) for (const b of document.querySelectorAll(".arret-roue:not([hidden])")) /** @type {HTMLButtonElement} */ (b).click();
       concentration = actif;
+      document.body.classList.toggle("en-concentration", actif);
       element.className = `atelier ${concentration ? "concentration" : ""}`;
       pourConcentration.setAttribute("aria-pressed", String(concentration));
       pourConcentration.textContent = concentration ? "✕" : "Se concentrer";
@@ -648,6 +651,7 @@ export function ecrire(livre) {
     fermer() {
       removeEventListener("keydown", touche);
       courant?.fermer();
+      document.body.classList.remove("en-concentration");
     },
   };
 }

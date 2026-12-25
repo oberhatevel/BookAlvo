@@ -519,6 +519,8 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
 /* Animation de la roue : lecture, pause, arrêt. */
 .commandes-roue { display: flex; gap: 8px; flex: none; }
 .lecture-roue[hidden] { display: none; }
+/* L'animation de lecture est réservée à l'écriture sans distraction. */
+body:not(.en-concentration) .lecture-roue { display: none; }
 
 /* Fenêtre flottante « Intensité » : déplaçable par son titre, redimensionnable par son coin. */
 .fenetre-intensite { position: fixed; z-index: 6; width: 340px; height: min(560px, calc(100vh - 96px)); min-width: 280px; min-height: 220px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px);

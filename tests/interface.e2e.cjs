@@ -681,24 +681,8 @@ mkdirSync(DOSSIER, { recursive: true });
     assert.equal(await page.locator(".mini-roue .halo").count(), 1);
     assert.deepEqual(await page.locator(".mini-roue .coin").allInnerTexts(), ["Lyrique", "Intime", "Percutant", "Épique"]);
     for (const texte of await page.locator(".mini-roue :is(.axe, .coin)").all()) assert.ok(parseFloat(await texte.evaluate((e) => getComputedStyle(e).fontSize)) >= 13);
-    // Animation : le point parcourt le chapitre, puis revient à la médiane.
-    const pointRoue = page.locator(".mini-roue .point");
-    const repos = await pointRoue.getAttribute("style");
-    await page.getByRole("button", { name: "Animer la lecture du chapitre" }).click();
-    await page.getByRole("button", { name: "Mettre l'animation en pause" }).waitFor();
-    await page.waitForFunction((s) => document.querySelector(".mini-roue .point")?.getAttribute("style") !== s, repos);
-    assert.equal(await editeur.locator("p.en-lecture").count(), 1, "paragraphe en cours surligné");
-    // Pause : le point et le surlignage restent où ils sont ; l'arrêt les remet au repos.
-    await page.getByRole("button", { name: "Mettre l'animation en pause" }).click();
-    const enPause = await pointRoue.getAttribute("style");
-    await page.waitForTimeout(400);
-    assert.equal(await pointRoue.getAttribute("style"), enPause);
-    assert.equal(await editeur.locator("p.en-lecture").count(), 1);
-    await page.getByRole("button", { name: "Reprendre l'animation" }).click();
-    await page.getByRole("button", { name: "Mettre l'animation en pause" }).waitFor();
-    await page.getByRole("button", { name: "Arrêter l'animation" }).click();
-    assert.equal(await pointRoue.getAttribute("style"), repos);
-    assert.equal(await editeur.locator(".en-lecture").count(), 0);
+    // L'animation de lecture est réservée à la concentration.
+    assert.equal(await page.getByRole("button", { name: "Animer la lecture du chapitre" }).count(), 0);
     await capture("7a3-intensite");
     await bouton("Par section").click();
     assert.ok(await page.locator(".carte-mesure").count() >= 2);
@@ -735,6 +719,30 @@ mkdirSync(DOSSIER, { recursive: true });
     assert.ok(Math.abs((await flottante.boundingBox()).x - apresDeplacement.x) < 2, "place retenue");
     await bouton("Se concentrer").click();
     await flottante.locator(".segments").waitFor();
+    // Animation, en concentration seulement : le point parcourt le chapitre, puis revient à la médiane.
+    const pointRoue = flottante.locator(".mini-roue .point");
+    const repos = await pointRoue.getAttribute("style");
+    await flottante.getByRole("button", { name: "Animer la lecture du chapitre" }).click();
+    await flottante.getByRole("button", { name: "Mettre l'animation en pause" }).waitFor();
+    await page.waitForFunction((s) => document.querySelector(".fenetre-intensite .mini-roue .point")?.getAttribute("style") !== s, repos);
+    assert.equal(await editeur.locator("p.en-lecture").count(), 1, "paragraphe en cours surligné");
+    // Pause : le point et le surlignage restent où ils sont ; l'arrêt les remet au repos.
+    await flottante.getByRole("button", { name: "Mettre l'animation en pause" }).click();
+    const enPause = await pointRoue.getAttribute("style");
+    await page.waitForTimeout(400);
+    assert.equal(await pointRoue.getAttribute("style"), enPause);
+    assert.equal(await editeur.locator("p.en-lecture").count(), 1);
+    await flottante.getByRole("button", { name: "Reprendre l'animation" }).click();
+    await flottante.getByRole("button", { name: "Mettre l'animation en pause" }).waitFor();
+    await flottante.getByRole("button", { name: "Arrêter l'animation" }).click();
+    assert.equal(await pointRoue.getAttribute("style"), repos);
+    assert.equal(await editeur.locator(".en-lecture").count(), 0);
+    // Quitter la concentration arrête l'animation et retire son bouton.
+    await flottante.getByRole("button", { name: "Animer la lecture du chapitre" }).click();
+    await page.getByRole("button", { name: "Quitter la concentration" }).click();
+    assert.equal(await editeur.locator(".en-lecture").count(), 0);
+    assert.equal(await flottante.getByRole("button", { name: /animation|Animer/ }).count(), 0);
+    await bouton("Se concentrer").click();
     await page.keyboard.press("Escape");
     await flottante.waitFor({ state: "detached" });
     assert.equal(await page.locator(".atelier.concentration").count(), 1, "Échap ferme d'abord la fenêtre");

@@ -215,7 +215,7 @@ export function panneauIntensite(livre, chapitreId, montrer, surligner, options)
     });
     let image = 0;
     const lecture = h("button", { type: "button", class: "lecture-roue" });
-    const arret = h("button", { type: "button", class: "lecture-roue discret", "aria-label": "Arrêter l'animation", hidden: true }, "■");
+    const arret = h("button", { type: "button", class: "lecture-roue arret-roue discret", "aria-label": "Arrêter l'animation", hidden: true }, "■");
     // Temps de lecture déjà écoulé avant la dernière reprise : la pause garde le point et le surlignage où ils sont.
     let ecoule = 0;
     let depart = 0;
