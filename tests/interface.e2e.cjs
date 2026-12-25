@@ -545,6 +545,16 @@ mkdirSync(DOSSIER, { recursive: true });
     await page.locator(".regularite").getByText(/^Style (très régulier|régulier, avec des nuances|varié|très contrasté)\.$/).waitFor();
     assert.match(await page.locator(".regularite small").innerText(), /^Écart type : \d(,\d+)? rayon de roue/);
     assert.equal(await page.locator(".mini-roue .halo").count(), 1);
+    assert.deepEqual(await page.locator(".mini-roue .coin").allInnerTexts(), ["Lyrique", "Intime", "Percutant", "Épique"]);
+    for (const texte of await page.locator(".mini-roue :is(.axe, .coin)").all()) assert.ok(parseFloat(await texte.evaluate((e) => getComputedStyle(e).fontSize)) >= 13);
+    // Animation : le point parcourt le chapitre, puis revient à la médiane.
+    const pointRoue = page.locator(".mini-roue .point");
+    const repos = await pointRoue.getAttribute("style");
+    await page.getByRole("button", { name: "Animer la lecture du chapitre" }).click();
+    await page.getByRole("button", { name: "Arrêter l'animation" }).waitFor();
+    await page.waitForFunction((s) => document.querySelector(".mini-roue .point")?.getAttribute("style") !== s, repos);
+    await page.getByRole("button", { name: "Arrêter l'animation" }).click();
+    assert.equal(await pointRoue.getAttribute("style"), repos);
     await capture("7a3-intensite");
     await bouton("Par section").click();
     assert.ok(await page.locator(".carte-mesure").count() >= 2);

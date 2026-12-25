@@ -199,14 +199,61 @@ export function panneauIntensite(livre, chapitreId, montrer) {
     };
     const remarque = r && REMARQUES[r.niveau];
     const axe = r && (r.registre > r.couleur * 1.3 ? " Les écarts portent surtout sur le registre, du simple au soutenu." : r.couleur > r.registre * 1.3 ? " Les écarts portent surtout sur l'équilibre entre émotion et action." : "");
+    const point = h("span", { class: "point" });
+    /** @param {{ x: number, y: number }} p */
+    const placer = (p) => { point.style.left = `${50 + p.x * 50}%`; point.style.top = `${50 - p.y * 50}%`; };
+    placer(m);
+    // Lecture animée : le point passe d'un paragraphe au suivant, à une vitesse proportionnelle à leur longueur.
+    const trajet = points.map((p) => {
+      let [x, y] = [(p.mesure.soutenu - 5) / 5, (p.mesure.emotion - p.mesure.action) / 10];
+      const rayon = Math.hypot(x, y);
+      if (rayon > 1) [x, y] = [x / rayon, y / rayon];
+      return { x, y, mots: p.mots };
+    });
+    let image = 0;
+    const lecture = h("button", { type: "button", class: "lecture-roue", "aria-label": "Animer la lecture du chapitre" }, "▶");
+    /** @param {boolean} enCours */
+    const etat = (enCours) => {
+      lecture.textContent = enCours ? "■" : "▶";
+      lecture.setAttribute("aria-label", enCours ? "Arrêter l'animation" : "Animer la lecture du chapitre");
+      lecture.setAttribute("aria-pressed", String(enCours));
+    };
+    const arreter = () => { cancelAnimationFrame(image); image = 0; etat(false); placer(m); };
+    lecture.onclick = () => {
+      if (image) return arreter();
+      const total = trajet.reduce((a, p) => a + p.mots, 0) || 1;
+      const duree = Math.min(24000, Math.max(4000, trajet.length * 900));
+      const depart = performance.now();
+      etat(true);
+      /** @param {number} t */
+      const avancer = (t) => {
+        if (!point.isConnected) return void (image = 0);
+        const lu = ((t - depart) / duree) * total;
+        if (lu >= total) return arreter();
+        let cumul = 0;
+        let i = 0;
+        while (i < trajet.length - 1 && cumul + (trajet[i]?.mots ?? 0) <= lu) cumul += trajet[i++]?.mots ?? 0;
+        const [a, b] = [trajet[i], trajet[Math.min(i + 1, trajet.length - 1)]];
+        if (a && b) {
+          // Passage adouci d'un paragraphe au suivant.
+          const k = Math.min(1, Math.max(0, (lu - cumul) / a.mots));
+          const doux = k * k * (3 - 2 * k);
+          placer({ x: a.x + (b.x - a.x) * doux, y: a.y + (b.y - a.y) * doux });
+        }
+        image = requestAnimationFrame(avancer);
+      };
+      image = requestAnimationFrame(avancer);
+    };
     return h("section", { class: "position-roue" },
-      h("h3", null, "Votre chapitre sur la roue Alvo"),
+      h("div", { class: "titre-roue" }, h("h3", null, "Votre chapitre sur la roue Alvo"), trajet.length > 1 && lecture),
       h("div", { class: "mini-roue", role: "img", "aria-label": `Point médian du chapitre : style ${style.toLowerCase()}` },
         h("span", { class: "axe haut" }, "Émotion"), h("span", { class: "axe bas" }, "Action"), h("span", { class: "axe gauche" }, "Simple"), h("span", { class: "axe droite" }, "Soutenu"),
+        h("span", { class: "coin haut droite" }, "Lyrique"), h("span", { class: "coin haut gauche" }, "Intime"),
+        h("span", { class: "coin bas gauche" }, "Percutant"), h("span", { class: "coin bas droite" }, "Épique"),
         h("div", { class: "disque" },
           // Le halo est centré sur la moyenne des paragraphes ; son diamètre vaut deux écarts types.
           h("span", { class: "halo", style: `left: ${50 + (r?.x ?? m.x) * 50}%; top: ${50 - (r?.y ?? m.y) * 50}%; width: ${taille}%; height: ${taille}%` }),
-          h("span", { class: "point", style: `left: ${50 + m.x * 50}%; top: ${50 - m.y * 50}%` }))),
+          point)),
       h("p", null, h("strong", null, `Style médian : ${style}.`), " ",
         style === "Neutre" ? "Le chapitre ne penche nettement d'aucun côté." : "C'est là que se situe la moitié de votre texte. La roue Alvo, sur une sélection, permet de déplacer un passage vers un autre style."),
       remarque && r && h("p", { class: "regularite" }, h("strong", null, `${remarque[0]}.`), ` ${remarque[1]}${r.niveau === "regulier" ? "" : axe} `,
