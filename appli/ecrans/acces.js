@@ -2,11 +2,11 @@
 /** @import { Profil } from "../types.d.ts" */
 import { api } from "../api.js";
 import { champ, dire, formulaire, h, remplir, statut } from "../noyau/dom.js";
-import { BASE, chemin, lien, naviguer, parametres } from "../noyau/routeur.js";
+import { FICHIERS, chemin, lien, naviguer, parametres } from "../noyau/routeur.js";
 
 /** @param {...import("../noyau/dom.js").Enfant} enfants */
 const cadre = (...enfants) =>
-  h("main", { class: "acces" }, h("img", { src: `${BASE}charte/logo.svg`, alt: "BookAlvo", width: 165, height: 40 }), h("section", null, enfants));
+  h("main", { class: "acces" }, h("img", { src: `${FICHIERS}charte/logo.svg`, alt: "BookAlvo", width: 165, height: 40 }), h("section", null, enfants));
 
 const courriel = () => champ({ libelle: "Adresse e-mail", nom: "email", type: "email", autoComplete: "email", requis: true });
 
@@ -14,7 +14,7 @@ const courriel = () => champ({ libelle: "Adresse e-mail", nom: "email", type: "e
 function presentation(aller) {
   return h("main", { class: "vitrine" },
     h("header", null,
-      h("img", { src: `${BASE}charte/inverse.svg`, alt: "BookAlvo", width: 165, height: 40 }),
+      h("img", { src: `${FICHIERS}charte/inverse.svg`, alt: "BookAlvo", width: 165, height: 40 }),
       h("button", { class: "sur-encre", onclick: () => aller("connexion") }, "Se connecter"),
     ),
     h("section", null,

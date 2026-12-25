@@ -13,6 +13,9 @@ import base64, hashlib, hmac, json, os, re, shutil, subprocess, sys, tempfile, u
 from pathlib import Path
 
 MANIFESTE = '.manifeste-deploiement'
+ENTREE = 'application/public/app/index.html'
+VERSIONS = '/public/app/v/'
+SURSIS = 'retire-a-la-prochaine-mise-en-ligne'
 # Secret ou variable du dépôt -> ligne de application/.env. Les quatre premiers et SECRET_SITE sont obligatoires.
 CORRESPONDANCES = {
     'DB_HOTE': 'DB_HOST', 'DB_NOM': 'DB_DATABASE', 'DB_UTILISATEUR': 'DB_USERNAME', 'DB_MOT_DE_PASSE': 'DB_PASSWORD',
@@ -63,7 +66,7 @@ def fichier_env(modele: str) -> str:
 def lftp(commandes: list[str], echec_permis: bool = False) -> bool:
     protocole = env('OVH_PROTOCOLE', 'sftp')
     if protocole == 'file':  # essai local, sans serveur
-        ouverture = []
+        ouverture = ['open file://localhost/']
     else:
         ouverture = [f'open --env-password -u "{env("OVH_FTP_UTILISATEUR")}" {protocole}://{env("OVH_FTP_HOTE")}']
     script = '\n'.join([
@@ -182,7 +185,10 @@ def main() -> None:
             except (OSError, ValueError):
                 ancien = {}
         a_envoyer = [nom for nom, empreinte in nouveau.items() if ancien.get(nom) != empreinte]
-        a_retirer = [nom for nom in ancien if nom not in nouveau]
+        # Les fichiers de la version précédente de l'application restent une mise en ligne de plus :
+        # une page déjà ouverte peut encore en charger un (export Word, import PDF).
+        sursis = {nom: SURSIS for nom, empreinte in ancien.items() if nom not in nouveau and VERSIONS in nom and empreinte != SURSIS}
+        a_retirer = [nom for nom in ancien if nom not in nouveau and nom not in sursis]
         print(f'{"Première mise en ligne" if not ancien else "Mise à jour"} : {len(a_envoyer)} fichier(s) à envoyer, {len(a_retirer)} à retirer, sur {len(nouveau)}.')
 
         envoi = travail / 'envoi'
@@ -190,10 +196,17 @@ def main() -> None:
             cible = envoi / nom
             cible.parent.mkdir(parents=True, exist_ok=True)
             cible.write_bytes(contenus[nom])
-        (travail / MANIFESTE).write_text(json.dumps(nouveau, sort_keys=True))
+        (travail / MANIFESTE).write_text(json.dumps(nouveau | sursis, sort_keys=True))
         commandes = [f'mkdir -p -f {cite(dossier)}']
-        if a_envoyer:
+        # La page d'entrée de l'application part après tous les autres fichiers : elle seule désigne la version en service.
+        entree = envoi / ENTREE
+        bascule = entree.exists()
+        if bascule:
+            entree.rename(travail / 'entree.html')
+        if [n for n in a_envoyer if n != ENTREE]:
             commandes.append(f'mirror -R --transfer-all --parallel=8 --no-perms {cite(str(envoi))} {cite(dossier)}')
+        if bascule:
+            commandes.append(f'put {cite(str(travail / "entree.html"))} -o {cite(f"{dossier}/{ENTREE}")}')
         commandes += [f'rm -f {" ".join(cite(f"{dossier}/{nom}") for nom in a_retirer[i:i + 50])}' for i in range(0, len(a_retirer), 50)]
         # Le manifeste part en dernier : une mise en ligne interrompue est reprise à la suivante.
         commandes.append(f'put {cite(str(travail / MANIFESTE))} -o {cite(f"{dossier}/{MANIFESTE}")}')

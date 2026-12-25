@@ -3,8 +3,10 @@ import { h } from "./dom.js";
 
 /** @import { Attributs, Enfant } from "./dom.js" */
 
-/** Dossier de l'application, avec la barre finale. */
-export const BASE = new URL("../..", import.meta.url).pathname;
+/** Adresse de l'application, avec la barre finale : celle de la balise <base>. */
+export const BASE = new URL(document.baseURI).pathname;
+/** Dossier des fichiers de cette version (images, feuilles de style), avec la barre finale. */
+export const FICHIERS = new URL("../..", import.meta.url).pathname;
 
 /** @type {Set<() => void>} */
 const ecouteurs = new Set();
@@ -47,7 +49,7 @@ export function lien(vers, attributs, ...enfants) {
 /** Logo qui ramène à la liste des livres. */
 export function accueil() {
   return lien("/", { class: "accueil", "aria-label": "BookAlvo" },
-    h("img", { class: "complet", src: `${BASE}charte/logo.svg`, alt: "", width: 136, height: 33 }),
-    h("img", { class: "compact", src: `${BASE}charte/icone.svg`, alt: "", width: 36, height: 36 }),
+    h("img", { class: "complet", src: `${FICHIERS}charte/logo.svg`, alt: "", width: 136, height: 33 }),
+    h("img", { class: "compact", src: `${FICHIERS}charte/icone.svg`, alt: "", width: 36, height: 36 }),
   );
 }

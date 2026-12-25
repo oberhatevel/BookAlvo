@@ -62,7 +62,7 @@ PHP_CLI_SERVER_WORKERS=8 php artisan serve --no-reload
 npm install && npm run appli
 ```
 
-`appli/` contient l'application en JavaScript, sans framework ni compilation. `appli/assembler.py` la copie dans `api/public/app`, avec le moteur (`src/`) et la charte : Laravel la sert à l'adresse <http://127.0.0.1:8000/app/>. Relancer `npm run appli` après chaque modification.
+`appli/` contient l'application en JavaScript, sans framework ni compilation. `appli/assembler.py` la copie dans `api/public/app`, avec le moteur (`src/`) et la charte : Laravel la sert à l'adresse <http://127.0.0.1:8000/app/>. Relancer `npm run appli` après chaque modification. Les fichiers vont dans un dossier au nom de leur version (`app/v/<version>/`) : une mise en ligne n'écrase aucun fichier en service, la page d'entrée `app/index.html` part en dernier, et la version précédente reste en place une mise en ligne de plus.
 
 Les bibliothèques (Tiptap, docx, Mammoth, PDF.js) sont des fichiers prêts à servir dans `appli/bibliotheques/`. `npm run bibliotheques` les reconstruit, seulement pour changer de version.
 
