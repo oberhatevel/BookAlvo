@@ -1,9 +1,9 @@
 // Roue Alvo : réécrire une sélection selon deux axes continus.
 // Horizontal : plus simple (gauche) à plus soutenu (droite). Vertical : plus d'action (bas) à plus d'émotion (haut).
 /** @import { CibleRoue, ReglageRoue } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=41bcde6b23" */
-import { h, ouvrirDialogue, remplir } from "../noyau/dom.js?v=41bcde6b23";
-import { lancerIa } from "./assistance.js?v=41bcde6b23";
+/** @import { Livre } from "../livre/livre.js?v=dce1a697b5" */
+import { h, ouvrirDialogue, remplir } from "../noyau/dom.js?v=dce1a697b5";
+import { lancerIa } from "./assistance.js?v=dce1a697b5";
 
 const CLE = "bookalvo.roue";
 /** @type {ReglageRoue} */
