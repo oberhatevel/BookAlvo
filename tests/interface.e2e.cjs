@@ -193,6 +193,24 @@ mkdirSync(DOSSIER, { recursive: true });
     const zip = await require("jszip").loadAsync(readFileSync(exporte));
     assert.match(await zip.file("word/footnotes.xml").async("string"), /Enquete 2025, p\. 2\./);
     assert.match(await zip.file("word/document.xml").async("string"), /footnoteReference/);
+    // EPUB : fichier téléchargé, avec la note de la source publique ; PDF : livre mis en page pour l'impression.
+    await bouton("Exporter").click();
+    await page.getByLabel("Nom d'auteur sur la page de titre (facultatif)").fill("A. Auteur");
+    const [numerique] = await Promise.all([page.waitForEvent("download"), bouton("Créer l'EPUB").click()]);
+    const epubExporte = join(process.env.CAPTURES ?? DOSSIER, "export.epub");
+    await numerique.saveAs(epubExporte);
+    const livreNumerique = await require("jszip").loadAsync(readFileSync(epubExporte));
+    assert.match(await livreNumerique.file("OEBPS/content.opf").async("string"), /<dc:creator>A\. Auteur</);
+    assert.ok(Object.keys(livreNumerique.files).some((n) => /chapitre-001\.xhtml$/.test(n)));
+    const tousLesChapitres = (await Promise.all(Object.keys(livreNumerique.files).filter((n) => /chapitre-/.test(n)).map((n) => livreNumerique.file(n).async("string")))).join("");
+    assert.match(tousLesChapitres, /epub:type="footnote"[^>]*><p><a href="#appel-1">1\.<\/a> Enquete 2025, p\. 2\./);
+    await bouton("Exporter").click();
+    await page.getByLabel("Format du PDF").selectOption("poche");
+    await bouton("Mettre en page pour le PDF").click();
+    await page.frameLocator("iframe.impression").locator("section.chapitre h1").first().waitFor({ state: "attached" });
+    assert.match(await page.locator("iframe.impression").getAttribute("srcdoc"), /size: 110mm 180mm/);
+    if (process.env.CAPTURES) require("node:fs").writeFileSync(join(process.env.CAPTURES, "export.html"), await page.locator("iframe.impression").getAttribute("srcdoc"));
+    await page.getByRole("dialog").waitFor({ state: "detached" });
 
     etape("rédaction par l'IA simulée");
     await page.getByRole("tab", { name: "Rédiger" }).click();

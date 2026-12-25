@@ -1,9 +1,9 @@
 // Le livre ouvert : barre, onglets, état de l'enregistrement et export.
 /** @import { Vue } from "../types.d.ts" */
-import { exporterTexte, exporterWord } from "../livre/exporter.js";
+import { FORMATS_PDF, exporterEpub, exporterPdf, exporterTexte, exporterWord } from "../livre/exporter.js";
 import { Livre } from "../livre/livre.js";
 import { boutonTheme } from "../noyau/theme.js";
-import { dire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js";
+import { champ, dire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js";
 import { BASE, accueil, lien, naviguer } from "../noyau/routeur.js";
 import { assistance } from "./assistance.js";
 import { ecrire } from "./ecrire.js";
@@ -255,6 +255,14 @@ function exporter(livre) {
     vides > 0 && `${pluriel(vides, "chapitre est vide", "chapitres sont vides")}.`,
     !livre.fiction && !notes && "Aucune source n'est rendue publique : le document n'aura pas de notes de bas de page.",
   ].filter((a) => a !== false);
+  const auteur = champ({ libelle: "Nom d'auteur sur la page de titre (facultatif)", nom: "auteur", valeur: localStorage.getItem("bookalvo.auteur") ?? "", max: 120 });
+  const format = h("div", { class: "champ" }, h("label", { for: "format-pdf" }, "Format du PDF"),
+    h("select", { id: "format-pdf" }, Object.entries(FORMATS_PDF).map(([valeur, nom]) => h("option", { value: valeur }, nom))));
+  const options = () => {
+    const nom = /** @type {HTMLInputElement} */ (auteur.querySelector("input")).value.trim();
+    localStorage.setItem("bookalvo.auteur", nom);
+    return { auteur: nom, format: /** @type {keyof typeof FORMATS_PDF} */ (/** @type {HTMLSelectElement} */ (format.querySelector("select")).value) };
+  };
   ouvrirDialogue({ titre: "Exporter le livre" }, (fermer) => [
     h("p", null, `${livre.projet.titre} · ${pluriel(livre.chapitres.length, "chapitre")} · ${pluriel(mots, "mot")}, dans leur état actuel.`),
     avertissements.length > 0 && h("div", { class: "attention" }, h("p", null, "À savoir avant l'export :"), h("ul", { class: "puces" }, avertissements.map((a) => h("li", null, a)))),
@@ -267,6 +275,16 @@ function exporter(livre) {
       }, "Créer le document Word"),
       h("button", { class: "discret", onclick: () => { exporterTexte(livre); fermer(); } }, "Créer un fichier texte"),
     ),
-    h("p", { class: "note" }, "L'export EPUB n'est pas encore disponible."),
+    h("h3", null, "Livre numérique et PDF"),
+    auteur, format,
+    h("div", { class: "actions" },
+      h("button", {
+        class: "discret", onclick: () => void exporterEpub(livre, options()).then(() => { dire("Livre numérique EPUB créé."); fermer(); }, signaler),
+      }, "Créer l'EPUB"),
+      h("button", {
+        class: "discret", onclick: () => void exporterPdf(livre, options()).then(() => { dire("Dans la fenêtre d'impression, choisissez « Enregistrer au format PDF »."); fermer(); }, signaler),
+      }, "Mettre en page pour le PDF"),
+    ),
+    h("p", { class: "note" }, "L'EPUB se lit sur liseuse, téléphone et tablette. Le PDF passe par l'impression de votre navigateur : choisissez « Enregistrer au format PDF » comme imprimante, sans en-têtes ni pieds de page du navigateur."),
   ]);
 }
