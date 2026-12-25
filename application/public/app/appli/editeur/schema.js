@@ -1,8 +1,8 @@
 // Structure du texte dans l'éditeur : un paragraphe est un passage du moteur.
-/** @import { Forme, Passage } from "../../src/index.js?v=864b04e8f3" */
-/** @import { JSONContent, NoeudPM } from "../bibliotheques/tiptap.js?v=864b04e8f3" */
+/** @import { Forme, Passage } from "../../src/index.js?v=5ab0979636" */
+/** @import { JSONContent, NoeudPM } from "../bibliotheques/tiptap.js?v=5ab0979636" */
 /** @import { Marque, Paragraphe } from "../types.d.ts" */
-import { Bold, Decoration, DecorationSet, Extension, Italic, Mark, Node, Placeholder, Plugin, PluginKey, Text, UndoRedo } from "../bibliotheques/tiptap.js?v=864b04e8f3";
+import { Bold, Decoration, DecorationSet, Extension, Italic, Mark, Node, Placeholder, Plugin, PluginKey, Text, UndoRedo } from "../bibliotheques/tiptap.js?v=5ab0979636";
 
 /** Le livre affiché : sert à former l'adresse de ses images. */
 export const contexte = { projetId: "" };
@@ -98,6 +98,10 @@ const Marques = Extension.create({
 });
 
 const Barre = Mark.create({ name: "barre", parseHTML: () => [{ tag: "s" }, { tag: "del" }, { tag: "strike" }], renderHTML: () => ["s", 0] });
+const Souligne = Mark.create({
+  name: "souligne", parseHTML: () => [{ tag: "u" }], renderHTML: () => ["u", 0],
+  addKeyboardShortcuts() { return { "Mod-u": () => this.editor.commands.toggleMark("souligne") }; },
+});
 const Surligne = Mark.create({ name: "surligne", parseHTML: () => [{ tag: "mark" }], renderHTML: () => ["mark", 0] });
 /** Remarque de l'auteur sur un passage : hors du livre, jamais exportée. */
 const Note = Mark.create({
@@ -190,6 +194,7 @@ export const extensions = [
   Bold,
   Italic,
   Barre,
+  Souligne,
   Surligne,
   Note,
   UndoRedo,
@@ -199,7 +204,7 @@ export const extensions = [
   Lecture,
 ];
 
-const MARQUES = /** @type {const} */ ({ gras: "bold", italique: "italic", barre: "barre", surligne: "surligne", note: "note" });
+const MARQUES = /** @type {const} */ ({ gras: "bold", italique: "italic", barre: "barre", souligne: "souligne", surligne: "surligne", note: "note" });
 const TYPES_MARQUE = /** @type {(keyof typeof MARQUES)[]} */ (Object.keys(MARQUES));
 
 /** @param {Passage[]} passages @returns {JSONContent} */

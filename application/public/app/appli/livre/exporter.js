@@ -1,8 +1,8 @@
 // Exports : texte brut, Word, EPUB et mise en page pour PDF, créés dans le navigateur.
-import { lireImage } from "./images.js?v=864b04e8f3";
-import { STYLE_LIVRE, epub, xml } from "./epub.js?v=864b04e8f3";
-/** @import { Passage } from "../../src/index.js?v=864b04e8f3" */
-/** @import { Livre } from "./livre.js?v=864b04e8f3" */
+import { lireImage } from "./images.js?v=5ab0979636";
+import { STYLE_LIVRE, epub, xml } from "./epub.js?v=5ab0979636";
+/** @import { Passage } from "../../src/index.js?v=5ab0979636" */
+/** @import { Livre } from "./livre.js?v=5ab0979636" */
 
 /** @param {Blob} contenu @param {string} nom */
 function telecharger(contenu, nom) {
@@ -66,7 +66,7 @@ const enAdresse = (blob) => new Promise((ok, echec) => {
 export async function exporterWord(livre) {
   // Une preuve périmée ne donne pas de note : on refait d'abord les contrôles.
   await livre.toutControler();
-  const d = await import("../bibliotheques/docx.js?v=864b04e8f3");
+  const d = await import("../bibliotheques/docx.js?v=5ab0979636");
   /** @type {Map<string, ArrayBuffer>} */
   const images = new Map(await Promise.all([...await illustrations(livre)].map(async ([id, blob]) => /** @type {[string, ArrayBuffer]} */ ([id, await blob.arrayBuffer()]))));
   /** @type {Record<number, { children: InstanceType<typeof d.Paragraph>[] }>} */
@@ -82,7 +82,7 @@ export async function exporterWord(livre) {
       const debut = bornes[i - 1];
       const porte = (/** @type {string} */ type) => debut !== undefined && marques.some((m) => m.type === type && m.de <= debut && m.a >= fin);
       return [
-        ...(debut === undefined ? [] : [new d.TextRun({ text: p.texte.slice(debut, fin), bold: porte("gras"), italics: porte("italique"), strike: porte("barre"), ...(porte("surligne") && { highlight: "yellow" }) })]),
+        ...(debut === undefined ? [] : [new d.TextRun({ text: p.texte.slice(debut, fin), bold: porte("gras"), italics: porte("italique"), strike: porte("barre"), ...(porte("souligne") && { underline: {} }), ...(porte("surligne") && { highlight: "yellow" }) })]),
         ...duPassage.filter((n) => n.position === fin).map((n) => {
           notes[++numero] = { children: [new d.Paragraph(n.texte)] };
           return new d.FootnoteReferenceRun(numero);
@@ -137,7 +137,7 @@ export async function exporterWord(livre) {
  */
 export function chapitresEnXhtml(livre, adresse = (id) => `images/${id}.jpg`) {
   let numero = 0;
-  const BALISES = /** @type {const} */ ({ gras: "strong", italique: "em", barre: "s", surligne: "mark" });
+  const BALISES = /** @type {const} */ ({ gras: "strong", italique: "em", barre: "s", souligne: "u", surligne: "mark" });
   return livre.chapitres.map((c, indice) => {
     /** @type {string[]} */
     const notes = [];

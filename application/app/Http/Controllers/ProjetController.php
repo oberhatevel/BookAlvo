@@ -239,7 +239,7 @@ class ProjetController extends Controller
             'passages.*.forme.marques.*' => 'array:de,a,type,note',
             'passages.*.forme.marques.*.de' => $entier,
             'passages.*.forme.marques.*.a' => $entier,
-            'passages.*.forme.marques.*.type' => 'required|in:gras,italique,barre,surligne,note',
+            'passages.*.forme.marques.*.type' => 'required|in:gras,italique,barre,souligne,surligne,note',
             // Remarque de l'auteur sur un passage : jamais exportée ni envoyée à l'IA.
             'passages.*.forme.marques.*.note' => 'sometimes|string|max:2000',
 
