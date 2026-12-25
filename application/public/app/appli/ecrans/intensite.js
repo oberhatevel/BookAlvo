@@ -1,12 +1,12 @@
 // Panneau « Intensité » : action, émotion, rythme, style soutenu, complexité et description, du début à la fin du chapitre ou par section.
 // Estimation locale par défaut ; l'IA affine à la demande, et ses mesures valent tant que le paragraphe n'a pas changé.
-/** @import { Livre } from "../livre/livre.js?v=a54cd7052c" */
-/** @import { Mesure } from "../livre/intensite.js?v=a54cd7052c" */
-import { MESURES, conseils, consigneNaturel, estimerNaturel, empreinte, estimer, moyenne, naturel, pointMedian, regularite } from "../livre/intensite.js?v=a54cd7052c";
-import { styleDe } from "./roue.js?v=a54cd7052c";
-import { h, pluriel, remplir, signaler } from "../noyau/dom.js?v=a54cd7052c";
-import { lancerIa } from "./assistance.js?v=a54cd7052c";
-import { pastilleSection, sectionsDuChapitre } from "./plan-detaille.js?v=a54cd7052c";
+/** @import { Livre } from "../livre/livre.js?v=362aaae876" */
+/** @import { Mesure } from "../livre/intensite.js?v=362aaae876" */
+import { MESURES, conseils, consigneNaturel, estimerNaturel, empreinte, estimer, moyenne, naturel, pointMedian, regularite } from "../livre/intensite.js?v=362aaae876";
+import { styleDe } from "./roue.js?v=362aaae876";
+import { h, pluriel, remplir, signaler } from "../noyau/dom.js?v=362aaae876";
+import { lancerIa } from "./assistance.js?v=362aaae876";
+import { pastilleSection, sectionsDuChapitre } from "./plan-detaille.js?v=362aaae876";
 
 const CLE = "bookalvo.intensite";
 const SVG = "http://www.w3.org/2000/svg";
@@ -102,10 +102,12 @@ export function garderMesures(livre, chapitreId, lignes) {
 /**
  * @param {Livre} livre @param {string} chapitreId @param {(passageId: string) => void} montrer
  * @param {(passageId: string | null) => void} [surligner] surligne dans le texte le paragraphe que l'animation parcourt
+ * @param {{ toujours?: boolean }} [options] toujours : sans interrupteur, pour la fenêtre flottante
  * @returns {{ element: HTMLElement, actualiser: () => void }}
  */
-export function panneauIntensite(livre, chapitreId, montrer, surligner) {
+export function panneauIntensite(livre, chapitreId, montrer, surligner, options) {
   const reglage = lire();
+  if (options?.toujours) reglage.actif = true;
   const element = h("div", { class: "intensite" });
   let cleVue = "";
 
@@ -212,25 +214,36 @@ export function panneauIntensite(livre, chapitreId, montrer, surligner) {
       return { x, y, mots: p.mots, id: p.id };
     });
     let image = 0;
-    const lecture = h("button", { type: "button", class: "lecture-roue", "aria-label": "Animer la lecture du chapitre" }, "▶");
-    /** @param {boolean} enCours */
-    const etat = (enCours) => {
-      lecture.textContent = enCours ? "■" : "▶";
-      lecture.setAttribute("aria-label", enCours ? "Arrêter l'animation" : "Animer la lecture du chapitre");
-      lecture.setAttribute("aria-pressed", String(enCours));
-    };
+    const lecture = h("button", { type: "button", class: "lecture-roue" });
+    const arret = h("button", { type: "button", class: "lecture-roue discret", "aria-label": "Arrêter l'animation", hidden: true }, "■");
+    // Temps de lecture déjà écoulé avant la dernière reprise : la pause garde le point et le surlignage où ils sont.
+    let ecoule = 0;
+    let depart = 0;
     let surligne = "";
-    const arreter = () => { cancelAnimationFrame(image); image = 0; surligne = ""; surligner?.(null); etat(false); placer(m); };
+    /** @param {"arret" | "lecture" | "pause"} mode */
+    const etat = (mode) => {
+      lecture.textContent = mode === "lecture" ? "❚❚" : "▶";
+      lecture.setAttribute("aria-label", mode === "lecture" ? "Mettre l'animation en pause" : mode === "pause" ? "Reprendre l'animation" : "Animer la lecture du chapitre");
+      arret.hidden = mode === "arret";
+    };
+    etat("arret");
+    const arreter = () => { cancelAnimationFrame(image); image = 0; ecoule = 0; surligne = ""; surligner?.(null); etat("arret"); placer(m); };
+    arret.onclick = arreter;
     lecture.onclick = () => {
-      if (image) return arreter();
+      if (image) {
+        cancelAnimationFrame(image);
+        image = 0;
+        ecoule += performance.now() - depart;
+        return etat("pause");
+      }
       const total = trajet.reduce((a, p) => a + p.mots, 0) || 1;
       const duree = Math.min(24000, Math.max(4000, trajet.length * 900));
-      const depart = performance.now();
-      etat(true);
+      depart = performance.now();
+      etat("lecture");
       /** @param {number} t */
       const avancer = (t) => {
         if (!point.isConnected) return void (image = 0, surligner?.(null));
-        const lu = ((t - depart) / duree) * total;
+        const lu = ((ecoule + t - depart) / duree) * total;
         if (lu >= total) return arreter();
         let cumul = 0;
         let i = 0;
@@ -248,7 +261,7 @@ export function panneauIntensite(livre, chapitreId, montrer, surligner) {
       image = requestAnimationFrame(avancer);
     };
     return h("section", { class: "position-roue" },
-      h("div", { class: "titre-roue" }, h("h3", null, "Votre chapitre sur la roue Alvo"), trajet.length > 1 && lecture),
+      h("div", { class: "titre-roue" }, h("h3", null, "Votre chapitre sur la roue Alvo"), trajet.length > 1 && h("span", { class: "commandes-roue" }, arret, lecture)),
       h("div", { class: "mini-roue", role: "img", "aria-label": `Point médian du chapitre : style ${style.toLowerCase()}` },
         h("span", { class: "axe haut" }, "Émotion"), h("span", { class: "axe bas" }, "Action"), h("span", { class: "axe gauche" }, "Simple"), h("span", { class: "axe droite" }, "Soutenu"),
         h("span", { class: "coin haut droite" }, "Lyrique"), h("span", { class: "coin haut gauche" }, "Intime"),
@@ -308,10 +321,10 @@ export function panneauIntensite(livre, chapitreId, montrer, surligner) {
       onchange: () => { reglage.actif = interrupteur.checked; garder(reglage); dessiner(); },
     });
     /** @param {string} vue @param {string} nom */
-    const choix = (vue, nom) => h("button", { type: "button", "aria-pressed": String(reglage.vue === vue), onclick: () => { reglage.vue = vue; garder(reglage); dessiner(); } }, nom);
+    const choix = (vue, nom) => h("button", { type: "button", "aria-pressed": String(reglage.vue === vue), onclick: () => { reglage.vue = vue; garder(options?.toujours ? { ...reglage, actif: lire().actif } : reglage); dessiner(); } }, nom);
     const parIa = points.filter((p) => p.parIa).length;
     remplir(element,
-      h("label", { class: "bascule-roue" }, interrupteur, h("span", null, "Afficher l'intensité du texte")),
+      !options?.toujours && h("label", { class: "bascule-roue" }, interrupteur, h("span", null, "Afficher l'intensité du texte")),
       !reglage.actif && h("p", { class: "note" }, "Six mesures, paragraphe par paragraphe : action, émotion, rythme, style soutenu, complexité et description. Rien ne change dans votre texte."),
       reglage.actif && points.length === 0 && h("p", { class: "note" }, "Ce chapitre n'a pas encore de texte."),
       reglage.actif && points.length > 0 && [

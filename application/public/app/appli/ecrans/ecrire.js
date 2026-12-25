@@ -1,21 +1,21 @@
 // Écrire : le chapitre, son éditeur, et le panneau de contrôle, de rédaction et d'historique.
-/** @import { Fait } from "../../src/index.js?v=a54cd7052c" */
-/** @import { Enfant } from "../noyau/dom.js?v=a54cd7052c" */
+/** @import { Fait } from "../../src/index.js?v=362aaae876" */
+/** @import { Enfant } from "../noyau/dom.js?v=362aaae876" */
 /** @import { Selection, VersionPassage, Vue } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=a54cd7052c" */
-import { api } from "../api.js?v=a54cd7052c";
-import { creerEditeur } from "../editeur/editeur.js?v=a54cd7052c";
-import { decrireFait } from "../livre/etat.js?v=a54cd7052c";
-import { champ, date, dire, formulaire, h, nombre, ouvrirDialogue, ouvrirMenu, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js?v=a54cd7052c";
-import { lien, naviguer } from "../noyau/routeur.js?v=a54cd7052c";
-import { affirmation } from "./affirmation.js?v=a54cd7052c";
-import { lancerIa } from "./assistance.js?v=a54cd7052c";
-import { champsFait, lireFait } from "./champs-fait.js?v=a54cd7052c";
-import { ETATS } from "./plan.js?v=a54cd7052c";
-import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattacher, sectionsDuChapitre } from "./plan-detaille.js?v=a54cd7052c";
-import { ouvrirRoue, pictoAlvo } from "./roue.js?v=a54cd7052c";
-import { conseilsPourRedaction, panneauIntensite } from "./intensite.js?v=a54cd7052c";
-import { panneauBlocNotes } from "./bloc-notes.js?v=a54cd7052c";
+/** @import { Livre } from "../livre/livre.js?v=362aaae876" */
+import { api } from "../api.js?v=362aaae876";
+import { creerEditeur } from "../editeur/editeur.js?v=362aaae876";
+import { decrireFait } from "../livre/etat.js?v=362aaae876";
+import { champ, date, dire, formulaire, h, nombre, ouvrirDialogue, ouvrirMenu, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js?v=362aaae876";
+import { lien, naviguer } from "../noyau/routeur.js?v=362aaae876";
+import { affirmation } from "./affirmation.js?v=362aaae876";
+import { lancerIa } from "./assistance.js?v=362aaae876";
+import { champsFait, lireFait } from "./champs-fait.js?v=362aaae876";
+import { ETATS } from "./plan.js?v=362aaae876";
+import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattacher, sectionsDuChapitre } from "./plan-detaille.js?v=362aaae876";
+import { ouvrirRoue, pictoAlvo } from "./roue.js?v=362aaae876";
+import { conseilsPourRedaction, panneauIntensite } from "./intensite.js?v=362aaae876";
+import { panneauBlocNotes } from "./bloc-notes.js?v=362aaae876";
 
 const INTENTIONS = { plus_clair: "Plus clair", plus_court: "Plus court", plus_vivant: "Plus vivant", plus_soutenu: "Plus soutenu" };
 const PANNEAUX = /** @type {const} */ ({ verifier: "Vérifier", rediger: "Rédiger", historique: "Historique", notes: "Bloc-notes", intensite: "Intensité" });
@@ -30,8 +30,15 @@ export function ecrire(livre) {
   /** @type {ReturnType<typeof atelier> | undefined} */
   let courant;
 
+  // La fenêtre « Intensité » reste ouverte d'un chapitre à l'autre.
+  let intensiteOuverte = false;
   const touche = (/** @type {KeyboardEvent} */ e) => {
+    if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === "KeyI" && sansDialogue() && courant) {
+      e.preventDefault();
+      return courant.basculerIntensite();
+    }
     if (e.key !== "Escape" || !sansDialogue() || !courant) return;
+    if (intensiteOuverte) return courant.basculerIntensite();
     courant.fermerVolets();
     if (concentration) courant.concentrer(false);
   };
@@ -102,6 +109,63 @@ export function ecrire(livre) {
     const zonePanneau = h("div", { style: "display: contents" });
     const bascule = h("div", { class: "bascule", role: "tablist" });
 
+    // Fenêtre flottante « Intensité » : un clic ou Alt+I, avec ou sans concentration. Elle se déplace par son titre et se redimensionne par son coin.
+    const CLE_FENETRE = "bookalvo.fenetre-intensite";
+    /** @type {{ cadre: HTMLElement, panneau: ReturnType<typeof panneauIntensite>, observateur: ResizeObserver } | undefined} */
+    let fenetre;
+    const pourIntensite = h("button", { class: "discret pour-intensite", title: "Intensité (Alt+I)", "aria-pressed": "false", onclick: () => basculerIntensite() }, "Intensité");
+    function fermerIntensite() {
+      fenetre?.observateur.disconnect();
+      fenetre?.cadre.remove();
+      fenetre = undefined;
+      editeur.lire(null);
+      pourIntensite.setAttribute("aria-pressed", "false");
+    }
+    function ouvrirIntensite() {
+      const panneauFlottant = panneauIntensite(livre, chapitreId, (id) => editeur.montrer(id), (id) => editeur.lire(id), { toujours: true });
+      const poignee = h("header", { class: "poignee" }, h("strong", null, "Intensité"),
+        h("button", { class: "discret fermer-fenetre", "aria-label": "Fermer la fenêtre Intensité", title: "Fermer (Échap)", onclick: () => basculerIntensite() }, "✕"));
+      const cadre = h("section", { class: "fenetre-intensite", role: "dialog", "aria-label": "Intensité du texte" }, poignee, h("div", { class: "corps-fenetre" }, panneauFlottant.element));
+      /** @type {{ x?: number, y?: number, l?: number, h?: number }} */
+      let place = {};
+      try { place = JSON.parse(localStorage.getItem(CLE_FENETRE) ?? "{}"); } catch { /* réglage illisible : place par défaut */ }
+      const noter = () => { try { localStorage.setItem(CLE_FENETRE, JSON.stringify(place)); } catch { /* stockage refusé */ } };
+      /** Garde la fenêtre entière dans la page. @param {number} x @param {number} y */
+      const poser = (x, y) => {
+        place.x = Math.max(8, Math.min(x, innerWidth - cadre.offsetWidth - 8));
+        place.y = Math.max(8, Math.min(y, innerHeight - cadre.offsetHeight - 8));
+        cadre.style.left = `${place.x}px`;
+        cadre.style.top = `${place.y}px`;
+      };
+      if (place.l) cadre.style.width = `${place.l}px`;
+      if (place.h) cadre.style.height = `${place.h}px`;
+      document.body.append(cadre);
+      poser(place.x ?? innerWidth - cadre.offsetWidth - 24, place.y ?? 72);
+      poignee.addEventListener("pointerdown", (e) => {
+        if (e.target instanceof Element && e.target.closest("button")) return;
+        const [dx, dy] = [e.clientX - cadre.offsetLeft, e.clientY - cadre.offsetTop];
+        poignee.setPointerCapture(e.pointerId);
+        /** @param {PointerEvent} m */
+        const suivre = (m) => poser(m.clientX - dx, m.clientY - dy);
+        poignee.addEventListener("pointermove", suivre);
+        poignee.addEventListener("pointerup", () => { poignee.removeEventListener("pointermove", suivre); noter(); }, { once: true });
+      });
+      const observateur = new ResizeObserver(() => {
+        if (!cadre.isConnected) return;
+        [place.l, place.h] = [cadre.offsetWidth, cadre.offsetHeight];
+        poser(cadre.offsetLeft, cadre.offsetTop);
+        noter();
+      });
+      observateur.observe(cadre);
+      fenetre = { cadre, panneau: panneauFlottant, observateur };
+      pourIntensite.setAttribute("aria-pressed", "true");
+    }
+    function basculerIntensite() {
+      intensiteOuverte = !fenetre;
+      if (fenetre) fermerIntensite();
+      else ouvrirIntensite();
+    }
+
     /** @param {boolean} actif */
     function concentrer(actif) {
       concentration = actif;
@@ -111,6 +175,9 @@ export function ecrire(livre) {
       if (concentration) pourConcentration.setAttribute("aria-label", "Quitter la concentration");
       else pourConcentration.removeAttribute("aria-label");
       pourConcentration.title = concentration ? "Quitter la concentration (Échap)" : "";
+      pourIntensite.textContent = concentration ? "∿" : "Intensité";
+      if (concentration) pourIntensite.setAttribute("aria-label", "Intensité");
+      else pourIntensite.removeAttribute("aria-label");
     }
 
     const editeur = creerEditeur({
@@ -504,11 +571,12 @@ export function ecrire(livre) {
     }
 
     concentrer(concentration);
+    if (intensiteOuverte) ouvrirIntensite();
     remplir(element,
       gauche.aside,
       h("section", { class: "feuille" },
         h("div", { class: "commandes" },
-          pourPlan, pourContexte, pourConcentration, pourActions,
+          pourPlan, pourContexte, pourConcentration, pourIntensite, pourActions,
           h("button", { class: "discret", onclick: () => void livre.toutControler().then(() => naviguer(`/livre/${livre.id}/verifier`), signaler) }, "Relire"),
         ),
         meta, titre, planChapitre, editeur.outils, editeur.montage,
@@ -538,8 +606,11 @@ export function ecrire(livre) {
           editeur.actualiser(passageId);
         }
         actualiserPanneau?.(contenu);
+        fenetre?.panneau.actualiser();
       },
+      basculerIntensite,
       fermer() {
+        fermerIntensite();
         fermerPanneau?.();
         editeur.fermer();
       },
