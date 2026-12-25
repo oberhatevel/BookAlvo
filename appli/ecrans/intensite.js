@@ -285,13 +285,13 @@ export function panneauIntensite(livre, chapitreId, montrer, surligner, options)
     const faibles = points.filter((p) => { const v = note(p); return typeof v === "number" && v <= 3; });
     return h("section", { class: "jauge-naturel" },
       h("h3", null, "Naturel du style"),
-      !n ? h("p", { class: "note" }, "Pas assez de texte pour une estimation : il faut au moins un paragraphe de 25 mots.") : [
+      !n ? h("p", { class: "note" }, "Pas assez de texte pour une estimation : il faut au moins un paragraphe de 25 mots de récit, hors dialogues.") : [
         h("p", { class: "origine-jauge" }, parIa ? "Évalué par l'IA" : "Estimation sans IA"),
         h("div", { class: "jauge", role: "img", "aria-label": `Style naturel : ${n.part} %. Style artificiel : ${100 - n.part} %.` },
           h("span", { class: "part-naturel", style: `width: ${n.part}%` }), h("span", { class: "part-artificiel", style: `width: ${100 - n.part}%` })),
         h("p", { class: "legende-jauge" }, h("span", null, h("strong", null, `${n.part} %`), " écrivain, naturel"), h("span", null, h("strong", null, `${100 - n.part} %`), " artificiel, type IA")),
         n.notes < points.length && h("p", { class: "note" }, parIa ? `Calculé sur ${pluriel(n.notes, "paragraphe noté", "paragraphes notés")} par l'IA sur ${points.length}.`
-          : `Calculé sur ${pluriel(n.notes, "paragraphe", "paragraphes")} sur ${points.length} : les plus courts ne sont pas estimés.`),
+          : `Calculé sur ${pluriel(n.notes, "paragraphe", "paragraphes")} sur ${points.length} : les plus courts et les dialogues ne sont pas estimés.`),
         faibles.length > 0 && h("p", null, `${pluriel(faibles.length, "paragraphe paraît", "paragraphes paraissent")} artificiel${faibles.length > 1 ? "s" : ""} : `,
           faibles.slice(0, 4).map((p, i) => [i > 0 && ", ", h("button", { class: "lien", onclick: () => montrer(p.id) }, `n° ${points.indexOf(p) + 1}`)]), faibles.length > 4 && "…"),
         h("p", { class: "note" }, parIa

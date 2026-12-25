@@ -94,4 +94,9 @@ test("naturel estimé sans IA : prose passe-partout contre voix singulière, nul
   const [a, n] = [estimerNaturel(artificiel), estimerNaturel(humain)];
   assert.ok(a !== null && n !== null && a <= 3.5 && n >= 7.5, JSON.stringify([a, n]));
   assert.equal(estimerNaturel("Trop court pour juger."), null);
+  // Les paroles d'un personnage ne comptent pas : un robot peut parler comme un robot.
+  const robot = "« Il est important de noter que la procédure est à la fois sûre, rapide et efficace. En somme, il convient de rester calme, patient et confiant. En conclusion, il est essentiel de suivre les consignes. »";
+  assert.equal(estimerNaturel(robot), null);
+  assert.equal(estimerNaturel(`— ${robot.slice(2, -2)}`), null);
+  assert.equal(estimerNaturel(`${humain} ${robot}`), estimerNaturel(`${humain} « Oui. »`));
 });
