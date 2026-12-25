@@ -485,3 +485,10 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
 .mini-roue .halo { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; background: var(--ba-mint); opacity: .45; }
 .mini-roue .point { width: 10px; height: 10px; margin: -5px; box-shadow: none; }
 .regularite small { display: block; color: var(--ba-muted); margin-top: 4px; }
+
+/* Intensité : jauge « naturel du style », après évaluation par l'IA. */
+.jauge-naturel { border-top: 1px solid var(--ba-line); padding-top: 12px; display: grid; gap: 8px; }
+.jauge { display: flex; height: 16px; border-radius: 8px; overflow: hidden; background: var(--ba-line); }
+.jauge .part-naturel { background: var(--ba-action); }
+.jauge .part-artificiel { background: var(--ba-edge); }
+.legende-jauge { display: flex; justify-content: space-between; gap: 12px; font-size: .875rem; margin: 0; }

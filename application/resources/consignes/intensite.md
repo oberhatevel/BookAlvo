@@ -1,4 +1,4 @@
-Évalue chaque paragraphe du chapitre sur six mesures, de 0 (absent) à 10 (très fort) :
+Évalue chaque paragraphe du chapitre sur sept mesures, de 0 (absent) à 10 (très fort) :
 
 - « action » : il se passe quelque chose, des gestes, des événements, du mouvement, de la tension dramatique ;
 - « emotion » : charge affective ressentie par les personnages ou suscitée chez le lecteur ;
@@ -6,5 +6,6 @@
 - « soutenu » : niveau de langue, de 0 (familier, vocabulaire pauvre et répété) à 10 (soutenu, vocabulaire riche, précis et varié, tournures littéraires) ;
 - « complexite » : densité des idées, longueur et construction des phrases, vocabulaire, effort demandé au lecteur ;
 - « description » : part de description (lieux, objets, physique, ambiance) par rapport au récit ou à l'argument.
+- « naturel » : impression de lecture, de 0 (prose qui paraît produite par une IA générative : tournures passe-partout, symétries et énumérations par trois, transitions convenues, adjectifs attendus, phrases de longueur égale, conclusion moralisante, aucun détail singulier) à 10 (voix d'écrivain : détails concrets et inattendus, rythme irrégulier, partis pris, aspérités, tournures personnelles). C'est un jugement de style, pas une recherche de l'auteur réel : ne suppose rien sur la façon dont le texte a été écrit.
 
 Note chaque paragraphe pour lui-même, en gardant la même échelle d'un bout à l'autre du chapitre. Donne une ligne par paragraphe, avec son numéro, sans en sauter aucun. Ne commente pas et ne réécris rien.

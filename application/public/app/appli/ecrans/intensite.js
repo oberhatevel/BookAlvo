@@ -1,12 +1,12 @@
 // Panneau « Intensité » : action, émotion, rythme, style soutenu, complexité et description, du début à la fin du chapitre ou par section.
 // Estimation locale par défaut ; l'IA affine à la demande, et ses mesures valent tant que le paragraphe n'a pas changé.
-/** @import { Livre } from "../livre/livre.js?v=dce1a697b5" */
-/** @import { Mesure } from "../livre/intensite.js?v=dce1a697b5" */
-import { MESURES, conseils, empreinte, estimer, moyenne, pointMedian, regularite } from "../livre/intensite.js?v=dce1a697b5";
-import { styleDe } from "./roue.js?v=dce1a697b5";
-import { h, pluriel, remplir, signaler } from "../noyau/dom.js?v=dce1a697b5";
-import { lancerIa } from "./assistance.js?v=dce1a697b5";
-import { pastilleSection, sectionsDuChapitre } from "./plan-detaille.js?v=dce1a697b5";
+/** @import { Livre } from "../livre/livre.js?v=5815727596" */
+/** @import { Mesure } from "../livre/intensite.js?v=5815727596" */
+import { MESURES, conseils, empreinte, estimer, moyenne, naturel, pointMedian, regularite } from "../livre/intensite.js?v=5815727596";
+import { styleDe } from "./roue.js?v=5815727596";
+import { h, pluriel, remplir, signaler } from "../noyau/dom.js?v=5815727596";
+import { lancerIa } from "./assistance.js?v=5815727596";
+import { pastilleSection, sectionsDuChapitre } from "./plan-detaille.js?v=5815727596";
 
 const CLE = "bookalvo.intensite";
 const SVG = "http://www.w3.org/2000/svg";
@@ -74,7 +74,7 @@ export function mesurer(livre, chapitreId) {
     const estimee = estimer(p.texte);
     // Les analyses faites avant l'ajout du rythme ou du style soutenu n'en ont pas : ils restent estimés.
     const mesure = parIa && ia ? { action: ia.action, emotion: ia.emotion, rythme: ia.rythme ?? estimee.rythme, soutenu: ia.soutenu ?? estimee.soutenu, complexite: ia.complexite, description: ia.description } : estimee;
-    return { id: p.id, mots: p.texte.trim().split(/\s+/).length, mesure, parIa, section: courante };
+    return { id: p.id, mots: p.texte.trim().split(/\s+/).length, mesure, parIa, naturel: parIa ? ia?.naturel : undefined, section: courante };
   });
 }
 
@@ -200,13 +200,30 @@ export function panneauIntensite(livre, chapitreId, montrer) {
       h("div", { class: "mini-roue", role: "img", "aria-label": `Point médian du chapitre : style ${style.toLowerCase()}` },
         h("span", { class: "axe haut" }, "Émotion"), h("span", { class: "axe bas" }, "Action"), h("span", { class: "axe gauche" }, "Simple"), h("span", { class: "axe droite" }, "Soutenu"),
         h("div", { class: "disque" },
-          // Le diamètre du halo vaut deux écarts types : plus le style varie, plus le point est large.
-          h("span", { class: "halo", style: `left: ${50 + m.x * 50}%; top: ${50 - m.y * 50}%; width: ${taille}%; height: ${taille}%` }),
+          // Le halo est centré sur la moyenne des paragraphes ; son diamètre vaut deux écarts types.
+          h("span", { class: "halo", style: `left: ${50 + (r?.x ?? m.x) * 50}%; top: ${50 - (r?.y ?? m.y) * 50}%; width: ${taille}%; height: ${taille}%` }),
           h("span", { class: "point", style: `left: ${50 + m.x * 50}%; top: ${50 - m.y * 50}%` }))),
       h("p", null, h("strong", null, `Style médian : ${style}.`), " ",
         style === "Neutre" ? "Le chapitre ne penche nettement d'aucun côté." : "C'est là que se situe la moitié de votre texte. La roue Alvo, sur une sélection, permet de déplacer un passage vers un autre style."),
       remarque && r && h("p", { class: "regularite" }, h("strong", null, `${remarque[0]}.`), ` ${remarque[1]}${r.niveau === "regulier" ? "" : axe} `,
-        h("small", null, `Écart type : ${String(r.ecart).replace(".", ",")} rayon de roue. La taille du point le représente.`)));
+        h("small", null, `Écart type : ${String(r.ecart).replace(".", ",")} rayon de roue. Le halo, centré sur la moyenne, le représente ; le point plein est la médiane.`)));
+  };
+
+  /** Jauge « naturel » : n'existe qu'après une évaluation par l'IA. @param {ReturnType<typeof mesurer>} points */
+  const humain = (points) => {
+    const n = naturel(points);
+    const faibles = points.filter((p) => typeof p.naturel === "number" && p.naturel <= 3);
+    return h("section", { class: "jauge-naturel" },
+      h("h3", null, "Naturel du style"),
+      !n ? h("p", { class: "note" }, "Disponible après « Affiner avec l'IA » : l'IA estime si le style paraît naturel ou artificiel.") : [
+        h("div", { class: "jauge", role: "img", "aria-label": `Style naturel : ${n.part} %. Style artificiel : ${100 - n.part} %.` },
+          h("span", { class: "part-naturel", style: `width: ${n.part}%` }), h("span", { class: "part-artificiel", style: `width: ${100 - n.part}%` })),
+        h("p", { class: "legende-jauge" }, h("span", null, h("strong", null, `${n.part} %`), " écrivain, naturel"), h("span", null, h("strong", null, `${100 - n.part} %`), " artificiel, type IA")),
+        n.notes < points.length && h("p", { class: "note" }, `Calculé sur ${pluriel(n.notes, "paragraphe noté", "paragraphes notés")} par l'IA sur ${points.length}.`),
+        faibles.length > 0 && h("p", null, `${pluriel(faibles.length, "paragraphe paraît", "paragraphes paraissent")} artificiel${faibles.length > 1 ? "s" : ""} : `,
+          faibles.slice(0, 4).map((p, i) => [i > 0 && ", ", h("button", { class: "lien", onclick: () => montrer(p.id) }, `n° ${points.indexOf(p) + 1}`)]), faibles.length > 4 && "…"),
+        h("p", { class: "note" }, "Une impression de lecture donnée par l'IA, pas une détection : elle ne prouve pas qui a écrit le texte et peut se tromper dans les deux sens."),
+      ]);
   };
 
   /** @param {ReturnType<typeof mesurer>} points */
@@ -240,6 +257,7 @@ export function panneauIntensite(livre, chapitreId, montrer) {
         h("div", { class: "segments", role: "group", "aria-label": "Vue" }, choix("chapitre", "Chapitre"), choix("sections", "Par section")),
         reglage.vue === "sections" ? parSection(points) : courbes(points),
         position(points),
+        humain(points),
         pistes(points),
         h("div", { class: "origine-mesures" },
           h("p", { class: "note" }, parIa === 0 ? "Estimation calculée sur votre appareil, sans IA : elle repère le vocabulaire, la ponctuation et la longueur des phrases, pas le sens."

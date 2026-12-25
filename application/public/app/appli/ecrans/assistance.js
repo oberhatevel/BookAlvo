@@ -1,11 +1,11 @@
 // Assistance par IA : annonce du coût, lancement après accord, suivi et consommation.
 /** @import { Budget, Conditions, Consommation, Demande, Estimation, Generation, TypeGeneration, Vue } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=dce1a697b5" */
-import { api, ErreurApi } from "../api.js?v=dce1a697b5";
-import { annuler, demarrer, estimer, expliquerEchec, poursuivre, rechercher } from "../livre/generation.js?v=dce1a697b5";
-import { date, dire, euros, h, nombre, ouvrirDialogue, pluriel, signaler, statut, zone } from "../noyau/dom.js?v=dce1a697b5";
-import { naviguer } from "../noyau/routeur.js?v=dce1a697b5";
-import { resultatIa } from "./resultat-ia.js?v=dce1a697b5";
+/** @import { Livre } from "../livre/livre.js?v=5815727596" */
+import { api, ErreurApi } from "../api.js?v=5815727596";
+import { annuler, demarrer, estimer, expliquerEchec, poursuivre, rechercher } from "../livre/generation.js?v=5815727596";
+import { date, dire, euros, h, nombre, ouvrirDialogue, pluriel, signaler, statut, zone } from "../noyau/dom.js?v=5815727596";
+import { naviguer } from "../noyau/routeur.js?v=5815727596";
+import { resultatIa } from "./resultat-ia.js?v=5815727596";
 
 /** @type {Record<TypeGeneration, { titre: string, effet: string }>} */
 export const FONCTIONS = {
@@ -15,7 +15,7 @@ export const FONCTIONS = {
   faits: { titre: "Affirmations repérées", effet: "L'IA relève les phrases qui énoncent un fait vérifiable." },
   citations: { titre: "Preuves proposées", effet: "L'IA relève des extraits dans la source. Chaque extrait est ensuite recherché mot pour mot dans le document." },
   bible: { titre: "Éléments pour la bible", effet: "L'IA relève les personnages, lieux et événements déjà établis dans votre texte." },
-  intensite: { titre: "Intensité du chapitre", effet: "L'IA note chaque paragraphe : action, émotion, rythme, style soutenu, complexité, description. Votre texte ne change pas." },
+  intensite: { titre: "Intensité du chapitre", effet: "L'IA note chaque paragraphe : action, émotion, rythme, style soutenu, complexité, description, et l'impression de naturel du style. Votre texte ne change pas." },
   resume: { titre: "Résumé de chapitre", effet: "L'IA résume le chapitre. Ce résumé l'aidera à rédiger les suivants." },
   verification: { titre: "Avis sur une affirmation", effet: "L'IA compare le sens de votre phrase à vos références confirmées. Son avis ne change pas le résultat du contrôle." },
   coherence: { titre: "Contradictions possibles", effet: "L'IA relit tout le livre et signale les passages qui semblent s'opposer." },

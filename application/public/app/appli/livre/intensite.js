@@ -180,19 +180,32 @@ export function pointMedian(points) {
  * Régularité du style : écart type des paragraphes autour de leur moyenne sur la roue Alvo, pondéré par leur longueur.
  * L'écart est exprimé en rayon de la roue : 0 quand tous les paragraphes sont au même endroit.
  * @param {Point[]} points
- * @returns {{ ecart: number, registre: number, couleur: number, niveau: "regulier" | "nuance" | "varie" | "contraste" } | null}
+ * @returns {{ x: number, y: number, ecart: number, registre: number, couleur: number, niveau: "regulier" | "nuance" | "varie" | "contraste" } | null}
  */
 export function regularite(points) {
   if (points.length < 2) return null;
   const total = points.reduce((a, p) => a + p.mots, 0) || 1;
-  /** @param {(m: Mesure) => number} valeur */
-  const ecartType = (valeur) => {
+  /** Moyenne et écart type pondérés. @param {(m: Mesure) => number} valeur @returns {[number, number]} */
+  const repartition = (valeur) => {
     const moyenne = points.reduce((a, p) => a + valeur(p.mesure) * p.mots, 0) / total;
-    return Math.sqrt(points.reduce((a, p) => a + (valeur(p.mesure) - moyenne) ** 2 * p.mots, 0) / total);
+    return [moyenne, Math.sqrt(points.reduce((a, p) => a + (valeur(p.mesure) - moyenne) ** 2 * p.mots, 0) / total)];
   };
-  const registre = ecartType((m) => (m.soutenu - 5) / 5);
-  const couleur = ecartType((m) => (m.emotion - m.action) / 10);
+  const [x, registre] = repartition((m) => (m.soutenu - 5) / 5);
+  const [y, couleur] = repartition((m) => (m.emotion - m.action) / 10);
   const ecart = Math.hypot(registre, couleur);
   const arrondi = (/** @type {number} */ v) => Math.round(v * 100) / 100;
-  return { ecart: arrondi(ecart), registre: arrondi(registre), couleur: arrondi(couleur), niveau: ecart < 0.12 ? "regulier" : ecart < 0.25 ? "nuance" : ecart < 0.45 ? "varie" : "contraste" };
+  return { x: arrondi(x), y: arrondi(y), ecart: arrondi(ecart), registre: arrondi(registre), couleur: arrondi(couleur), niveau: ecart < 0.12 ? "regulier" : ecart < 0.25 ? "nuance" : ecart < 0.45 ? "varie" : "contraste" };
+}
+
+/**
+ * Part du texte dont le style paraît naturel, d'après les notes de l'IA : moyenne pondérée par la longueur, en pourcentage.
+ * Seuls les paragraphes notés comptent. Une impression de lecture, jamais une preuve de l'origine du texte.
+ * @param {{ mots: number, naturel?: number | undefined }[]} points
+ * @returns {{ part: number, notes: number } | null}
+ */
+export function naturel(points) {
+  const notes = points.filter((p) => typeof p.naturel === "number");
+  const mots = notes.reduce((a, p) => a + p.mots, 0);
+  if (notes.length === 0 || mots === 0) return null;
+  return { part: Math.round(notes.reduce((a, p) => a + (p.naturel ?? 0) * p.mots, 0) / mots * 10), notes: notes.length };
 }

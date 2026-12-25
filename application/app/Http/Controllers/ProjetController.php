@@ -57,7 +57,7 @@ class ProjetController extends Controller
             'intensites' => ['sometimes', 'array', 'max:300', fn ($a, $v, $echec) => strlen(json_encode($v)) > 600_000 && $echec('Les mesures sont trop volumineuses.')],
             'intensites.*.analyseLe' => 'required|date', 'intensites.*.mesures' => 'present|list|max:5000',
             'intensites.*.mesures.*.passageId' => 'required|uuid', 'intensites.*.mesures.*.empreinte' => 'required|string|max:32',
-            'intensites.*.mesures.*.action' => 'required|integer|between:0,10', 'intensites.*.mesures.*.emotion' => 'required|integer|between:0,10', 'intensites.*.mesures.*.rythme' => 'sometimes|integer|between:0,10', 'intensites.*.mesures.*.soutenu' => 'sometimes|integer|between:0,10',
+            'intensites.*.mesures.*.action' => 'required|integer|between:0,10', 'intensites.*.mesures.*.emotion' => 'required|integer|between:0,10', 'intensites.*.mesures.*.rythme' => 'sometimes|integer|between:0,10', 'intensites.*.mesures.*.soutenu' => 'sometimes|integer|between:0,10', 'intensites.*.mesures.*.naturel' => 'sometimes|integer|between:0,10',
             'intensites.*.mesures.*.complexite' => 'required|integer|between:0,10', 'intensites.*.mesures.*.description' => 'required|integer|between:0,10',
             'plansDetailles' => ['sometimes', 'array', 'max:300', fn ($a, $v, $echec) => strlen(json_encode($v)) > 400_000 && $echec('Les plans détaillés sont trop volumineux.')],
             // Fiches de personnages : toutes les rubriques sont facultatives, elles se complètent au fil de l'écriture.
