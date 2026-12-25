@@ -514,3 +514,15 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
 
 /* Lecture animée de la roue : le paragraphe en cours. */
 .manuscrit .en-lecture { outline: 2px solid var(--ba-action); outline-offset: 6px; border-radius: 4px; background-color: var(--ba-soft); transition: background-color .2s; }
+
+/* Animation de la roue : lecture, pause, arrêt. */
+.commandes-roue { display: flex; gap: 8px; flex: none; }
+.lecture-roue[hidden] { display: none; }
+
+/* Fenêtre flottante « Intensité » : déplaçable par son titre, redimensionnable par son coin. */
+.fenetre-intensite { position: fixed; z-index: 6; width: 340px; height: min(560px, calc(100vh - 96px)); min-width: 280px; min-height: 220px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px);
+  display: flex; flex-direction: column; resize: both; overflow: hidden; background: var(--ba-surface); color: var(--ba-ink); border: 1px solid var(--ba-edge); border-radius: var(--ba-radius); box-shadow: 0 12px 32px rgb(0 0 0 / .25); }
+.fenetre-intensite .poignee { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 4px 16px; border-bottom: 1px solid var(--ba-line); cursor: move; touch-action: none; user-select: none; flex: none; }
+.fenetre-intensite .fermer-fenetre { width: var(--ba-target); min-height: var(--ba-target); padding: 0; border-color: transparent; font-size: 1.125rem; line-height: 1; }
+.fenetre-intensite .corps-fenetre { overflow: auto; padding: 12px 16px 16px; flex: 1; }
+.atelier.concentration .commandes > .pour-intensite { display: inline-flex; position: fixed; top: 64px; right: 16px; z-index: 5; width: var(--ba-target); padding: 0; justify-content: center; border-radius: 50%; border-color: var(--ba-line); background: var(--ba-surface); color: var(--ba-ink); font-size: 1.25rem; line-height: 1; }
