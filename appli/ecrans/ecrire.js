@@ -177,7 +177,7 @@ export function ecrire(livre) {
       else if (panneau === "rediger") panneauRediger();
       else if (panneau === "notes") panneauNotes();
       else if (panneau === "intensite") {
-        const p = panneauIntensite(livre, chapitreId, (id) => { droite.basculer(false); editeur.montrer(id); });
+        const p = panneauIntensite(livre, chapitreId, (id) => { droite.basculer(false); editeur.montrer(id); }, (id) => editeur.lire(id));
         actualiserPanneau = () => p.actualiser();
         remplir(zonePanneau, p.element);
       }

@@ -101,9 +101,10 @@ export function garderMesures(livre, chapitreId, lignes) {
 
 /**
  * @param {Livre} livre @param {string} chapitreId @param {(passageId: string) => void} montrer
+ * @param {(passageId: string | null) => void} [surligner] surligne dans le texte le paragraphe que l'animation parcourt
  * @returns {{ element: HTMLElement, actualiser: () => void }}
  */
-export function panneauIntensite(livre, chapitreId, montrer) {
+export function panneauIntensite(livre, chapitreId, montrer, surligner) {
   const reglage = lire();
   const element = h("div", { class: "intensite" });
   let cleVue = "";
@@ -208,7 +209,7 @@ export function panneauIntensite(livre, chapitreId, montrer) {
       let [x, y] = [(p.mesure.soutenu - 5) / 5, (p.mesure.emotion - p.mesure.action) / 10];
       const rayon = Math.hypot(x, y);
       if (rayon > 1) [x, y] = [x / rayon, y / rayon];
-      return { x, y, mots: p.mots };
+      return { x, y, mots: p.mots, id: p.id };
     });
     let image = 0;
     const lecture = h("button", { type: "button", class: "lecture-roue", "aria-label": "Animer la lecture du chapitre" }, "▶");
@@ -218,7 +219,8 @@ export function panneauIntensite(livre, chapitreId, montrer) {
       lecture.setAttribute("aria-label", enCours ? "Arrêter l'animation" : "Animer la lecture du chapitre");
       lecture.setAttribute("aria-pressed", String(enCours));
     };
-    const arreter = () => { cancelAnimationFrame(image); image = 0; etat(false); placer(m); };
+    let surligne = "";
+    const arreter = () => { cancelAnimationFrame(image); image = 0; surligne = ""; surligner?.(null); etat(false); placer(m); };
     lecture.onclick = () => {
       if (image) return arreter();
       const total = trajet.reduce((a, p) => a + p.mots, 0) || 1;
@@ -227,13 +229,14 @@ export function panneauIntensite(livre, chapitreId, montrer) {
       etat(true);
       /** @param {number} t */
       const avancer = (t) => {
-        if (!point.isConnected) return void (image = 0);
+        if (!point.isConnected) return void (image = 0, surligner?.(null));
         const lu = ((t - depart) / duree) * total;
         if (lu >= total) return arreter();
         let cumul = 0;
         let i = 0;
         while (i < trajet.length - 1 && cumul + (trajet[i]?.mots ?? 0) <= lu) cumul += trajet[i++]?.mots ?? 0;
         const [a, b] = [trajet[i], trajet[Math.min(i + 1, trajet.length - 1)]];
+        if (a && a.id !== surligne) surligner?.((surligne = a.id));
         if (a && b) {
           // Passage adouci d'un paragraphe au suivant.
           const k = Math.min(1, Math.max(0, (lu - cumul) / a.mots));

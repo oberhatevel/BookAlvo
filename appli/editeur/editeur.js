@@ -5,7 +5,7 @@ import { Editor } from "../bibliotheques/tiptap.js";
 import { etatEnonce } from "../livre/etat.js";
 import { h, signaler } from "../noyau/dom.js";
 import { actualiser as transmettrePassage, reconcilier } from "./reconcilier.js";
-import { cleMarques, cleSections, depuisEditeur, extensions, versEditeur } from "./schema.js";
+import { cleLecture, cleMarques, cleSections, depuisEditeur, extensions, versEditeur } from "./schema.js";
 
 const INTERNE = "bookalvo";
 /** Mises en forme que l'auteur peut poser sur une sélection. */
@@ -165,6 +165,17 @@ export function creerEditeur({ livre, chapitreId, selectionner, sections }) {
       if (cle === cleAffichee) return;
       cleAffichee = cle;
       editor.view.dispatch(editor.state.tr.setMeta(cleMarques, marques).setMeta("addToHistory", false));
+    },
+    /** Surligne un paragraphe et le fait venir à l'écran, sans déplacer le curseur ; null retire le surlignage. @param {string | null} id */
+    lire(id) {
+      if (editor.isDestroyed) return;
+      editor.view.dispatch(editor.state.tr.setMeta(cleLecture, { id }).setMeta("addToHistory", false));
+      if (!id) return;
+      editor.state.doc.forEach((noeud, position) => {
+        if (noeud.attrs["id"] !== id) return;
+        const el = editor.view.nodeDOM(position);
+        if (el instanceof HTMLElement) el.scrollIntoView({ block: "center", behavior: "smooth" });
+      });
     },
     /** Place le curseur dans un paragraphe et le montre. @param {string} cible */
     montrer(cible) {
