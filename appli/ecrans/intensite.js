@@ -2,7 +2,7 @@
 // Estimation locale par défaut ; l'IA affine à la demande, et ses mesures valent tant que le paragraphe n'a pas changé.
 /** @import { Livre } from "../livre/livre.js" */
 /** @import { Mesure } from "../livre/intensite.js" */
-import { MESURES, conseils, empreinte, estimer, moyenne, naturel, pointMedian, regularite } from "../livre/intensite.js";
+import { MESURES, conseils, consigneNaturel, empreinte, estimer, moyenne, naturel, pointMedian, regularite } from "../livre/intensite.js";
 import { styleDe } from "./roue.js";
 import { h, pluriel, remplir, signaler } from "../noyau/dom.js";
 import { lancerIa } from "./assistance.js";
@@ -82,8 +82,12 @@ export function mesurer(livre, chapitreId) {
  * Les conseils de lecture du chapitre, en une ligne chacun, pour guider la rédaction des sections suivantes.
  * @param {Livre} livre @param {string} chapitreId
  */
-export const conseilsPourRedaction = (livre, chapitreId) =>
-  conseils(mesurer(livre, chapitreId), livre.fiction).map((c) => `${c.titre} : ${c.texte}`.slice(0, 500));
+export const conseilsPourRedaction = (livre, chapitreId) => {
+  const points = mesurer(livre, chapitreId);
+  // La jauge « naturel » passe en premier : le serveur accepte cinq lignes au plus.
+  return [consigneNaturel(naturel(points)), ...conseils(points, livre.fiction).map((c) => `${c.titre} : ${c.texte}`)]
+    .filter((c) => c !== null).slice(0, 5).map((c) => c.slice(0, 500));
+};
 
 /**
  * Range les mesures de l'IA dans le livre, liées au texte qu'elle a lu.
@@ -222,7 +226,7 @@ export function panneauIntensite(livre, chapitreId, montrer) {
         n.notes < points.length && h("p", { class: "note" }, `Calculé sur ${pluriel(n.notes, "paragraphe noté", "paragraphes notés")} par l'IA sur ${points.length}.`),
         faibles.length > 0 && h("p", null, `${pluriel(faibles.length, "paragraphe paraît", "paragraphes paraissent")} artificiel${faibles.length > 1 ? "s" : ""} : `,
           faibles.slice(0, 4).map((p, i) => [i > 0 && ", ", h("button", { class: "lien", onclick: () => montrer(p.id) }, `n° ${points.indexOf(p) + 1}`)]), faibles.length > 4 && "…"),
-        h("p", { class: "note" }, "Une impression de lecture donnée par l'IA, pas une détection : elle ne prouve pas qui a écrit le texte et peut se tromper dans les deux sens."),
+        h("p", { class: "note" }, "Une impression de lecture donnée par l'IA, pas une détection : elle ne prouve pas qui a écrit le texte et peut se tromper dans les deux sens. Elle est transmise à l'IA quand elle rédige une section de ce chapitre."),
       ]);
   };
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { conseils, empreinte, estimer, moyenne, naturel, pointMedian, regularite } from "../appli/livre/intensite.js";
+import { conseils, consigneNaturel, empreinte, estimer, moyenne, naturel, pointMedian, regularite } from "../appli/livre/intensite.js";
 
 const action = "Il bondit. La porte claqua. Marc courut vers le quai, sauta la barrière et attrapa la rampe. Trop tard !";
 const description = "La pièce était vaste et sombre, avec de hauts murs gris où la lumière pâle d'une fenêtre étroite dessinait de longues ombres sur le plancher de bois ancien.";
@@ -79,4 +79,11 @@ test("naturel : moyenne pondérée des seuls paragraphes notés par l'IA", () =>
   assert.equal(naturel([{ mots: 100 }, { mots: 50 }]), null);
   assert.deepEqual(naturel([{ mots: 300, naturel: 8 }, { mots: 100, naturel: 4 }, { mots: 900 }]), { part: 70, notes: 2 });
   assert.deepEqual(naturel([{ mots: 10, naturel: 0 }]), { part: 0, notes: 1 });
+});
+
+test("consigne de naturel : la mesure, puis garder la voix ou la rendre plus naturelle", () => {
+  assert.equal(consigneNaturel(null), null);
+  assert.match(consigneNaturel({ part: 80 }) ?? "", /^Naturel du style : 80 % .* 20 % paraît artificiel\. Garde cette voix/);
+  assert.match(consigneNaturel({ part: 40 }) ?? "", /60 % paraît artificiel\. Écris cette section d'une voix plus naturelle/);
+  assert.ok((consigneNaturel({ part: 0 }) ?? "").length <= 500);
 });
