@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { conseils, consigneNaturel, empreinte, estimer, moyenne, naturel, pointMedian, regularite } from "../appli/livre/intensite.js";
+import { conseils, consigneNaturel, empreinte, estimer, estimerNaturel, moyenne, naturel, pointMedian, regularite } from "../appli/livre/intensite.js";
 
 const action = "Il bondit. La porte claqua. Marc courut vers le quai, sauta la barrière et attrapa la rampe. Trop tard !";
 const description = "La pièce était vaste et sombre, avec de hauts murs gris où la lumière pâle d'une fenêtre étroite dessinait de longues ombres sur le plancher de bois ancien.";
@@ -86,4 +86,12 @@ test("consigne de naturel : la mesure, puis garder la voix ou la rendre plus nat
   assert.match(consigneNaturel({ part: 80 }) ?? "", /^Naturel du style : 80 % .* 20 % paraît artificiel\. Garde cette voix/);
   assert.match(consigneNaturel({ part: 40 }) ?? "", /60 % paraît artificiel\. Écris cette section d'une voix plus naturelle/);
   assert.ok((consigneNaturel({ part: 0 }) ?? "").length <= 500);
+});
+
+test("naturel estimé sans IA : prose passe-partout contre voix singulière, null si trop court", () => {
+  const artificiel = "Dans un monde où tout change, il est important de rester fidèle à ses valeurs, à ses rêves et à ses convictions. La ville était à la fois belle, mystérieuse et pleine de promesses. Le silence était palpable, témoignant de la tension, de la peur et de l'attente. En somme, ce voyage était bien plus qu'une simple aventure pour elle.";
+  const humain = "Le car de 6 h 40 n'est jamais venu. Marthe a attendu, les mains dans les poches de son anorak, en comptant les voitures qui passaient devant le garage Peugeot : onze. À la douzième, elle a levé le pouce. Un type en Kangoo blanche s'est arrêté trente mètres plus loin, sans un mot, la radio à fond. — Quimper ? Il a haussé les épaules. Elle est montée quand même.";
+  const [a, n] = [estimerNaturel(artificiel), estimerNaturel(humain)];
+  assert.ok(a !== null && n !== null && a <= 3.5 && n >= 7.5, JSON.stringify([a, n]));
+  assert.equal(estimerNaturel("Trop court pour juger."), null);
 });

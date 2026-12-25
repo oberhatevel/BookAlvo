@@ -2,7 +2,7 @@
 // Estimation locale par défaut ; l'IA affine à la demande, et ses mesures valent tant que le paragraphe n'a pas changé.
 /** @import { Livre } from "../livre/livre.js" */
 /** @import { Mesure } from "../livre/intensite.js" */
-import { MESURES, conseils, consigneNaturel, empreinte, estimer, moyenne, naturel, pointMedian, regularite } from "../livre/intensite.js";
+import { MESURES, conseils, consigneNaturel, estimerNaturel, empreinte, estimer, moyenne, naturel, pointMedian, regularite } from "../livre/intensite.js";
 import { styleDe } from "./roue.js";
 import { h, pluriel, remplir, signaler } from "../noyau/dom.js";
 import { lancerIa } from "./assistance.js";
@@ -74,7 +74,7 @@ export function mesurer(livre, chapitreId) {
     const estimee = estimer(p.texte);
     // Les analyses faites avant l'ajout du rythme ou du style soutenu n'en ont pas : ils restent estimés.
     const mesure = parIa && ia ? { action: ia.action, emotion: ia.emotion, rythme: ia.rythme ?? estimee.rythme, soutenu: ia.soutenu ?? estimee.soutenu, complexite: ia.complexite, description: ia.description } : estimee;
-    return { id: p.id, mots: p.texte.trim().split(/\s+/).length, mesure, parIa, naturel: parIa ? ia?.naturel : undefined, section: courante };
+    return { id: p.id, mots: p.texte.trim().split(/\s+/).length, mesure, parIa, naturel: parIa ? ia?.naturel : undefined, naturelEstime: estimerNaturel(p.texte) ?? undefined, section: courante };
   });
 }
 
@@ -215,18 +215,25 @@ export function panneauIntensite(livre, chapitreId, montrer) {
 
   /** Jauge « naturel » : n'existe qu'après une évaluation par l'IA. @param {ReturnType<typeof mesurer>} points */
   const humain = (points) => {
-    const n = naturel(points);
-    const faibles = points.filter((p) => typeof p.naturel === "number" && p.naturel <= 3);
+    // La note de l'IA quand elle existe ; sinon l'estimation calculée sur l'appareil.
+    const parIa = naturel(points);
+    const n = parIa ?? naturel(points.map((p) => ({ mots: p.mots, naturel: p.naturelEstime })));
+    const note = (/** @type {(typeof points)[number]} */ p) => (parIa ? p.naturel : p.naturelEstime);
+    const faibles = points.filter((p) => { const v = note(p); return typeof v === "number" && v <= 3; });
     return h("section", { class: "jauge-naturel" },
       h("h3", null, "Naturel du style"),
-      !n ? h("p", { class: "note" }, "Disponible après « Affiner avec l'IA » : l'IA estime si le style paraît naturel ou artificiel.") : [
+      !n ? h("p", { class: "note" }, "Pas assez de texte pour une estimation : il faut au moins un paragraphe de 25 mots.") : [
+        h("p", { class: "origine-jauge" }, parIa ? "Évalué par l'IA" : "Estimation sans IA"),
         h("div", { class: "jauge", role: "img", "aria-label": `Style naturel : ${n.part} %. Style artificiel : ${100 - n.part} %.` },
           h("span", { class: "part-naturel", style: `width: ${n.part}%` }), h("span", { class: "part-artificiel", style: `width: ${100 - n.part}%` })),
         h("p", { class: "legende-jauge" }, h("span", null, h("strong", null, `${n.part} %`), " écrivain, naturel"), h("span", null, h("strong", null, `${100 - n.part} %`), " artificiel, type IA")),
-        n.notes < points.length && h("p", { class: "note" }, `Calculé sur ${pluriel(n.notes, "paragraphe noté", "paragraphes notés")} par l'IA sur ${points.length}.`),
+        n.notes < points.length && h("p", { class: "note" }, parIa ? `Calculé sur ${pluriel(n.notes, "paragraphe noté", "paragraphes notés")} par l'IA sur ${points.length}.`
+          : `Calculé sur ${pluriel(n.notes, "paragraphe", "paragraphes")} sur ${points.length} : les plus courts ne sont pas estimés.`),
         faibles.length > 0 && h("p", null, `${pluriel(faibles.length, "paragraphe paraît", "paragraphes paraissent")} artificiel${faibles.length > 1 ? "s" : ""} : `,
           faibles.slice(0, 4).map((p, i) => [i > 0 && ", ", h("button", { class: "lien", onclick: () => montrer(p.id) }, `n° ${points.indexOf(p) + 1}`)]), faibles.length > 4 && "…"),
-        h("p", { class: "note" }, "Une impression de lecture donnée par l'IA, pas une détection : elle ne prouve pas qui a écrit le texte et peut se tromper dans les deux sens. Elle est transmise à l'IA quand elle rédige une section de ce chapitre."),
+        h("p", { class: "note" }, parIa
+          ? "Une impression de lecture donnée par l'IA, pas une détection : elle ne prouve pas qui a écrit le texte et peut se tromper dans les deux sens. Elle est transmise à l'IA quand elle rédige une section de ce chapitre."
+          : "Un signal d'alerte calculé sur votre appareil, pas une détection : il repère la régularité des phrases, les tournures passe-partout et les énumérations par trois, sans lire le sens. Il se trompe souvent ; « Affiner avec l'IA » donne une évaluation plus fiable, seule transmise à la rédaction."),
       ]);
   };
 

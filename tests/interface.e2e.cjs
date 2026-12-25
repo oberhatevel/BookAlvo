@@ -541,7 +541,7 @@ mkdirSync(DOSSIER, { recursive: true });
     await page.getByRole("heading", { name: "Pour améliorer la lecture" }).waitFor();
     await page.getByRole("img", { name: /^Point médian du chapitre : style / }).waitFor();
     await page.getByText(/^Style médian : /).waitFor();
-    await page.getByText(/Disponible après « Affiner avec l'IA »/).waitFor();
+    await page.locator(".jauge-naturel").getByText(/Estimation sans IA|Pas assez de texte/).first().waitFor();
     await page.locator(".regularite").getByText(/^Style (très régulier|régulier, avec des nuances|varié|très contrasté)\.$/).waitFor();
     assert.match(await page.locator(".regularite small").innerText(), /^Écart type : \d(,\d+)? rayon de roue/);
     assert.equal(await page.locator(".mini-roue .halo").count(), 1);
@@ -554,6 +554,7 @@ mkdirSync(DOSSIER, { recursive: true });
     await page.getByText("Mesures affinées par l'IA pour tout le chapitre.").waitFor();
     // La simulation note le naturel à 7 partout : 70 % naturel, 30 % artificiel.
     await page.getByRole("img", { name: "Style naturel : 70 %. Style artificiel : 30 %." }).waitFor();
+    await page.locator(".jauge-naturel").getByText("Évalué par l'IA").waitFor();
     await page.getByText(/pas une détection/).waitFor();
     // La simulation note l'action à 9 partout.
     assert.equal(await page.locator(".carte-mesure .barre-mesure em").first().innerText(), "9,0");

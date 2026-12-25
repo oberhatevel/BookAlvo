@@ -221,3 +221,46 @@ export function consigneNaturel(jauge) {
   return jauge.part >= 75 ? `${mesure} Garde cette voix : détails concrets et singuliers, rythme irrégulier, aucune tournure passe-partout.`
     : `${mesure} Écris cette section d'une voix plus naturelle : détails concrets et inattendus, phrases de longueurs inégales, pas d'énumération par trois, pas de transition convenue ni de phrase de conclusion moralisante.`;
 }
+
+const CLICHES = [
+  "il est important de", "il convient de", "il est essentiel de", "il est crucial de", "force est de constater", "en somme", "en definitive", "en conclusion", "en fin de compte",
+  "dans un monde ou", "au coeur de", "au fil du temps", "a bien des egards", "plus que jamais", "un melange de", "une symphonie de", "un ballet de", "une danse de", "une tapisserie",
+  "temoigne de", "temoignait de", "ne se contente pas de", "bien plus qu", "non seulement", "a la fois", "tout en", "ainsi que", "en effet", "par ailleurs", "de plus", "en outre",
+  "c'est ainsi que", "il ne s'agit pas seulement", "rappelle que", "nous rappelle", "au-dela de", "un veritable", "une veritable", "empreint de", "empreinte de", "palpable",
+  "indicible", "ineffable", "le poids de", "une lueur d'espoir", "retenait son souffle", "le coeur battant", "un frisson parcourut", "sans le savoir", "quelque chose avait change",
+];
+
+/**
+ * Estimation sans IA du naturel d'un paragraphe, de 0 (paraît artificiel) à 10 (paraît naturel), ou null s'il est trop court.
+ * Des indices de surface seulement : régularité des phrases, tournures passe-partout, énumérations par trois, débuts répétés, détails concrets.
+ * Elle ne lit pas le sens : c'est un signal d'alerte, moins fiable que la note de l'IA.
+ * @param {string} texte
+ * @returns {number | null}
+ */
+export function estimerNaturel(texte) {
+  const mots = texte.trim().split(/\s+/).filter(Boolean);
+  if (mots.length < 25) return null;
+  const net = texte.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’]/g, "'");
+  const phrases = texte.split(/(?<=[.!?…])\s+/).map((p) => p.trim()).filter((p) => p.split(/\s+/).length >= 2);
+  const pour100 = (/** @type {number} */ n) => (n * 100) / mots.length;
+  let note = 6;
+  if (phrases.length >= 3) {
+    // Des phrases de longueurs inégales : coefficient de variation, de 0,2 (très régulier) à 0,7 (très varié).
+    const longueurs = phrases.map((p) => p.split(/\s+/).length);
+    const moyenne = longueurs.reduce((a, b) => a + b, 0) / longueurs.length;
+    const variation = Math.sqrt(longueurs.reduce((a, l) => a + (l - moyenne) ** 2, 0) / longueurs.length) / moyenne;
+    note += 2.5 * (Math.min(1, Math.max(0, (variation - 0.2) / 0.5)) * 2 - 1);
+    // Des débuts de phrase qui se répètent.
+    const debuts = phrases.map((p) => (p.toLowerCase().match(/^[\p{L}']+/u) ?? [""])[0]);
+    const repetes = debuts.filter((d, i) => d && debuts.indexOf(d) !== i).length / phrases.length;
+    if (phrases.length >= 4) note -= 1.5 * Math.min(1, Math.max(0, repetes - 0.25) / 0.4);
+  }
+  note -= 2.5 * Math.min(1, pour100(CLICHES.reduce((a, c) => a + net.split(c).length - 1, 0)) / 3);
+  // « X, Y et Z » : l'énumération par trois.
+  const triades = (net.match(/[a-z'-]+(?: [a-z'-]+){0,3}, [a-z'-]+(?: [a-z'-]+){0,3},? et [a-z'-]+/g) ?? []).length;
+  note -= 1.5 * Math.min(1, triades / Math.max(2, phrases.length / 2));
+  // Détails concrets : chiffres, noms propres en cours de phrase, paroles rapportées.
+  const concrets = (texte.match(/\d+/g) ?? []).length + (texte.match(/(?<=[\p{Ll},;:] )\p{Lu}[\p{Ll}-]+/gu) ?? []).length + (texte.match(/[«—–]/g) ?? []).length;
+  note += 1.5 * Math.min(1, pour100(concrets) / 4);
+  return Math.round(Math.min(10, Math.max(0, note)) * 2) / 2;
+}
