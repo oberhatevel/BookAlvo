@@ -93,7 +93,7 @@ def appeler(adresse: str, jeton: str | None = None) -> tuple[int, str]:
                                      headers={'X-Jeton-Entretien': jeton} if jeton else {})
     try:
         with urllib.request.urlopen(requete, timeout=120) as reponse:
-            return reponse.status, reponse.read(2000).decode('utf8', 'replace')
+            return reponse.status, reponse.read(6000).decode('utf8', 'replace')
     except urllib.error.HTTPError as e:
         return e.code, e.read(2000).decode('utf8', 'replace')
     except (urllib.error.URLError, TimeoutError) as e:
@@ -224,6 +224,15 @@ def main() -> None:
     code, _ = appeler(f'{url}/up')
     if code != 200:
         sys.exit(f'Le site répond {code} à {url}/up après la mise en ligne.')
+    # L'application : sa page d'entrée doit désigner un module qui existe bien sur le serveur.
+    code, entree = appeler(f'{url}/app/')
+    module = re.search(r'src="(v/[0-9a-f]+/appli/app\.js)"', entree)
+    if code != 200 or not module:
+        sys.exit(f"La page d'entrée de l'application est en défaut (réponse {code}).")
+    code, corps = appeler(f'{url}/app/{module.group(1)}')
+    if code != 200 or 'import' not in corps:
+        sys.exit(f"Le module principal de l'application est introuvable (réponse {code}).")
+    print("Application en service : page d'entrée et module principal vérifiés.")
     print(f'Site en ligne : {url}')
 
 
