@@ -124,7 +124,7 @@ export function creerEditeur({ livre, chapitreId, selectionner, sections }) {
   const gras = lettre("Gras", h("b", { "aria-hidden": "true" }, "G"), () => editor.chain().focus().toggleBold().run());
   const italique = lettre("Italique", h("i", { "aria-hidden": "true" }, "I"), () => editor.chain().focus().toggleItalic().run());
   const barre = lettre("Barré", h("s", { "aria-hidden": "true" }, "B"), () => editor.chain().focus().toggleMark("barre").run());
-  const souligne = lettre("Souligné", h("u", { "aria-hidden": "true" }, "S"), () => editor.chain().focus().toggleMark("souligne").run());
+  const souligne = lettre("Souligné", h("u", { "aria-hidden": "true" }, "U"), () => editor.chain().focus().toggleMark("souligne").run());
   const surligne = lettre("Surligné", h("mark", { "aria-hidden": "true" }, "S"), () => editor.chain().focus().toggleMark("surligne").run());
   /** @param {string} nom @param {string} fleche @param {() => void} action */
   const icone = (nom, fleche, action) => {

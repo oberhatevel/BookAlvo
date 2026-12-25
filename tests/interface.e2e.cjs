@@ -165,7 +165,7 @@ mkdirSync(DOSSIER, { recursive: true });
     await choisir("Premier");
     await bouton("Gras").click();
     // Barre de mise en forme : une lettre par bouton, le nom entier pour les lecteurs d'écran.
-    assert.deepEqual(await page.locator(".outils .lettre").evaluateAll((l) => l.map((b) => `${b.textContent}:${b.getAttribute("aria-label")}`)), ["G:Gras", "I:Italique", "S:Souligné", "B:Barré", "S:Surligné"]);
+    assert.deepEqual(await page.locator(".outils .lettre").evaluateAll((l) => l.map((b) => `${b.textContent}:${b.getAttribute("aria-label")}`)), ["G:Gras", "I:Italique", "U:Souligné", "B:Barré", "S:Surligné"]);
     await enregistre();
     await page.reload();
     await page.locator(".manuscrit .marque.bon").waitFor();
