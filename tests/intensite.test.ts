@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { conseils, empreinte, estimer, moyenne, pointMedian } from "../appli/livre/intensite.js";
+import { conseils, empreinte, estimer, moyenne, pointMedian, regularite } from "../appli/livre/intensite.js";
 
 const action = "Il bondit. La porte claqua. Marc courut vers le quai, sauta la barrière et attrapa la rampe. Trop tard !";
 const description = "La pièce était vaste et sombre, avec de hauts murs gris où la lumière pâle d'une fenêtre étroite dessinait de longues ombres sur le plancher de bois ancien.";
@@ -61,4 +61,16 @@ test("point médian : médiane pondérée, dans le disque, null sans texte", () 
   assert.deepEqual(pointMedian([p(10, 0, 0, 10), p(300, 8, 7, 2), p(10, 0, 0, 10)]), { x: 0.6, y: 0.5 });
   const loin = pointMedian([p(100, 10, 10, 0)]);
   assert.ok(loin && Math.hypot(loin.x, loin.y) <= 1.01);
+});
+
+test("régularité : écart type pondéré autour de la moyenne, et son niveau", () => {
+  const p = (mots: number, soutenu: number, emotion: number, action: number) => ({ id: "x", mots, mesure: { action, emotion, rythme: 5, soutenu, complexite: 5, description: 5 } });
+  assert.equal(regularite([p(100, 5, 5, 5)]), null);
+  assert.deepEqual(regularite([p(100, 6, 5, 5), p(50, 6, 5, 5)]), { ecart: 0, registre: 0, couleur: 0, niveau: "regulier" });
+  // Deux paragraphes égaux, aux deux bouts du registre : écart type de 1 sur cet axe.
+  assert.deepEqual(regularite([p(100, 0, 5, 5), p(100, 10, 5, 5)]), { ecart: 1, registre: 1, couleur: 0, niveau: "contraste" });
+  // Un court paragraphe à part pèse peu.
+  const r = regularite([p(300, 5, 5, 5), p(300, 5, 5, 5), p(20, 10, 5, 5)]);
+  assert.ok(r && r.ecart < 0.2 && r.niveau === "nuance", JSON.stringify(r));
+  assert.equal(regularite([p(100, 5, 9, 1), p(100, 5, 1, 9)])?.couleur, 0.8);
 });

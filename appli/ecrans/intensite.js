@@ -2,7 +2,7 @@
 // Estimation locale par défaut ; l'IA affine à la demande, et ses mesures valent tant que le paragraphe n'a pas changé.
 /** @import { Livre } from "../livre/livre.js" */
 /** @import { Mesure } from "../livre/intensite.js" */
-import { MESURES, conseils, empreinte, estimer, moyenne, pointMedian } from "../livre/intensite.js";
+import { MESURES, conseils, empreinte, estimer, moyenne, pointMedian, regularite } from "../livre/intensite.js";
 import { styleDe } from "./roue.js";
 import { h, pluriel, remplir, signaler } from "../noyau/dom.js";
 import { lancerIa } from "./assistance.js";
@@ -185,13 +185,28 @@ export function panneauIntensite(livre, chapitreId, montrer) {
     const m = pointMedian(points);
     if (!m) return null;
     const style = styleDe(m);
+    const r = regularite(points);
+    const taille = Math.min(100, Math.max(14, (r?.ecart ?? 0) * 100));
+    const REMARQUES = {
+      regulier: ["Style très régulier", "Vos paragraphes restent groupés autour du même point. Le ton est tenu ; sur un long chapitre, une rupture ponctuelle peut éviter la monotonie."],
+      nuance: ["Style régulier, avec des nuances", "Le ton reste reconnaissable d'un paragraphe à l'autre, avec de légères variations."],
+      varie: ["Style varié", "Le chapitre passe par des tons nettement différents. C'est un atout si ces changements suivent les scènes."],
+      contraste: ["Style très contrasté", "Les paragraphes s'éloignent beaucoup les uns des autres. Vérifiez que ces écarts sont voulus et non des ruptures de ton."],
+    };
+    const remarque = r && REMARQUES[r.niveau];
+    const axe = r && (r.registre > r.couleur * 1.3 ? " Les écarts portent surtout sur le registre, du simple au soutenu." : r.couleur > r.registre * 1.3 ? " Les écarts portent surtout sur l'équilibre entre émotion et action." : "");
     return h("section", { class: "position-roue" },
       h("h3", null, "Votre chapitre sur la roue Alvo"),
       h("div", { class: "mini-roue", role: "img", "aria-label": `Point médian du chapitre : style ${style.toLowerCase()}` },
         h("span", { class: "axe haut" }, "Émotion"), h("span", { class: "axe bas" }, "Action"), h("span", { class: "axe gauche" }, "Simple"), h("span", { class: "axe droite" }, "Soutenu"),
-        h("div", { class: "disque" }, h("span", { class: "point", style: `left: ${50 + m.x * 50}%; top: ${50 - m.y * 50}%` }))),
+        h("div", { class: "disque" },
+          // Le diamètre du halo vaut deux écarts types : plus le style varie, plus le point est large.
+          h("span", { class: "halo", style: `left: ${50 + m.x * 50}%; top: ${50 - m.y * 50}%; width: ${taille}%; height: ${taille}%` }),
+          h("span", { class: "point", style: `left: ${50 + m.x * 50}%; top: ${50 - m.y * 50}%` }))),
       h("p", null, h("strong", null, `Style médian : ${style}.`), " ",
-        style === "Neutre" ? "Le chapitre ne penche nettement d'aucun côté." : "C'est là que se situe la moitié de votre texte. La roue Alvo, sur une sélection, permet de déplacer un passage vers un autre style."));
+        style === "Neutre" ? "Le chapitre ne penche nettement d'aucun côté." : "C'est là que se situe la moitié de votre texte. La roue Alvo, sur une sélection, permet de déplacer un passage vers un autre style."),
+      remarque && r && h("p", { class: "regularite" }, h("strong", null, `${remarque[0]}.`), ` ${remarque[1]}${r.niveau === "regulier" ? "" : axe} `,
+        h("small", null, `Écart type : ${String(r.ecart).replace(".", ",")} rayon de roue. La taille du point le représente.`)));
   };
 
   /** @param {ReturnType<typeof mesurer>} points */

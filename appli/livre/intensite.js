@@ -175,3 +175,24 @@ export function pointMedian(points) {
   if (rayon > 1) [x, y] = [x / rayon, y / rayon];
   return { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 };
 }
+
+/**
+ * Régularité du style : écart type des paragraphes autour de leur moyenne sur la roue Alvo, pondéré par leur longueur.
+ * L'écart est exprimé en rayon de la roue : 0 quand tous les paragraphes sont au même endroit.
+ * @param {Point[]} points
+ * @returns {{ ecart: number, registre: number, couleur: number, niveau: "regulier" | "nuance" | "varie" | "contraste" } | null}
+ */
+export function regularite(points) {
+  if (points.length < 2) return null;
+  const total = points.reduce((a, p) => a + p.mots, 0) || 1;
+  /** @param {(m: Mesure) => number} valeur */
+  const ecartType = (valeur) => {
+    const moyenne = points.reduce((a, p) => a + valeur(p.mesure) * p.mots, 0) / total;
+    return Math.sqrt(points.reduce((a, p) => a + (valeur(p.mesure) - moyenne) ** 2 * p.mots, 0) / total);
+  };
+  const registre = ecartType((m) => (m.soutenu - 5) / 5);
+  const couleur = ecartType((m) => (m.emotion - m.action) / 10);
+  const ecart = Math.hypot(registre, couleur);
+  const arrondi = (/** @type {number} */ v) => Math.round(v * 100) / 100;
+  return { ecart: arrondi(ecart), registre: arrondi(registre), couleur: arrondi(couleur), niveau: ecart < 0.12 ? "regulier" : ecart < 0.25 ? "nuance" : ecart < 0.45 ? "varie" : "contraste" };
+}

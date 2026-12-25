@@ -481,3 +481,7 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
 .mini-roue .axe.gauche, .mini-roue .axe.droite { top: 50%; transform: translateY(-50%); }
 .mini-roue .axe.gauche { left: 0; }
 .mini-roue .axe.droite { right: -8px; }
+.mini-roue .disque { overflow: hidden; }
+.mini-roue .halo { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; background: var(--ba-mint); opacity: .45; }
+.mini-roue .point { width: 10px; height: 10px; margin: -5px; box-shadow: none; }
+.regularite small { display: block; color: var(--ba-muted); margin-top: 4px; }
