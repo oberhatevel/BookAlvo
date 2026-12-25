@@ -1,8 +1,11 @@
 // Structure du texte dans l'éditeur : un paragraphe est un passage du moteur.
-/** @import { Forme, Passage } from "../../src/index.js?v=7bc8e0899e" */
-/** @import { JSONContent, NoeudPM } from "../bibliotheques/tiptap.js?v=7bc8e0899e" */
+/** @import { Forme, Passage } from "../../src/index.js?v=864b04e8f3" */
+/** @import { JSONContent, NoeudPM } from "../bibliotheques/tiptap.js?v=864b04e8f3" */
 /** @import { Marque, Paragraphe } from "../types.d.ts" */
-import { Bold, Decoration, DecorationSet, Extension, Italic, Mark, Node, Placeholder, Plugin, PluginKey, Text, UndoRedo } from "../bibliotheques/tiptap.js?v=7bc8e0899e";
+import { Bold, Decoration, DecorationSet, Extension, Italic, Mark, Node, Placeholder, Plugin, PluginKey, Text, UndoRedo } from "../bibliotheques/tiptap.js?v=864b04e8f3";
+
+/** Le livre affiché : sert à former l'adresse de ses images. */
+export const contexte = { projetId: "" };
 
 const Doc = Node.create({ name: "doc", topNode: true, content: "passage+" });
 
@@ -23,6 +26,16 @@ const NoeudPassage = Node.create({
         parseHTML: (el) => el.getAttribute("data-style") ?? (/^H\d$/.test(el.tagName) ? "titre" : el.tagName === "LI" ? "puce" : null),
         renderHTML: ({ style }) => (style ? { "data-style": style } : {}),
       },
+      // Illustration : l'image est dessinée au-dessus du paragraphe, qui en porte la légende.
+      image: {
+        default: null,
+        keepOnSplit: false,
+        parseHTML: () => null,
+        renderHTML: ({ image }) => (image ? {
+          "data-image": image.id,
+          style: `--image: url("/api/projets/${contexte.projetId}/images/${image.id}"); --ratio: ${image.largeur} / ${image.hauteur}; --largeur: ${image.largeur}px`,
+        } : {}),
+      },
     };
   },
   parseHTML() {
@@ -32,13 +45,13 @@ const NoeudPassage = Node.create({
     return ["p", HTMLAttributes, 0];
   },
   addKeyboardShortcuts() {
-    const retirerStyle = () => this.editor.commands.updateAttributes("passage", { style: null });
+    const retirerStyle = () => this.editor.commands.updateAttributes("passage", { style: null, image: null });
     return {
       Enter: () => {
         const { $from, empty } = this.editor.state.selection;
         const style = $from.parent.attrs["style"];
         if (style && empty && !$from.parent.textContent) return retirerStyle();
-        if ((style === "titre" || style === "scene") && $from.parentOffset === $from.parent.content.size) {
+        if (style === "image" || ((style === "titre" || style === "scene") && $from.parentOffset === $from.parent.content.size)) {
           return this.editor.chain().splitBlock().updateAttributes("passage", { style: null }).run();
         }
         return false;
@@ -196,7 +209,7 @@ export function versEditeur(passages) {
     const bornes = [...new Set([0, p.texte.length, ...marques.flatMap((m) => [m.de, m.a])])].filter((b) => b <= p.texte.length).sort((a, b) => a - b);
     return {
       type: "passage",
-      attrs: { id: p.id, style: p.forme?.style ?? null },
+      attrs: { id: p.id, style: p.forme?.style ?? null, image: p.forme?.style === "image" ? (p.forme.image ?? null) : null },
       content: bornes.slice(1).map((fin, i) => {
         const debut = bornes[i] ?? 0;
         return { type: "text", text: p.texte.slice(debut, fin), marks: marques.filter((m) => m.de <= debut && m.a >= fin).map((m) => ({ type: MARQUES[m.type], ...(m.type === "note" && { attrs: { texte: m.note ?? "" } }) })) };
@@ -226,8 +239,11 @@ export function depuisEditeur(doc) {
     });
     /** @type {NonNullable<Forme["style"]> | null} */
     const style = noeud.attrs["style"];
+    /** @type {NonNullable<Forme["image"]> | null} */
+    const image = style === "image" ? noeud.attrs["image"] : null;
+    // Une illustration sans image n'est plus qu'un paragraphe.
     /** @type {Forme} */
-    const forme = { ...(style && { style }), ...(marques.length && { marques }) };
+    const forme = { ...(style && (style !== "image" || image) && { style }), ...(image && { image }), ...(marques.length && { marques }) };
     resultat.push({ id: noeud.attrs["id"], texte: noeud.textContent, ...(Object.keys(forme).length && { forme }) });
   });
   return resultat;

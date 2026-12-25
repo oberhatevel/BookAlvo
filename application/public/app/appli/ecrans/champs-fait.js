@@ -1,7 +1,7 @@
 // Saisie d'un fait : sujet, caractéristique, valeur.
-/** @import { Fait } from "../../src/index.js?v=7bc8e0899e" */
-/** @import { Livre } from "../livre/livre.js?v=7bc8e0899e" */
-import { champ, h } from "../noyau/dom.js?v=7bc8e0899e";
+/** @import { Fait } from "../../src/index.js?v=864b04e8f3" */
+/** @import { Livre } from "../livre/livre.js?v=864b04e8f3" */
+import { champ, h } from "../noyau/dom.js?v=864b04e8f3";
 
 /** « 1 234,5 » devient un nombre ; tout autre texte reste du texte. @param {string} v @returns {number | string} */
 function lireValeur(v) {

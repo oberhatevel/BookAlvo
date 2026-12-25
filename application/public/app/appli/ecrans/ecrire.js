@@ -1,21 +1,22 @@
 // Écrire : le chapitre, son éditeur, et le panneau de contrôle, de rédaction et d'historique.
-/** @import { Fait } from "../../src/index.js?v=7bc8e0899e" */
-/** @import { Enfant } from "../noyau/dom.js?v=7bc8e0899e" */
+/** @import { Fait } from "../../src/index.js?v=864b04e8f3" */
+/** @import { Enfant } from "../noyau/dom.js?v=864b04e8f3" */
 /** @import { Selection, VersionPassage, Vue } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=7bc8e0899e" */
-import { api } from "../api.js?v=7bc8e0899e";
-import { creerEditeur } from "../editeur/editeur.js?v=7bc8e0899e";
-import { decrireFait } from "../livre/etat.js?v=7bc8e0899e";
-import { champ, date, dire, formulaire, h, nombre, ouvrirDialogue, ouvrirMenu, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js?v=7bc8e0899e";
-import { lien, naviguer } from "../noyau/routeur.js?v=7bc8e0899e";
-import { affirmation } from "./affirmation.js?v=7bc8e0899e";
-import { lancerIa } from "./assistance.js?v=7bc8e0899e";
-import { champsFait, lireFait } from "./champs-fait.js?v=7bc8e0899e";
-import { ETATS } from "./plan.js?v=7bc8e0899e";
-import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattacher, sectionsDuChapitre } from "./plan-detaille.js?v=7bc8e0899e";
-import { ouvrirRoue, pictoAlvo } from "./roue.js?v=7bc8e0899e";
-import { conseilsPourRedaction, panneauIntensite } from "./intensite.js?v=7bc8e0899e";
-import { panneauBlocNotes } from "./bloc-notes.js?v=7bc8e0899e";
+/** @import { Livre } from "../livre/livre.js?v=864b04e8f3" */
+import { api } from "../api.js?v=864b04e8f3";
+import { creerEditeur } from "../editeur/editeur.js?v=864b04e8f3";
+import { decrireFait } from "../livre/etat.js?v=864b04e8f3";
+import { champ, date, dire, formulaire, h, nombre, ouvrirDialogue, ouvrirMenu, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js?v=864b04e8f3";
+import { lien, naviguer } from "../noyau/routeur.js?v=864b04e8f3";
+import { affirmation } from "./affirmation.js?v=864b04e8f3";
+import { lancerIa } from "./assistance.js?v=864b04e8f3";
+import { champsFait, lireFait } from "./champs-fait.js?v=864b04e8f3";
+import { ETATS } from "./plan.js?v=864b04e8f3";
+import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattacher, sectionsDuChapitre } from "./plan-detaille.js?v=864b04e8f3";
+import { ouvrirRoue, pictoAlvo } from "./roue.js?v=864b04e8f3";
+import { conseilsPourRedaction, panneauIntensite } from "./intensite.js?v=864b04e8f3";
+import { envoyerImage, reduire } from "../livre/images.js?v=864b04e8f3";
+import { panneauBlocNotes } from "./bloc-notes.js?v=864b04e8f3";
 
 const INTENTIONS = { plus_clair: "Plus clair", plus_court: "Plus court", plus_vivant: "Plus vivant", plus_soutenu: "Plus soutenu" };
 const PANNEAUX = /** @type {const} */ ({ verifier: "Vérifier", rediger: "Rédiger", historique: "Historique", notes: "Bloc-notes", intensite: "Intensité" });
@@ -316,6 +317,24 @@ export function ecrire(livre) {
         forme("barre", h("s", null, "Barré")),
         forme("surligne", h("mark", null, "Surligné en jaune")),
         { libelle: note === null ? "Ajouter une note…" : "Modifier la note…", inactif: !choisi && note === null, aide: note === null ? sansChoix : undefined, action: annoter },
+        {
+          libelle: "Insérer une illustration ici…", action: () => {
+            const choix = h("input", { type: "file", accept: "image/jpeg,image/png,image/webp" });
+            choix.onchange = () => {
+              const fichier = choix.files?.[0];
+              if (!fichier) return;
+              livre.vider();
+              void reduire(fichier, 1600, 1600).then((blob) => envoyerImage(livre.id, "illustration", blob)).then((image) => {
+                const suivants = livre.moteur.passagesDuChapitre(livre.id, chapitreId);
+                const rang = suivants.findIndex((p) => p.id === passageId);
+                const [id] = livre.ajouterBlocs(chapitreId, [{ texte: "", forme: { style: "image", image } }], rang < 0 ? undefined : rang + 1);
+                dire("Illustration ajoutée. Écrivez sa légende sous l'image ; Retour arrière au début de la légende la retire.");
+                if (id) requestAnimationFrame(() => editeur.montrer(id));
+              }).catch(signaler);
+            };
+            choix.click();
+          },
+        },
         "separateur",
         {
           libelle: [pictoAlvo(), "Roue Alvo…"], inactif: !selection.texte.trim() || !passageId, aide: selection.texte.trim() ? undefined : "Sélectionnez du texte dans un seul paragraphe.",

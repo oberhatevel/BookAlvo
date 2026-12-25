@@ -1,12 +1,12 @@
 // Panneau « Intensité » : action, émotion, rythme, style soutenu, complexité et description, du début à la fin du chapitre ou par section.
 // Estimation locale par défaut ; l'IA affine à la demande, et ses mesures valent tant que le paragraphe n'a pas changé.
-/** @import { Livre } from "../livre/livre.js?v=7bc8e0899e" */
-/** @import { Mesure } from "../livre/intensite.js?v=7bc8e0899e" */
-import { MESURES, conseils, consigneNaturel, estimerNaturel, empreinte, estimer, moyenne, naturel, pointMedian, regularite } from "../livre/intensite.js?v=7bc8e0899e";
-import { styleDe } from "./roue.js?v=7bc8e0899e";
-import { h, pluriel, remplir, signaler } from "../noyau/dom.js?v=7bc8e0899e";
-import { lancerIa } from "./assistance.js?v=7bc8e0899e";
-import { pastilleSection, sectionsDuChapitre } from "./plan-detaille.js?v=7bc8e0899e";
+/** @import { Livre } from "../livre/livre.js?v=864b04e8f3" */
+/** @import { Mesure } from "../livre/intensite.js?v=864b04e8f3" */
+import { MESURES, conseils, consigneNaturel, estimerNaturel, empreinte, estimer, moyenne, naturel, pointMedian, regularite } from "../livre/intensite.js?v=864b04e8f3";
+import { styleDe } from "./roue.js?v=864b04e8f3";
+import { h, pluriel, remplir, signaler } from "../noyau/dom.js?v=864b04e8f3";
+import { lancerIa } from "./assistance.js?v=864b04e8f3";
+import { pastilleSection, sectionsDuChapitre } from "./plan-detaille.js?v=864b04e8f3";
 
 const CLE = "bookalvo.intensite";
 const SVG = "http://www.w3.org/2000/svg";
@@ -66,7 +66,7 @@ export function mesurer(livre, chapitreId) {
   const sectionDe = new Map(sections.flatMap((x) => x.passageIds.map((id) => /** @type {[string, typeof x]} */ ([id, x]))));
   /** @type {(typeof sections)[number] | undefined} */
   let courante;
-  return livre.moteur.passagesDuChapitre(livre.id, chapitreId).filter((p) => p.texte.trim()).map((p) => {
+  return livre.moteur.passagesDuChapitre(livre.id, chapitreId).filter((p) => p.texte.trim() && p.forme?.style !== "image").map((p) => {
     courante = sectionDe.get(p.id) ?? courante;
     const ia = affinees.get(p.id);
     const parIa = !!ia && ia.empreinte === empreinte(p.texte);

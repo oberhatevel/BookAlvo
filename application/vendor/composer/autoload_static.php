@@ -5638,6 +5638,7 @@ class ComposerStaticInit5419841ac99c0a77569af234abbeb2b3
         'App\\Http\\Controllers\\CompteController' => __DIR__ . '/../..' . '/app/Http/Controllers/CompteController.php',
         'App\\Http\\Controllers\\Controller' => __DIR__ . '/../..' . '/app/Http/Controllers/Controller.php',
         'App\\Http\\Controllers\\GenerationController' => __DIR__ . '/../..' . '/app/Http/Controllers/GenerationController.php',
+        'App\\Http\\Controllers\\ImageController' => __DIR__ . '/../..' . '/app/Http/Controllers/ImageController.php',
         'App\\Http\\Controllers\\ProjetController' => __DIR__ . '/../..' . '/app/Http/Controllers/ProjetController.php',
         'App\\Ia\\BancEssai' => __DIR__ . '/../..' . '/app/Ia/BancEssai.php',
         'App\\Ia\\Budget' => __DIR__ . '/../..' . '/app/Ia/Budget.php',

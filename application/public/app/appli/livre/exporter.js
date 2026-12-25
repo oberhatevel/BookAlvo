@@ -1,7 +1,8 @@
 // Exports : texte brut, Word, EPUB et mise en page pour PDF, créés dans le navigateur.
-import { STYLE_LIVRE, epub, xml } from "./epub.js?v=82873ecaad";
-/** @import { Passage } from "../../src/index.js?v=82873ecaad" */
-/** @import { Livre } from "./livre.js?v=82873ecaad" */
+import { lireImage } from "./images.js?v=864b04e8f3";
+import { STYLE_LIVRE, epub, xml } from "./epub.js?v=864b04e8f3";
+/** @import { Passage } from "../../src/index.js?v=864b04e8f3" */
+/** @import { Livre } from "./livre.js?v=864b04e8f3" */
 
 /** @param {Blob} contenu @param {string} nom */
 function telecharger(contenu, nom) {
@@ -44,11 +45,30 @@ export function notesDuPassage(livre, passageId) {
   });
 }
 
+/** L'illustration portée par un paragraphe, s'il en porte une. @param {Passage} p */
+const illustration = (p) => (p.forme?.style === "image" ? p.forme.image : undefined);
+
+/** Les illustrations placées dans le texte, lues sur le serveur. @param {Livre} livre @returns {Promise<Map<string, Blob>>} */
+async function illustrations(livre) {
+  const ids = [...new Set(livre.chapitres.flatMap((c) => livre.moteur.passagesDuChapitre(livre.id, c.id)).flatMap((p) => illustration(p)?.id ?? []))];
+  return new Map(await Promise.all(ids.map(async (id) => /** @type {[string, Blob]} */ ([id, await lireImage(livre.id, id)]))));
+}
+
+/** @param {Blob} blob @returns {Promise<string>} */
+const enAdresse = (blob) => new Promise((ok, echec) => {
+  const lecteur = new FileReader();
+  lecteur.onload = () => ok(String(lecteur.result));
+  lecteur.onerror = () => echec(new Error("Une image n'a pas pu être lue."));
+  lecteur.readAsDataURL(blob);
+});
+
 /** @param {Livre} livre */
 export async function exporterWord(livre) {
   // Une preuve périmée ne donne pas de note : on refait d'abord les contrôles.
   await livre.toutControler();
-  const d = await import("../bibliotheques/docx.js?v=82873ecaad");
+  const d = await import("../bibliotheques/docx.js?v=864b04e8f3");
+  /** @type {Map<string, ArrayBuffer>} */
+  const images = new Map(await Promise.all([...await illustrations(livre)].map(async ([id, blob]) => /** @type {[string, ArrayBuffer]} */ ([id, await blob.arrayBuffer()]))));
   /** @type {Record<number, { children: InstanceType<typeof d.Paragraph>[] }>} */
   const notes = {};
   let numero = 0;
@@ -70,6 +90,17 @@ export async function exporterWord(livre) {
       ];
     });
     const style = p.forme?.style;
+    const image = illustration(p);
+    const donnees = image && images.get(image.id);
+    if (image && donnees) {
+      // Au plus la largeur utile d'une page A4, sans agrandir.
+      const echelle = Math.min(1, 440 / image.largeur, 560 / image.hauteur);
+      return [
+        new d.Paragraph({ alignment: d.AlignmentType.CENTER, keepNext: true, spacing: { before: 240, after: 80 },
+          children: [new d.ImageRun({ type: "jpg", data: donnees, transformation: { width: Math.round(image.largeur * echelle), height: Math.round(image.hauteur * echelle) }, altText: { name: "Illustration", title: "Illustration", description: p.texte.trim() || "Illustration" } })] }),
+        ...(p.texte.trim() ? [new d.Paragraph({ children: morceaux, alignment: d.AlignmentType.CENTER, spacing: { after: 240 } })] : []),
+      ];
+    }
     return new d.Paragraph({
       children: morceaux,
       spacing: { after: 160, line: 300 },
@@ -84,7 +115,7 @@ export async function exporterWord(livre) {
     new d.Paragraph({ text: livre.projet.titre, heading: d.HeadingLevel.TITLE }),
     ...livre.chapitres.flatMap((c) => [
       new d.Paragraph({ text: c.titre, heading: d.HeadingLevel.HEADING_1, pageBreakBefore: true }),
-      ...livre.moteur.passagesDuChapitre(livre.id, c.id).filter((p) => p.texte.trim()).map(paragraphe),
+      ...livre.moteur.passagesDuChapitre(livre.id, c.id).filter((p) => p.texte.trim() || illustration(p)).flatMap(paragraphe),
     ]),
   ];
   const document = new d.Document({
@@ -101,9 +132,10 @@ export async function exporterWord(livre) {
  * Le livre en XHTML, chapitre par chapitre : mise en forme conservée, sources publiques en notes de fin de chapitre.
  * Sert à l'EPUB comme au PDF.
  * @param {Livre} livre
+ * @param {(id: string) => string} [adresse] l'adresse d'une illustration du texte
  * @returns {{ titre: string, xhtml: string }[]}
  */
-export function chapitresEnXhtml(livre) {
+export function chapitresEnXhtml(livre, adresse = (id) => `images/${id}.jpg`) {
   let numero = 0;
   const BALISES = /** @type {const} */ ({ gras: "strong", italique: "em", barre: "s", surligne: "mark" });
   return livre.chapitres.map((c, indice) => {
@@ -130,8 +162,14 @@ export function chapitresEnXhtml(livre) {
     /** @type {string[]} */
     let puces = [];
     const fermerPuces = () => { if (puces.length) blocs.push(`<ul>\n${puces.join("\n")}\n</ul>`); puces = []; };
-    for (const p of livre.moteur.passagesDuChapitre(livre.id, c.id).filter((x) => x.texte.trim())) {
+    for (const p of livre.moteur.passagesDuChapitre(livre.id, c.id).filter((x) => x.texte.trim() || illustration(x))) {
       const style = p.forme?.style;
+      const image = illustration(p);
+      if (image) {
+        fermerPuces();
+        blocs.push(`<figure><img src="${xml(adresse(image.id))}" alt="${xml(p.texte.trim() || "Illustration")}"/>${p.texte.trim() ? `<figcaption>${contenu(p)}</figcaption>` : ""}</figure>`);
+        continue;
+      }
       if (style === "puce") { puces.push(`<li>${contenu(p)}</li>`); continue; }
       fermerPuces();
       blocs.push(style === "titre" ? `<h2>${contenu(p)}</h2>` : style === "citation" ? `<blockquote><p>${contenu(p)}</p></blockquote>` : style === "scene" ? `<p class="scene">${contenu(p)}</p>` : `<p>${contenu(p)}</p>`);
@@ -213,16 +251,15 @@ export async function couvertureComposee(titre, auteur, illustration) {
   return await new Promise((ok, echec) => toile.toBlob((b) => (b ? ok(b) : echec(new Error("La couverture n'a pas pu être composée."))), "image/jpeg", 0.9));
 }
 
-/** @typedef {{ auteur?: string, format?: keyof typeof FORMATS_PDF, couverture?: "composee" | "image" | "ia", image?: File | null }} OptionsExport */
+/** @typedef {{ auteur?: string, format?: keyof typeof FORMATS_PDF, couverture?: "composee" | "image" | "ia" }} OptionsExport */
 
 /** L'image de l'auteur, ou la couverture composée. @param {Livre} livre @param {OptionsExport} options */
 async function couverture(livre, options) {
-  const image = options.couverture === "image" || options.couverture === undefined ? options.image : null;
-  if (options.couverture === "image" && !image) throw new Error("Choisissez d'abord une image de couverture.");
+  const importee = options.couverture === "image" ? livre.projet.couverture?.imageId : undefined;
+  if (options.couverture === "image" && !importee) throw new Error("Choisissez d'abord une image de couverture.");
+  const image = importee ? await lireImage(livre.id, importee) : null;
   const illustration = options.couverture === "ia" ? livre.projet.couverture?.svg : undefined;
   if (options.couverture === "ia" && !illustration) throw new Error("Générez d'abord une illustration avec l'IA.");
-  if (image && !["image/jpeg", "image/png"].includes(image.type)) throw new Error("La couverture doit être une image JPEG ou PNG.");
-  if (image && image.size > 10 * 1024 * 1024) throw new Error("L'image de couverture dépasse 10 Mo.");
   const blob = image ?? await couvertureComposee(livre.projet.titre, options.auteur, illustration);
   return { blob, type: /** @type {"image/jpeg" | "image/png"} */ (blob.type === "image/png" ? "image/png" : "image/jpeg") };
 }
@@ -232,7 +269,9 @@ export async function exporterEpub(livre, options = {}) {
   await livre.toutControler();
   const { blob, type } = await couverture(livre, options);
   const fichier = epub({ id: livre.id, titre: livre.projet.titre, ...(options.auteur?.trim() ? { auteur: options.auteur.trim() } : {}),
-    couverture: { donnees: new Uint8Array(await blob.arrayBuffer()), type }, chapitres: chapitresEnXhtml(livre) });
+    couverture: { donnees: new Uint8Array(await blob.arrayBuffer()), type },
+    images: await Promise.all([...await illustrations(livre)].map(async ([id, image]) => ({ nom: `images/${id}.jpg`, donnees: new Uint8Array(await image.arrayBuffer()) }))),
+    chapitres: chapitresEnXhtml(livre) });
   telecharger(new Blob([fichier], { type: "application/epub+zip" }), `${nomFichier(livre)}.epub`);
 }
 
@@ -241,12 +280,12 @@ const PAGES = { a5: ["148mm 210mm", "20mm 17mm 22mm", "11pt"], poche: ["110mm 18
 
 /**
  * Le livre mis en page pour l'impression : c'est le navigateur qui en fait un PDF.
- * @param {Livre} livre @param {OptionsExport & { adresseCouverture?: string }} [options]
+ * @param {Livre} livre @param {OptionsExport & { adresseCouverture?: string, adresses?: Map<string, string> }} [options]
  */
 export function documentImprimable(livre, options = {}) {
   const [taille, marges, corps] = PAGES[options.format ?? "a5"];
   const auteur = options.auteur?.trim();
-  const chapitres = chapitresEnXhtml(livre);
+  const chapitres = chapitresEnXhtml(livre, (id) => options.adresses?.get(id) ?? "");
   return `<!DOCTYPE html>
 <html lang="fr"><head><meta charset="UTF-8"><title>${xml(livre.projet.titre)}</title>
 <style>
@@ -279,12 +318,8 @@ ${chapitres.map((c, i) => `<section class="chapitre" id="chapitre-${i + 1}"><h1>
 export async function exporterPdf(livre, options = {}) {
   await livre.toutControler();
   const { blob } = await couverture(livre, options);
-  const adresseCouverture = await new Promise((ok, echec) => {
-    const lecteur = new FileReader();
-    lecteur.onload = () => ok(String(lecteur.result));
-    lecteur.onerror = () => echec(new Error("L'image de couverture n'a pas pu être lue."));
-    lecteur.readAsDataURL(blob);
-  });
+  const adresseCouverture = await enAdresse(blob);
+  const adresses = new Map(await Promise.all([...await illustrations(livre)].map(async ([id, image]) => /** @type {[string, string]} */ ([id, await enAdresse(image)]))));
   document.querySelector("iframe.impression")?.remove();
   const cadre = document.createElement("iframe");
   cadre.className = "impression";
@@ -295,7 +330,7 @@ export async function exporterPdf(livre, options = {}) {
   const titre = document.title;
   await new Promise((pret) => {
     cadre.onload = () => pret(null);
-    cadre.srcdoc = documentImprimable(livre, { ...options, adresseCouverture });
+    cadre.srcdoc = documentImprimable(livre, { ...options, adresseCouverture, adresses });
     document.body.append(cadre);
   });
   document.title = nomFichier(livre);

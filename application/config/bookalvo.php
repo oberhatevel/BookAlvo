@@ -11,4 +11,6 @@ return [
     'credits_offerts' => env('BOOKALVO_CREDITS_OFFERTS'),
     // Adresses séparées par des virgules. Les plafonds de dépense d'IA s'appliquent toujours à ces comptes.
     'comptes_illimites' => env('BOOKALVO_COMPTES_ILLIMITES'),
+    // Images gardées en base, par livre. L'application les réduit en JPEG avant l'envoi.
+    'images' => ['taille_max' => 900 * 1024, 'nombre_max' => 40, 'total_max' => 12 * 1024 * 1024],
 ];

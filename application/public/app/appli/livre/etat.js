@@ -1,7 +1,7 @@
 // Libellés affichés pour une affirmation et pour un fait.
-/** @import { Enonce, Fait } from "../../src/index.js?v=7bc8e0899e" */
+/** @import { Enonce, Fait } from "../../src/index.js?v=864b04e8f3" */
 /** @import { EtatEnonce } from "../types.d.ts" */
-/** @import { Livre } from "./livre.js?v=7bc8e0899e" */
+/** @import { Livre } from "./livre.js?v=864b04e8f3" */
 
 /**
  * Libellés et tons de la charte. En fiction, le rouge est réservé aux pannes.

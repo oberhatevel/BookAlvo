@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CompteController;
 use App\Http\Controllers\GenerationController;
+use App\Http\Controllers\ImageController;
 use App\Http\Controllers\ProjetController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -61,12 +62,16 @@ Route::prefix('api')->group(function () {
         Route::get('projets', [ProjetController::class, 'lister']);
         Route::post('projets', [ProjetController::class, 'creer']);
 
-        Route::prefix('projets/{projet}')->whereUuid(['projet', 'passage', 'generation'])->group(function () {
+        Route::prefix('projets/{projet}')->whereUuid(['projet', 'passage', 'generation', 'image'])->group(function () {
             Route::get('/', [ProjetController::class, 'lire']);
             Route::patch('/', [ProjetController::class, 'modifier']);
             Route::delete('/', [ProjetController::class, 'supprimer']);
             Route::post('synchronisation', [ProjetController::class, 'synchroniser']);
             Route::get('passages/{passage}/versions', [ProjetController::class, 'versionsDuPassage']);
+
+            Route::post('images', [ImageController::class, 'ajouter']);
+            Route::get('images/{image}', [ImageController::class, 'lire']);
+            Route::delete('images/{image}', [ImageController::class, 'supprimer']);
 
             Route::get('generations', [GenerationController::class, 'lister']);
             Route::post('generations', [GenerationController::class, 'demarrer']);

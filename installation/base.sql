@@ -169,6 +169,22 @@ CREATE TABLE `generations` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `images` (
+  `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `projet_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `role` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `largeur` smallint unsigned NOT NULL,
+  `hauteur` smallint unsigned NOT NULL,
+  `taille` int unsigned NOT NULL,
+  `donnees` mediumblob NOT NULL,
+  `cree_le` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `images_projet_id_role_index` (`projet_id`,`role`),
+  CONSTRAINT `images_projet_id_foreign` FOREIGN KEY (`projet_id`) REFERENCES `projets` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `liens` (
   `id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
   `projet_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -445,7 +461,7 @@ CREATE TABLE `versions_references` (
 
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'2026_12_23_000001_creer_tables_du_livre',1),(4,'2026_12_23_000002_creer_tables_credits_et_ia',1),(5,'2026_12_23_000003_ajouter_forme_aux_passages',1),(6,'2026_12_23_000004_suivi_de_l_ia',1),(7,'2026_12_24_000001_fournisseur_ia_du_projet',1),(8,'2026_12_24_000002_bloc_notes_du_projet',1),(9,'2026_12_24_000003_plans_detailles_du_projet',1),(10,'2026_12_24_000004_personnages_du_projet',1),(11,'2026_12_25_000001_intensites_du_projet',1),(12,'2026_12_26_000001_couverture_du_projet',1);
+INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'2026_12_23_000001_creer_tables_du_livre',1),(4,'2026_12_23_000002_creer_tables_credits_et_ia',1),(5,'2026_12_23_000003_ajouter_forme_aux_passages',1),(6,'2026_12_23_000004_suivi_de_l_ia',1),(7,'2026_12_24_000001_fournisseur_ia_du_projet',1),(8,'2026_12_24_000002_bloc_notes_du_projet',1),(9,'2026_12_24_000003_plans_detailles_du_projet',1),(10,'2026_12_24_000004_personnages_du_projet',1),(11,'2026_12_25_000001_intensites_du_projet',1),(12,'2026_12_26_000001_couverture_du_projet',1),(13,'2026_12_26_000002_images_du_projet',1);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

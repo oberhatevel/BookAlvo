@@ -1,17 +1,17 @@
 // Ce que l'IA propose. Rien n'entre dans le livre sans un geste de l'auteur.
-/** @import { Fait } from "../../src/index.js?v=82873ecaad" */
-/** @import { Enfant, Ton } from "../noyau/dom.js?v=82873ecaad" */
+/** @import { Fait } from "../../src/index.js?v=864b04e8f3" */
+/** @import { Enfant, Ton } from "../noyau/dom.js?v=864b04e8f3" */
 /** @import { Generation, Resultats } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=82873ecaad" */
-import { trouverCitation } from "../../src/index.js?v=82873ecaad";
-import { decrireFait } from "../livre/etat.js?v=82873ecaad";
-import { couvertureComposee } from "../livre/exporter.js?v=82873ecaad";
-import { dire, h, pluriel, remplir, signaler, statut, zone } from "../noyau/dom.js?v=82873ecaad";
-import { lien } from "../noyau/routeur.js?v=82873ecaad";
-import { lancerIa, nature } from "./assistance.js?v=82873ecaad";
-import { ajouterASection, garderPlan } from "./plan-detaille.js?v=82873ecaad";
-import { garderMesures } from "./intensite.js?v=82873ecaad";
-import { decrireReglage, ouvrirRoue } from "./roue.js?v=82873ecaad";
+/** @import { Livre } from "../livre/livre.js?v=864b04e8f3" */
+import { trouverCitation } from "../../src/index.js?v=864b04e8f3";
+import { decrireFait } from "../livre/etat.js?v=864b04e8f3";
+import { couvertureComposee } from "../livre/exporter.js?v=864b04e8f3";
+import { dire, h, pluriel, remplir, signaler, statut, zone } from "../noyau/dom.js?v=864b04e8f3";
+import { lien } from "../noyau/routeur.js?v=864b04e8f3";
+import { lancerIa, nature } from "./assistance.js?v=864b04e8f3";
+import { ajouterASection, garderPlan } from "./plan-detaille.js?v=864b04e8f3";
+import { garderMesures } from "./intensite.js?v=864b04e8f3";
+import { decrireReglage, ouvrirRoue } from "./roue.js?v=864b04e8f3";
 
 /** @param {Livre} livre @param {Generation} g @param {() => void} fermer @returns {Enfant} */
 export function resultatIa(livre, g, fermer) {

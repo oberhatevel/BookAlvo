@@ -1,11 +1,11 @@
 // L'éditeur de texte d'un chapitre et sa barre de mise en forme.
 /** @import { Marque, Selection } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=7bc8e0899e" */
-import { Editor } from "../bibliotheques/tiptap.js?v=7bc8e0899e";
-import { etatEnonce } from "../livre/etat.js?v=7bc8e0899e";
-import { h, signaler } from "../noyau/dom.js?v=7bc8e0899e";
-import { actualiser as transmettrePassage, reconcilier } from "./reconcilier.js?v=7bc8e0899e";
-import { cleLecture, cleMarques, cleSections, depuisEditeur, extensions, versEditeur } from "./schema.js?v=7bc8e0899e";
+/** @import { Livre } from "../livre/livre.js?v=864b04e8f3" */
+import { Editor } from "../bibliotheques/tiptap.js?v=864b04e8f3";
+import { etatEnonce } from "../livre/etat.js?v=864b04e8f3";
+import { h, signaler } from "../noyau/dom.js?v=864b04e8f3";
+import { actualiser as transmettrePassage, reconcilier } from "./reconcilier.js?v=864b04e8f3";
+import { cleLecture, cleMarques, cleSections, contexte, depuisEditeur, extensions, versEditeur } from "./schema.js?v=864b04e8f3";
 
 const INTERNE = "bookalvo";
 /** Mises en forme que l'auteur peut poser sur une sélection. */
@@ -22,6 +22,7 @@ export function creerEditeur({ livre, chapitreId, selectionner, sections }) {
   let vueTexte = livre.versionTexte;
   let cleAffichee = "";
   let cleSectionsAffichee = "";
+  contexte.projetId = livre.id;
   const montage = h("div");
   const contenu = () => versEditeur(livre.moteur.passagesDuChapitre(livre.id, chapitreId));
   const dansLeChapitre = (/** @type {string} */ id) => {
@@ -110,7 +111,7 @@ export function creerEditeur({ livre, chapitreId, selectionner, sections }) {
     "aria-label": "Style du paragraphe",
     onchange: () => editor.chain().focus().updateAttributes("passage", { style: style.value || null }).run(),
   }, Object.entries(STYLES).map(([v, l]) => h("option", { value: v }, l)));
-  /** @param {import("../noyau/dom.js?v=7bc8e0899e").Enfant} libelle @param {() => void} action */
+  /** @param {import("../noyau/dom.js?v=864b04e8f3").Enfant} libelle @param {() => void} action */
   const bouton = (libelle, action) => h("button", { type: "button", onmousedown: garder, onclick: action }, libelle);
   const gras = bouton(h("b", null, "Gras"), () => editor.chain().focus().toggleBold().run());
   const italique = bouton(h("i", null, "Italique"), () => editor.chain().focus().toggleItalic().run());
