@@ -58,6 +58,13 @@ class ProjetController extends Controller
             // Mesures de l'IA : par chapitre, une ligne par paragraphe, liée à l'empreinte du texte mesuré.
             'intensites' => ['sometimes', 'array', 'max:300', fn ($a, $v, $echec) => strlen(json_encode($v)) > 600_000 && $echec('Les mesures sont trop volumineuses.')],
             // Une illustration de l'IA (dessin vectoriel) ou une image importée, gardée dans la table des images.
+            // Déclarations de l'auteur pour la publication : reprises telles quelles dans la page de mentions et sur la couverture.
+            'edition' => 'sometimes|nullable|array:auteur,isbnPapier,isbnNumerique,imprimeur,depotLegal,prix,quatrieme,pages,papier,fondPerdu',
+            'edition.auteur' => 'sometimes|nullable|string|max:200', 'edition.imprimeur' => 'sometimes|nullable|string|max:300',
+            'edition.isbnPapier' => 'sometimes|nullable|string|max:20', 'edition.isbnNumerique' => 'sometimes|nullable|string|max:20',
+            'edition.depotLegal' => 'sometimes|nullable|string|max:60', 'edition.prix' => 'sometimes|nullable|string|max:30',
+            'edition.quatrieme' => 'sometimes|nullable|string|max:2000', 'edition.pages' => 'sometimes|nullable|integer|between:1,2000',
+            'edition.papier' => 'sometimes|nullable|numeric|between:0.03,0.3', 'edition.fondPerdu' => 'sometimes|nullable|numeric|between:0,10',
             'couverture' => ['sometimes', 'nullable', 'array:svg,description,creeLe,imageId',
                 fn ($a, $v, $echec) => is_array($v) && isset($v['svg']) === isset($v['imageId']) && $echec('La couverture est une illustration ou une image importée.')],
             'couverture.description' => 'required_with:couverture.svg|string|max:500', 'couverture.creeLe' => 'required_with:couverture|date',

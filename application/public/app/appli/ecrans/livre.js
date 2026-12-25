@@ -1,16 +1,17 @@
 // Le livre ouvert : barre, onglets, état de l'enregistrement et export.
 /** @import { Vue } from "../types.d.ts" */
-import { FORMATS_PDF, couvertureComposee, exporterEpub, exporterPdf, exporterTexte, exporterWord } from "../livre/exporter.js?v=952ab780d0";
-import { adresseImage, envoyerImage, reduire } from "../livre/images.js?v=952ab780d0";
-import { Livre } from "../livre/livre.js?v=952ab780d0";
-import { boutonTheme } from "../noyau/theme.js?v=952ab780d0";
-import { champ, dire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js?v=952ab780d0";
-import { BASE, accueil, lien, naviguer } from "../noyau/routeur.js?v=952ab780d0";
-import { assistance, lancerIa } from "./assistance.js?v=952ab780d0";
-import { ecrire } from "./ecrire.js?v=952ab780d0";
-import { plan } from "./plan.js?v=952ab780d0";
-import { references } from "./references.js?v=952ab780d0";
-import { verifier } from "./verifier.js?v=952ab780d0";
+import { FORMATS_PDF, PAPIERS, cotesCouverture, couvertureComposee, exporterCouverture, exporterEpub, exporterPdf, exporterTexte, exporterWord } from "../livre/exporter.js?v=5a5adb15d4";
+import { adresseImage, envoyerImage, reduire } from "../livre/images.js?v=5a5adb15d4";
+import { chiffresIsbn } from "../livre/isbn.js?v=5a5adb15d4";
+import { Livre } from "../livre/livre.js?v=5a5adb15d4";
+import { boutonTheme } from "../noyau/theme.js?v=5a5adb15d4";
+import { champ, dire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js?v=5a5adb15d4";
+import { BASE, accueil, lien, naviguer } from "../noyau/routeur.js?v=5a5adb15d4";
+import { assistance, lancerIa } from "./assistance.js?v=5a5adb15d4";
+import { ecrire } from "./ecrire.js?v=5a5adb15d4";
+import { plan } from "./plan.js?v=5a5adb15d4";
+import { references } from "./references.js?v=5a5adb15d4";
+import { verifier } from "./verifier.js?v=5a5adb15d4";
 
 const VUES = { plan, ecrire, references, verifier, assistance };
 const CONSIGNES = {
@@ -256,9 +257,47 @@ function exporter(livre) {
     vides > 0 && `${pluriel(vides, "chapitre est vide", "chapitres sont vides")}.`,
     !livre.fiction && !notes && "Aucune source n'est rendue publique : le document n'aura pas de notes de bas de page.",
   ].filter((a) => a !== false);
-  const auteur = champ({ libelle: "Nom d'auteur sur la page de titre (facultatif)", nom: "auteur", valeur: localStorage.getItem("bookalvo.auteur") ?? "", max: 120 });
+  const edition = livre.projet.edition ?? {};
+  const auteur = champ({ libelle: "Nom d'auteur sur la page de titre (facultatif)", nom: "auteur", valeur: edition.auteur ?? localStorage.getItem("bookalvo.auteur") ?? "", max: 120 });
+  // Publication : ce que l'auteur déclare, repris tel quel dans la page de mentions et sur la couverture à plat.
+  const saisies = {
+    isbnPapier: champ({ libelle: "ISBN du livre imprimé", nom: "isbnPapier", valeur: edition.isbnPapier ?? "", max: 20, aide: "Treize chiffres, délivrés par l'AFNIL. Il donne le code-barres de la quatrième de couverture." }),
+    isbnNumerique: champ({ libelle: "ISBN du livre numérique", nom: "isbnNumerique", valeur: edition.isbnNumerique ?? "", max: 20 }),
+    depotLegal: champ({ libelle: "Dépôt légal", nom: "depotLegal", valeur: edition.depotLegal ?? "", max: 60, aide: "Par exemple : mars 2027." }),
+    imprimeur: champ({ libelle: "Imprimeur : nom et adresse", nom: "imprimeur", valeur: edition.imprimeur ?? "", max: 300 }),
+    prix: champ({ libelle: "Prix du livre imprimé", nom: "prix", valeur: edition.prix ?? "", max: 30, aide: "Par exemple : 14,90 €." }),
+    quatrieme: champ({ libelle: "Texte de la quatrième de couverture", nom: "quatrieme", valeur: edition.quatrieme ?? "", max: 2000, lignes: 5 }),
+    pages: champ({ libelle: "Nombre de pages du livre imprimé", nom: "pages", type: "number", valeur: edition.pages ?? "", aide: "Celui du PDF intérieur, pages blanches comprises. Il fixe la largeur du dos." }),
+  };
+  /** @param {keyof typeof saisies | "auteur"} nom */
+  const saisi = (nom) => /** @type {HTMLInputElement | HTMLTextAreaElement} */ ((nom === "auteur" ? auteur : saisies[nom]).querySelector("input, textarea")).value.trim();
+  const papier = h("select", { id: "papier" }, Object.entries(PAPIERS).map(([valeur, nom]) => h("option", { value: valeur, selected: Number(valeur) === (edition.papier ?? 0.0572) }, nom)));
+  const cotes = h("p", { class: "note", "aria-live": "polite" });
+  /** @returns {import("../types.d.ts").Edition} */
+  const declare = () => ({
+    auteur: saisi("auteur") || null, isbnPapier: saisi("isbnPapier") || null, isbnNumerique: saisi("isbnNumerique") || null, depotLegal: saisi("depotLegal") || null,
+    imprimeur: saisi("imprimeur") || null, prix: saisi("prix") || null, quatrieme: saisi("quatrieme") || null,
+    pages: Math.round(Number(saisi("pages"))) || null, papier: Number(papier.value), fondPerdu: edition.fondPerdu ?? 3,
+  });
+  const direCotes = () => {
+    const e = declare();
+    const c = cotesCouverture(/** @type {Livre} */ ({ projet: { edition: e } }), formatChoisi());
+    const mm = (/** @type {number} */ n) => String(n).replace(".", ",");
+    const invalide = [e.isbnPapier, e.isbnNumerique].some((i) => i && !chiffresIsbn(i));
+    cotes.textContent = (e.pages ? `Dos : ${mm(c.dos)} mm. Couverture à plat : ${mm(c.total[0])} × ${mm(c.total[1])} mm, fonds perdus de ${mm(c.fond)} mm compris.${c.dos < 8 ? " Dos trop étroit pour un titre : il restera uni." : ""}` : "Indiquez le nombre de pages pour calculer le dos.")
+      + (invalide ? " Un ISBN saisi n'est pas valide : vérifiez ses treize chiffres." : "");
+  };
+  const publication = h("details", { class: "publication" },
+    h("summary", null, "Publication : mentions légales et impression"),
+    h("p", { class: "note" }, "Tout est facultatif. Ces informations sont reprises telles quelles : BookAlvo ne vérifie ni l'ISBN auprès de l'AFNIL, ni vos obligations légales."),
+    saisies.isbnPapier, saisies.isbnNumerique, saisies.depotLegal, saisies.imprimeur, saisies.prix, saisies.quatrieme, saisies.pages,
+    h("div", { class: "champ" }, h("label", { for: "papier" }, "Papier de l'intérieur"), papier), cotes);
+  publication.addEventListener("input", direCotes);
   const format = h("div", { class: "champ" }, h("label", { for: "format-pdf" }, "Format du PDF"),
     h("select", { id: "format-pdf" }, Object.entries(FORMATS_PDF).map(([valeur, nom]) => h("option", { value: valeur }, nom))));
+  const formatChoisi = () => /** @type {keyof typeof FORMATS_PDF} */ (/** @type {HTMLSelectElement} */ (format.querySelector("select")).value);
+  format.addEventListener("change", () => direCotes());
+  direCotes();
   const image = h("input", { type: "file", id: "image-couverture", accept: "image/jpeg,image/png,image/webp", "aria-label": "Image de couverture (JPEG, PNG ou WebP)" });
   // L'image choisie est réduite, envoyée et gardée avec le livre : elle sera reprise aux exports suivants.
   image.onchange = () => {
@@ -286,7 +325,7 @@ function exporter(livre) {
       remplir(apercu, vue);
     }, signaler);
   };
-  /** @param {typeof choix} valeur @param {string} nom @param {import("../noyau/dom.js?v=952ab780d0").Enfant} [detail] */
+  /** @param {typeof choix} valeur @param {string} nom @param {import("../noyau/dom.js?v=5a5adb15d4").Enfant} [detail] */
   const option = (valeur, nom, detail) => {
     const radio = h("input", { type: "radio", name: "couverture", value: valeur, checked: choix === valeur, onchange: () => { choix = valeur; dessinerCouverture(); } });
     return h("div", { class: "option-couverture" }, h("label", null, radio, h("span", null, nom)), choix === valeur && detail);
@@ -313,7 +352,13 @@ function exporter(livre) {
   const options = () => {
     const nom = /** @type {HTMLInputElement} */ (auteur.querySelector("input")).value.trim();
     localStorage.setItem("bookalvo.auteur", nom);
-    return { auteur: nom, couverture: choix, format: /** @type {keyof typeof FORMATS_PDF} */ (/** @type {HTMLSelectElement} */ (format.querySelector("select")).value) };
+    return { auteur: nom, couverture: choix, format: formatChoisi() };
+  };
+  /** Garde les déclarations avec le livre avant tout export. */
+  const garder = async () => {
+    const e = declare();
+    const cles = /** @type {(keyof typeof e)[]} */ (Object.keys(e));
+    if (cles.some((c) => (e[c] ?? null) !== (livre.projet.edition?.[c] ?? (c === "papier" ? 0.0572 : c === "fondPerdu" ? 3 : null)))) await livre.modifierProjet({ edition: e });
   };
   ouvrirDialogue({ titre: "Exporter le livre" }, (fermer) => [
     (fermerExport = fermer, null),
@@ -329,14 +374,17 @@ function exporter(livre) {
       h("button", { class: "discret", onclick: () => { exporterTexte(livre); fermer(); } }, "Créer un fichier texte"),
     ),
     h("h3", null, "Livre numérique et PDF"),
-    auteur, couverture, format,
+    auteur, couverture, format, publication,
     h("div", { class: "actions" },
       h("button", {
-        class: "discret", onclick: () => void exporterEpub(livre, options()).then(() => { dire("Livre numérique EPUB créé."); fermer(); }, signaler),
+        class: "discret", onclick: () => void garder().then(() => exporterEpub(livre, options())).then(() => { dire("Livre numérique EPUB créé."); fermer(); }, signaler),
       }, "Créer l'EPUB"),
       h("button", {
-        class: "discret", onclick: () => void exporterPdf(livre, options()).then(() => { dire("Dans la fenêtre d'impression, choisissez « Enregistrer au format PDF »."); fermer(); }, signaler),
+        class: "discret", onclick: () => void garder().then(() => exporterPdf(livre, options())).then(() => { dire("Dans la fenêtre d'impression, choisissez « Enregistrer au format PDF »."); fermer(); }, signaler),
       }, "Mettre en page pour le PDF"),
+      h("button", {
+        class: "discret", onclick: () => void garder().then(() => exporterCouverture(livre, options())).then(() => { dire("Dans la fenêtre d'impression, choisissez « Enregistrer au format PDF », marges « Aucune »."); fermer(); }, signaler),
+      }, "Couverture à plat pour l'imprimeur"),
     ),
     h("p", { class: "note" }, "L'EPUB se lit sur liseuse, téléphone et tablette. Le PDF passe par l'impression de votre navigateur : choisissez « Enregistrer au format PDF » comme imprimante, sans en-têtes ni pieds de page du navigateur."),
   ]);

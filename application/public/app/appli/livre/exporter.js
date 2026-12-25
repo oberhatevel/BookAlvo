@@ -1,8 +1,9 @@
 // Exports : texte brut, Word, EPUB et mise en page pour PDF, créés dans le navigateur.
-import { lireImage } from "./images.js?v=952ab780d0";
-import { STYLE_LIVRE, epub, xml } from "./epub.js?v=952ab780d0";
-/** @import { Passage } from "../../src/index.js?v=952ab780d0" */
-/** @import { Livre } from "./livre.js?v=952ab780d0" */
+import { lireImage } from "./images.js?v=5a5adb15d4";
+import { chiffresIsbn, codeBarres, isbnLisible } from "./isbn.js?v=5a5adb15d4";
+import { STYLE_LIVRE, epub, xml } from "./epub.js?v=5a5adb15d4";
+/** @import { Passage } from "../../src/index.js?v=5a5adb15d4" */
+/** @import { Livre } from "./livre.js?v=5a5adb15d4" */
 
 /** @param {Blob} contenu @param {string} nom */
 function telecharger(contenu, nom) {
@@ -66,7 +67,7 @@ const enAdresse = (blob) => new Promise((ok, echec) => {
 export async function exporterWord(livre) {
   // Une preuve périmée ne donne pas de note : on refait d'abord les contrôles.
   await livre.toutControler();
-  const d = await import("../bibliotheques/docx.js?v=952ab780d0");
+  const d = await import("../bibliotheques/docx.js?v=5a5adb15d4");
   /** @type {Map<string, ArrayBuffer>} */
   const images = new Map(await Promise.all([...await illustrations(livre)].map(async ([id, blob]) => /** @type {[string, ArrayBuffer]} */ ([id, await blob.arrayBuffer()]))));
   /** @type {Record<number, { children: InstanceType<typeof d.Paragraph>[] }>} */
@@ -264,6 +265,23 @@ async function couverture(livre, options) {
   return { blob, type: /** @type {"image/jpeg" | "image/png"} */ (blob.type === "image/png" ? "image/png" : "image/jpeg") };
 }
 
+/**
+ * La page de mentions légales, d'après ce que l'auteur a déclaré. Vide s'il n'a rien déclaré.
+ * @param {Livre} livre @param {"papier" | "numerique"} support
+ */
+export function mentionsLegales(livre, support) {
+  const e = livre.projet.edition ?? {};
+  const isbn = (support === "papier" ? e.isbnPapier : e.isbnNumerique)?.trim();
+  const lignes = [
+    e.auteur?.trim() && `© ${new Date().getFullYear()} ${e.auteur.trim()}. Tous droits réservés.`,
+    isbn && `ISBN : ${isbnLisible(isbn)}`,
+    e.depotLegal?.trim() && `Dépôt légal : ${e.depotLegal.trim()}`,
+    support === "papier" && e.imprimeur?.trim() && `Imprimé par ${e.imprimeur.trim()}`,
+    support === "papier" && e.prix?.trim() && `Prix : ${e.prix.trim()}`,
+  ].filter((l) => typeof l === "string");
+  return lignes.length ? `<section class="mentions" epub:type="copyright-page">\n${lignes.map((l) => `<p>${xml(l)}</p>`).join("\n")}\n</section>` : "";
+}
+
 /** @param {Livre} livre @param {OptionsExport} [options] */
 export async function exporterEpub(livre, options = {}) {
   await livre.toutControler();
@@ -271,6 +289,8 @@ export async function exporterEpub(livre, options = {}) {
   const fichier = epub({ id: livre.id, titre: livre.projet.titre, ...(options.auteur?.trim() ? { auteur: options.auteur.trim() } : {}),
     couverture: { donnees: new Uint8Array(await blob.arrayBuffer()), type },
     images: await Promise.all([...await illustrations(livre)].map(async ([id, image]) => ({ nom: `images/${id}.jpg`, donnees: new Uint8Array(await image.arrayBuffer()) }))),
+    ...(mentionsLegales(livre, "numerique") && { mentions: mentionsLegales(livre, "numerique") }),
+    ...(chiffresIsbn(livre.projet.edition?.isbnNumerique) && { isbn: String(chiffresIsbn(livre.projet.edition?.isbnNumerique)) }),
     chapitres: chapitresEnXhtml(livre) });
   telecharger(new Blob([fichier], { type: "application/epub+zip" }), `${nomFichier(livre)}.epub`);
 }
@@ -294,7 +314,8 @@ export function documentImprimable(livre, options = {}) {
 html { font-size: ${corps}; }
 ${STYLE_LIVRE}
 body { margin: 0; }
-section.chapitre, nav, .titre-livre { break-before: page; }
+section.chapitre, nav, .titre-livre, .mentions { break-before: page; }
+.mentions { margin-top: 0; padding-top: 120%; }
 @page couverture { margin: 0; @bottom-center { content: none; } }
 section.couverture { page: couverture; margin: 0; }
 section.couverture img { display: block; width: 100%; height: 100vh; max-width: none; max-height: none; object-fit: cover; }
@@ -306,6 +327,7 @@ a { color: inherit; text-decoration: none; }
 </style></head><body>
 ${options.adresseCouverture ? `<section class="couverture"><img src="${options.adresseCouverture}" alt="Couverture : ${xml(livre.projet.titre)}"></section>` : ""}
 <section class="titre-livre"><h1>${xml(livre.projet.titre)}</h1>${auteur ? `<p>${xml(auteur)}</p>` : ""}</section>
+${mentionsLegales(livre, "papier").replace(/ epub:type="[^"]*"/g, "")}
 <nav><h1>Sommaire</h1><ol>${chapitres.map((c, i) => `<li><a href="#chapitre-${i + 1}">${xml(c.titre)}</a></li>`).join("")}</ol></nav>
 ${chapitres.map((c, i) => `<section class="chapitre" id="chapitre-${i + 1}"><h1>${xml(c.titre)}</h1>\n${c.xhtml.replace(/ epub:type="[^"]*"/g, "")}\n</section>`).join("\n")}
 </body></html>`;
@@ -320,6 +342,11 @@ export async function exporterPdf(livre, options = {}) {
   const { blob } = await couverture(livre, options);
   const adresseCouverture = await enAdresse(blob);
   const adresses = new Map(await Promise.all([...await illustrations(livre)].map(async ([id, image]) => /** @type {[string, string]} */ ([id, await enAdresse(image)]))));
+  await imprimer(documentImprimable(livre, { ...options, adresseCouverture, adresses }), nomFichier(livre));
+}
+
+/** Ouvre l'impression du navigateur sur un document. @param {string} html @param {string} nom le nom de fichier proposé */
+async function imprimer(html, nom) {
   document.querySelector("iframe.impression")?.remove();
   const cadre = document.createElement("iframe");
   cadre.className = "impression";
@@ -330,10 +357,10 @@ export async function exporterPdf(livre, options = {}) {
   const titre = document.title;
   await new Promise((pret) => {
     cadre.onload = () => pret(null);
-    cadre.srcdoc = documentImprimable(livre, { ...options, adresseCouverture, adresses });
+    cadre.srcdoc = html;
     document.body.append(cadre);
   });
-  document.title = nomFichier(livre);
+  document.title = nom;
   try {
     cadre.contentWindow?.focus();
     cadre.contentWindow?.print();
@@ -341,4 +368,64 @@ export async function exporterPdf(livre, options = {}) {
     window.focus();
     setTimeout(() => { document.title = titre; }, 1000);
   }
+}
+
+const ROGNES = /** @type {const} */ ({ a5: [148, 210], poche: [110, 180], a4: [210, 297] });
+/** Épaisseur d'une page, en mm, selon le papier. Chaque imprimeur a ses valeurs : la sienne fait foi. */
+export const PAPIERS = /** @type {const} */ ({ "0.0572": "Blanc 80 g (0,057 mm par page)", "0.0635": "Crème 80 g (0,064 mm par page)", "0.07": "Bouffant 90 g (0,070 mm par page)" });
+
+/**
+ * Les cotes de la couverture à plat, en mm : quatrième, dos, première, fonds perdus compris.
+ * @param {Livre} livre @param {keyof typeof ROGNES} [format]
+ */
+export function cotesCouverture(livre, format = "a5") {
+  const e = livre.projet.edition ?? {};
+  const [largeur, hauteur] = ROGNES[format];
+  const fond = e.fondPerdu ?? 3;
+  const dos = Math.round((e.pages ?? 0) * (e.papier ?? 0.0572) * 10) / 10;
+  return { largeur, hauteur, fond, dos, total: /** @type {[number, number]} */ ([Math.round((2 * (largeur + fond) + dos) * 10) / 10, hauteur + 2 * fond]) };
+}
+
+/**
+ * La couverture à plat pour l'imprimeur : quatrième à gauche, dos au milieu, première à droite.
+ * @param {Livre} livre @param {{ format?: keyof typeof ROGNES, adresseCouverture: string }} options
+ */
+export function documentCouverture(livre, options) {
+  const e = livre.projet.edition ?? {};
+  const { largeur, fond, dos, total } = cotesCouverture(livre, options.format);
+  const barres = codeBarres(e.isbnPapier ?? "");
+  const auteur = e.auteur?.trim();
+  // Sous 8 mm, un titre au dos devient illisible et déborde au moindre décalage de pliage.
+  const titreAuDos = dos >= 8;
+  return `<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><title>${xml(livre.projet.titre)}</title>
+<style>
+@page { size: ${total[0]}mm ${total[1]}mm; margin: 0; }
+* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+html, body { margin: 0; }
+body { position: relative; width: ${total[0]}mm; height: ${total[1]}mm; overflow: hidden; background: #151F31; color: #FAF9F5; font-family: Georgia, "Times New Roman", serif; }
+.quatrieme { position: absolute; left: 0; top: 0; width: ${largeur + fond}mm; height: 100%; padding: ${fond + 22}mm ${15}mm ${fond + 15}mm ${fond + 15}mm; }
+.quatrieme p { margin: 0 0 .8em; font-size: 11pt; line-height: 1.5; white-space: pre-line; }
+.quatrieme .pied { position: absolute; left: ${fond + 15}mm; right: 15mm; bottom: ${fond + 12}mm; display: flex; justify-content: space-between; align-items: flex-end; }
+.quatrieme .pied svg { display: block; background: #fff; padding: 1mm; box-sizing: content-box; }
+.quatrieme .prix { font-size: 10pt; }
+.dos { position: absolute; left: ${largeur + fond}mm; top: 0; width: ${dos}mm; height: 100%; display: flex; align-items: center; justify-content: center; }
+.dos span { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; font-size: ${Math.min(14, Math.max(7, dos * 1.5)).toFixed(1)}pt; font-weight: bold; }
+.premiere { position: absolute; left: ${largeur + fond + dos}mm; top: 0; width: ${largeur + fond}mm; height: 100%; }
+.premiere img { display: block; width: 100%; height: 100%; object-fit: cover; }
+</style></head><body>
+<section class="quatrieme">${(e.quatrieme ?? "").trim() ? `<p>${xml((e.quatrieme ?? "").trim())}</p>` : ""}<div class="pied"><span class="prix">${e.prix?.trim() ? xml(e.prix.trim()) : ""}</span>${barres ?? ""}</div></section>
+<section class="dos">${titreAuDos ? `<span>${xml(livre.projet.titre)}${auteur ? ` · ${xml(auteur)}` : ""}</span>` : ""}</section>
+<section class="premiere"><img src="${options.adresseCouverture}" alt="Première de couverture : ${xml(livre.projet.titre)}"></section>
+</body></html>`;
+}
+
+/**
+ * Ouvre l'impression du navigateur sur la couverture à plat, à enregistrer en PDF pour l'imprimeur.
+ * @param {Livre} livre @param {OptionsExport} [options]
+ */
+export async function exporterCouverture(livre, options = {}) {
+  if (!livre.projet.edition?.pages) throw new Error("Indiquez le nombre de pages du livre imprimé : il fixe la largeur du dos.");
+  const { blob } = await couverture(livre, options);
+  await imprimer(documentCouverture(livre, { ...(options.format && { format: options.format }), adresseCouverture: await enAdresse(blob) }), `${nomFichier(livre)}-couverture`);
 }
