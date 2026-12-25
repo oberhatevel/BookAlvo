@@ -24,3 +24,15 @@ test("epub : mimetype en premier et sans compression, chapitres dans l'ordre, te
   assert.doesNotMatch(await epub({ id: "x", titre: "T", chapitres: [] }).length ? "" : "", /creator/);
   assert.equal(xml("a\u0000b\u000b<"), "ab&lt;");
 });
+
+test("epub : couverture déclarée, en tête de lecture ; absente si aucune image", async () => {
+  const base = { id: "0b0e0a52-1111-4222-8333-444455556666", titre: "T", chapitres: [{ titre: "Un", xhtml: "<p>Un.</p>" }] };
+  const avec = await JSZip.loadAsync(epub({ ...base, couverture: { donnees: new Uint8Array([137, 80, 78, 71]), type: "image/png" } }));
+  const opf = await avec.file("OEBPS/content.opf")?.async("string") ?? "";
+  assert.match(opf, /href="couverture\.png" media-type="image\/png" properties="cover-image"/);
+  assert.match(opf, /<spine>\s*<itemref idref="couverture"\/>\s*<itemref idref="titre"\/>/);
+  assert.deepEqual([...(await avec.file("OEBPS/couverture.png")?.async("uint8array") ?? [])], [137, 80, 78, 71]);
+  const sans = await JSZip.loadAsync(epub(base));
+  assert.equal(sans.file("OEBPS/couverture.xhtml"), null);
+  assert.doesNotMatch(await sans.file("OEBPS/content.opf")?.async("string") ?? "", /couverture/);
+});

@@ -258,10 +258,13 @@ function exporter(livre) {
   const auteur = champ({ libelle: "Nom d'auteur sur la page de titre (facultatif)", nom: "auteur", valeur: localStorage.getItem("bookalvo.auteur") ?? "", max: 120 });
   const format = h("div", { class: "champ" }, h("label", { for: "format-pdf" }, "Format du PDF"),
     h("select", { id: "format-pdf" }, Object.entries(FORMATS_PDF).map(([valeur, nom]) => h("option", { value: valeur }, nom))));
+  const image = h("input", { type: "file", id: "image-couverture", accept: "image/jpeg,image/png" });
+  const couverture = h("div", { class: "champ" }, h("label", { for: "image-couverture" }, "Image de couverture (JPEG ou PNG, facultatif)"), image,
+    h("p", { class: "note" }, "Format portrait conseillé, 1 600 × 2 400 px. Sans image, une couverture simple est composée avec le titre et le nom d'auteur. L'image n'est pas conservée : elle est à choisir à chaque export."));
   const options = () => {
     const nom = /** @type {HTMLInputElement} */ (auteur.querySelector("input")).value.trim();
     localStorage.setItem("bookalvo.auteur", nom);
-    return { auteur: nom, format: /** @type {keyof typeof FORMATS_PDF} */ (/** @type {HTMLSelectElement} */ (format.querySelector("select")).value) };
+    return { auteur: nom, image: image.files?.[0] ?? null, format: /** @type {keyof typeof FORMATS_PDF} */ (/** @type {HTMLSelectElement} */ (format.querySelector("select")).value) };
   };
   ouvrirDialogue({ titre: "Exporter le livre" }, (fermer) => [
     h("p", null, `${livre.projet.titre} · ${pluriel(livre.chapitres.length, "chapitre")} · ${pluriel(mots, "mot")}, dans leur état actuel.`),
@@ -276,7 +279,7 @@ function exporter(livre) {
       h("button", { class: "discret", onclick: () => { exporterTexte(livre); fermer(); } }, "Créer un fichier texte"),
     ),
     h("h3", null, "Livre numérique et PDF"),
-    auteur, format,
+    auteur, couverture, format,
     h("div", { class: "actions" },
       h("button", {
         class: "discret", onclick: () => void exporterEpub(livre, options()).then(() => { dire("Livre numérique EPUB créé."); fermer(); }, signaler),

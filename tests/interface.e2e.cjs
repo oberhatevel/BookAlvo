@@ -201,6 +201,18 @@ mkdirSync(DOSSIER, { recursive: true });
     await numerique.saveAs(epubExporte);
     const livreNumerique = await require("jszip").loadAsync(readFileSync(epubExporte));
     assert.match(await livreNumerique.file("OEBPS/content.opf").async("string"), /<dc:creator>A\. Auteur</);
+    // Sans image fournie, la couverture est composée : un JPEG de 1 600 × 2 400.
+    const composee = await livreNumerique.file("OEBPS/couverture.jpg").async("nodebuffer");
+    assert.ok(composee.length > 20000 && composee[0] === 0xff && composee[1] === 0xd8);
+    if (process.env.CAPTURES) require("node:fs").writeFileSync(join(process.env.CAPTURES, "couverture.jpg"), composee);
+    // Avec une image de l'auteur : elle est reprise telle quelle.
+    await bouton("Exporter").click();
+    const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+    await page.getByLabel("Image de couverture (JPEG ou PNG, facultatif)").setInputFiles({ name: "couv.png", mimeType: "image/png", buffer: PNG });
+    const [avecImage] = await Promise.all([page.waitForEvent("download"), bouton("Créer l'EPUB").click()]);
+    const epubImage = join(process.env.CAPTURES ?? DOSSIER, "export-image.epub");
+    await avecImage.saveAs(epubImage);
+    assert.ok((await (await require("jszip").loadAsync(readFileSync(epubImage))).file("OEBPS/couverture.png").async("nodebuffer")).equals(PNG));
     assert.ok(Object.keys(livreNumerique.files).some((n) => /chapitre-001\.xhtml$/.test(n)));
     const tousLesChapitres = (await Promise.all(Object.keys(livreNumerique.files).filter((n) => /chapitre-/.test(n)).map((n) => livreNumerique.file(n).async("string")))).join("");
     assert.match(tousLesChapitres, /epub:type="footnote"[^>]*><p><a href="#appel-1">1\.<\/a> Enquete 2025, p\. 2\./);
@@ -209,6 +221,7 @@ mkdirSync(DOSSIER, { recursive: true });
     await bouton("Mettre en page pour le PDF").click();
     await page.frameLocator("iframe.impression").locator("section.chapitre h1").first().waitFor({ state: "attached" });
     assert.match(await page.locator("iframe.impression").getAttribute("srcdoc"), /size: 110mm 180mm/);
+    assert.match(await page.locator("iframe.impression").getAttribute("srcdoc"), /<section class="couverture"><img src="data:image\/jpeg;base64,/);
     if (process.env.CAPTURES) require("node:fs").writeFileSync(join(process.env.CAPTURES, "export.html"), await page.locator("iframe.impression").getAttribute("srcdoc"));
     await page.getByRole("dialog").waitFor({ state: "detached" });
 
