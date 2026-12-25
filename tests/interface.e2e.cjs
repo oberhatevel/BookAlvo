@@ -164,6 +164,8 @@ mkdirSync(DOSSIER, { recursive: true });
     await page.locator(".affirmations .bon").waitFor();
     await choisir("Premier");
     await bouton("Gras").click();
+    // Barre de mise en forme : une lettre par bouton, le nom entier pour les lecteurs d'écran.
+    assert.deepEqual(await page.locator(".outils .lettre").evaluateAll((l) => l.map((b) => `${b.textContent}:${b.getAttribute("aria-label")}`)), ["G:Gras", "I:Italique", "S:Souligné", "B:Barré", "S:Surligné"]);
     await enregistre();
     await page.reload();
     await page.locator(".manuscrit .marque.bon").waitFor();
@@ -344,6 +346,15 @@ mkdirSync(DOSSIER, { recursive: true });
     // Au clavier, par le bouton « Actions » : la première entrée est l'italique.
     await editeur.locator("mark").dblclick();
     await bouton("Actions").click();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    assert.equal(await editeur.locator("u").count(), 1);
+    // Le souligné se retire par son raccourci ; le barré est la troisième entrée du menu.
+    await editeur.locator("mark").dblclick();
+    await page.keyboard.press("Control+u");
+    assert.equal(await editeur.locator("u").count(), 0);
+    await bouton("Actions").click();
+    await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
     assert.equal(await editeur.locator("s").count(), 1);

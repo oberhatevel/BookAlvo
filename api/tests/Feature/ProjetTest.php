@@ -193,9 +193,9 @@ class ProjetTest extends TestCase
         $this->auteur();
         $projet = $this->projet();
         $livre = $this->livre();
-        $marques = [['de' => 0, 'a' => 3, 'type' => 'surligne'], ['de' => 0, 'a' => 3, 'type' => 'barre'], ['de' => 1, 'a' => 2, 'type' => 'note', 'note' => 'À revoir']];
+        $marques = [['de' => 0, 'a' => 3, 'type' => 'surligne'], ['de' => 0, 'a' => 3, 'type' => 'barre'], ['de' => 0, 'a' => 2, 'type' => 'souligne'], ['de' => 1, 'a' => 2, 'type' => 'note', 'note' => 'À revoir']];
         $this->envoyer($projet, 0, ['passages' => [['forme' => ['marques' => $marques]] + $livre['passages'][0]]] + $livre)->assertOk();
-        $this->getJson("/api/projets/{$projet}")->assertJsonPath('passages.0.forme.marques.2.note', 'À revoir');
+        $this->getJson("/api/projets/{$projet}")->assertJsonPath('passages.0.forme.marques.3.note', 'À revoir');
         $this->envoyer($projet, 1, ['passages' => [['forme' => ['marques' => [['de' => 0, 'a' => 1, 'type' => 'clignotant']]]] + $livre['passages'][0]]])->assertStatus(422);
 
         $note = ['id' => (string) Str::uuid(), 'titre' => 'Mis de côté', 'texte' => 'Un passage.', 'creeLe' => '2026-12-24T10:00:00.000Z'];

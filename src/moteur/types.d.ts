@@ -49,7 +49,7 @@ export interface Forme {
   image?: { id: string; largeur: number; hauteur: number };
   /** Positions dans `texte`. */
   /** `note` : remarque de l'auteur, portée par les seules marques de type « note ». */
-  marques?: { de: number; a: number; type: "gras" | "italique" | "barre" | "surligne" | "note"; note?: string }[];
+  marques?: { de: number; a: number; type: "gras" | "italique" | "barre" | "souligne" | "surligne" | "note"; note?: string }[];
 }
 
 /** Contenu d'un livre, tel qu'il est échangé avec l'API. */

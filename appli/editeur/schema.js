@@ -98,6 +98,10 @@ const Marques = Extension.create({
 });
 
 const Barre = Mark.create({ name: "barre", parseHTML: () => [{ tag: "s" }, { tag: "del" }, { tag: "strike" }], renderHTML: () => ["s", 0] });
+const Souligne = Mark.create({
+  name: "souligne", parseHTML: () => [{ tag: "u" }], renderHTML: () => ["u", 0],
+  addKeyboardShortcuts() { return { "Mod-u": () => this.editor.commands.toggleMark("souligne") }; },
+});
 const Surligne = Mark.create({ name: "surligne", parseHTML: () => [{ tag: "mark" }], renderHTML: () => ["mark", 0] });
 /** Remarque de l'auteur sur un passage : hors du livre, jamais exportée. */
 const Note = Mark.create({
@@ -190,6 +194,7 @@ export const extensions = [
   Bold,
   Italic,
   Barre,
+  Souligne,
   Surligne,
   Note,
   UndoRedo,
@@ -199,7 +204,7 @@ export const extensions = [
   Lecture,
 ];
 
-const MARQUES = /** @type {const} */ ({ gras: "bold", italique: "italic", barre: "barre", surligne: "surligne", note: "note" });
+const MARQUES = /** @type {const} */ ({ gras: "bold", italique: "italic", barre: "barre", souligne: "souligne", surligne: "surligne", note: "note" });
 const TYPES_MARQUE = /** @type {(keyof typeof MARQUES)[]} */ (Object.keys(MARQUES));
 
 /** @param {Passage[]} passages @returns {JSONContent} */

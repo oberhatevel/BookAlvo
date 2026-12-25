@@ -82,7 +82,7 @@ export async function exporterWord(livre) {
       const debut = bornes[i - 1];
       const porte = (/** @type {string} */ type) => debut !== undefined && marques.some((m) => m.type === type && m.de <= debut && m.a >= fin);
       return [
-        ...(debut === undefined ? [] : [new d.TextRun({ text: p.texte.slice(debut, fin), bold: porte("gras"), italics: porte("italique"), strike: porte("barre"), ...(porte("surligne") && { highlight: "yellow" }) })]),
+        ...(debut === undefined ? [] : [new d.TextRun({ text: p.texte.slice(debut, fin), bold: porte("gras"), italics: porte("italique"), strike: porte("barre"), ...(porte("souligne") && { underline: {} }), ...(porte("surligne") && { highlight: "yellow" }) })]),
         ...duPassage.filter((n) => n.position === fin).map((n) => {
           notes[++numero] = { children: [new d.Paragraph(n.texte)] };
           return new d.FootnoteReferenceRun(numero);
@@ -137,7 +137,7 @@ export async function exporterWord(livre) {
  */
 export function chapitresEnXhtml(livre, adresse = (id) => `images/${id}.jpg`) {
   let numero = 0;
-  const BALISES = /** @type {const} */ ({ gras: "strong", italique: "em", barre: "s", surligne: "mark" });
+  const BALISES = /** @type {const} */ ({ gras: "strong", italique: "em", barre: "s", souligne: "u", surligne: "mark" });
   return livre.chapitres.map((c, indice) => {
     /** @type {string[]} */
     const notes = [];

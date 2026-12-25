@@ -310,10 +310,11 @@ export function ecrire(livre) {
       const sansChoix = choisi ? undefined : "Sélectionnez d'abord du texte.";
       const sansParagraphe = passageId ? undefined : "Placez le curseur dans un paragraphe.";
       const note = editeur.note();
-      /** @param {"italique" | "barre" | "surligne"} type @param {Enfant} libelle */
+      /** @param {"italique" | "souligne" | "barre" | "surligne"} type @param {Enfant} libelle */
       const forme = (type, libelle) => ({ libelle, coche: editeur.actif(type), inactif: !choisi, aide: sansChoix, action: () => editeur.basculer(type) });
       ouvrirMenu({ x, y, clavier, libelle: "Actions sur le texte", alaFermeture: () => clavier && editeur.reprendre() }, [
         forme("italique", h("i", null, "Italique")),
+        forme("souligne", h("u", null, "Souligné")),
         forme("barre", h("s", null, "Barré")),
         forme("surligne", h("mark", null, "Surligné en jaune")),
         { libelle: note === null ? "Ajouter une note…" : "Modifier la note…", inactif: !choisi && note === null, aide: note === null ? sansChoix : undefined, action: annoter },

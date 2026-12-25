@@ -9,7 +9,7 @@ import { cleLecture, cleMarques, cleSections, contexte, depuisEditeur, extension
 
 const INTERNE = "bookalvo";
 /** Mises en forme que l'auteur peut poser sur une sélection. */
-const MARQUES = /** @type {const} */ ({ gras: "bold", italique: "italic", barre: "barre", surligne: "surligne" });
+const MARQUES = /** @type {const} */ ({ gras: "bold", italique: "italic", barre: "barre", souligne: "souligne", surligne: "surligne" });
 const STYLES = { "": "Texte", titre: "Intertitre", citation: "Citation", puce: "Liste", scene: "Séparation de scène" };
 
 /**
@@ -113,10 +113,19 @@ export function creerEditeur({ livre, chapitreId, selectionner, sections }) {
   }, Object.entries(STYLES).map(([v, l]) => h("option", { value: v }, l)));
   /** @param {import("../noyau/dom.js").Enfant} libelle @param {() => void} action */
   const bouton = (libelle, action) => h("button", { type: "button", onmousedown: garder, onclick: action }, libelle);
-  const gras = bouton(h("b", null, "Gras"), () => editor.chain().focus().toggleBold().run());
-  const italique = bouton(h("i", null, "Italique"), () => editor.chain().focus().toggleItalic().run());
-  const barre = bouton(h("s", null, "Barré"), () => editor.chain().focus().toggleMark("barre").run());
-  const surligne = bouton(h("mark", null, "Surligné"), () => editor.chain().focus().toggleMark("surligne").run());
+  /** Une lettre à l'écran, le nom entier pour les lecteurs d'écran et au survol. @param {string} nom @param {import("../noyau/dom.js").Enfant} lettre @param {() => void} action */
+  const lettre = (nom, lettre, action) => {
+    const b = bouton(lettre, action);
+    b.className = "lettre";
+    b.setAttribute("aria-label", nom);
+    b.title = nom;
+    return b;
+  };
+  const gras = lettre("Gras", h("b", { "aria-hidden": "true" }, "G"), () => editor.chain().focus().toggleBold().run());
+  const italique = lettre("Italique", h("i", { "aria-hidden": "true" }, "I"), () => editor.chain().focus().toggleItalic().run());
+  const barre = lettre("Barré", h("s", { "aria-hidden": "true" }, "B"), () => editor.chain().focus().toggleMark("barre").run());
+  const souligne = lettre("Souligné", h("u", { "aria-hidden": "true" }, "S"), () => editor.chain().focus().toggleMark("souligne").run());
+  const surligne = lettre("Surligné", h("mark", { "aria-hidden": "true" }, "S"), () => editor.chain().focus().toggleMark("surligne").run());
   /** @param {string} nom @param {string} fleche @param {() => void} action */
   const icone = (nom, fleche, action) => {
     const b = bouton(h("span", { "aria-hidden": "true" }, fleche), action);
@@ -127,12 +136,13 @@ export function creerEditeur({ livre, chapitreId, selectionner, sections }) {
   };
   const annuler = icone("Annuler", "↶", () => editor.chain().focus().undo().run());
   const retablir = icone("Rétablir", "↷", () => editor.chain().focus().redo().run());
-  const outils = h("div", { class: "outils", role: "toolbar", "aria-label": "Mise en forme" }, style, gras, italique, barre, surligne, annuler, retablir);
+  const outils = h("div", { class: "outils", role: "toolbar", "aria-label": "Mise en forme" }, style, gras, italique, souligne, barre, surligne, annuler, retablir);
   function majOutils() {
     if (editor.isDestroyed) return;
     gras.setAttribute("aria-pressed", String(editor.isActive("bold")));
     italique.setAttribute("aria-pressed", String(editor.isActive("italic")));
     barre.setAttribute("aria-pressed", String(editor.isActive("barre")));
+    souligne.setAttribute("aria-pressed", String(editor.isActive("souligne")));
     surligne.setAttribute("aria-pressed", String(editor.isActive("surligne")));
     style.value = editor.getAttributes("passage")["style"] ?? "";
     annuler.disabled = !editor.can().undo();
