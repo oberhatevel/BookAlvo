@@ -1,22 +1,22 @@
 // Écrire : le chapitre, son éditeur, et le panneau de contrôle, de rédaction et d'historique.
-/** @import { Fait } from "../../src/index.js?v=952ab780d0" */
-/** @import { Enfant } from "../noyau/dom.js?v=952ab780d0" */
+/** @import { Fait } from "../../src/index.js?v=7541e22f77" */
+/** @import { Enfant } from "../noyau/dom.js?v=7541e22f77" */
 /** @import { Selection, VersionPassage, Vue } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=952ab780d0" */
-import { api } from "../api.js?v=952ab780d0";
-import { creerEditeur } from "../editeur/editeur.js?v=952ab780d0";
-import { decrireFait } from "../livre/etat.js?v=952ab780d0";
-import { champ, date, dire, formulaire, h, nombre, ouvrirDialogue, ouvrirMenu, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js?v=952ab780d0";
-import { lien, naviguer } from "../noyau/routeur.js?v=952ab780d0";
-import { affirmation } from "./affirmation.js?v=952ab780d0";
-import { lancerIa } from "./assistance.js?v=952ab780d0";
-import { champsFait, lireFait } from "./champs-fait.js?v=952ab780d0";
-import { ETATS } from "./plan.js?v=952ab780d0";
-import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattacher, sectionsDuChapitre } from "./plan-detaille.js?v=952ab780d0";
-import { ouvrirRoue, pictoAlvo } from "./roue.js?v=952ab780d0";
-import { conseilsPourRedaction, panneauIntensite } from "./intensite.js?v=952ab780d0";
-import { envoyerImage, reduire } from "../livre/images.js?v=952ab780d0";
-import { panneauBlocNotes } from "./bloc-notes.js?v=952ab780d0";
+/** @import { Livre } from "../livre/livre.js?v=7541e22f77" */
+import { api } from "../api.js?v=7541e22f77";
+import { creerEditeur } from "../editeur/editeur.js?v=7541e22f77";
+import { decrireFait } from "../livre/etat.js?v=7541e22f77";
+import { champ, date, dire, formulaire, h, nombre, ouvrirDialogue, ouvrirMenu, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js?v=7541e22f77";
+import { lien, naviguer } from "../noyau/routeur.js?v=7541e22f77";
+import { affirmation } from "./affirmation.js?v=7541e22f77";
+import { lancerIa } from "./assistance.js?v=7541e22f77";
+import { champsFait, lireFait } from "./champs-fait.js?v=7541e22f77";
+import { ETATS } from "./plan.js?v=7541e22f77";
+import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattacher, sectionsDuChapitre } from "./plan-detaille.js?v=7541e22f77";
+import { ouvrirRoue, pictoAlvo } from "./roue.js?v=7541e22f77";
+import { conseilsPourRedaction, panneauIntensite } from "./intensite.js?v=7541e22f77";
+import { envoyerImage, reduire } from "../livre/images.js?v=7541e22f77";
+import { panneauBlocNotes } from "./bloc-notes.js?v=7541e22f77";
 
 const INTENTIONS = { plus_clair: "Plus clair", plus_court: "Plus court", plus_vivant: "Plus vivant", plus_soutenu: "Plus soutenu" };
 const PANNEAUX = /** @type {const} */ ({ verifier: "Vérifier", rediger: "Rédiger", historique: "Historique", notes: "Bloc-notes", intensite: "Intensité" });
@@ -169,7 +169,10 @@ export function ecrire(livre) {
 
     /** @param {boolean} actif */
     function concentrer(actif) {
+      // L'animation de lecture n'existe qu'en concentration : en la quittant, elle s'arrête.
+      if (!actif) for (const b of document.querySelectorAll(".arret-roue:not([hidden])")) /** @type {HTMLButtonElement} */ (b).click();
       concentration = actif;
+      document.body.classList.toggle("en-concentration", actif);
       element.className = `atelier ${concentration ? "concentration" : ""}`;
       pourConcentration.setAttribute("aria-pressed", String(concentration));
       pourConcentration.textContent = concentration ? "✕" : "Se concentrer";
@@ -648,6 +651,7 @@ export function ecrire(livre) {
     fermer() {
       removeEventListener("keydown", touche);
       courant?.fermer();
+      document.body.classList.remove("en-concentration");
     },
   };
 }

@@ -1,12 +1,12 @@
 // Panneau « Intensité » : action, émotion, rythme, style soutenu, complexité et description, du début à la fin du chapitre ou par section.
 // Estimation locale par défaut ; l'IA affine à la demande, et ses mesures valent tant que le paragraphe n'a pas changé.
-/** @import { Livre } from "../livre/livre.js?v=952ab780d0" */
-/** @import { Mesure } from "../livre/intensite.js?v=952ab780d0" */
-import { MESURES, conseils, consigneNaturel, estimerNaturel, empreinte, estimer, moyenne, naturel, pointMedian, regularite } from "../livre/intensite.js?v=952ab780d0";
-import { styleDe } from "./roue.js?v=952ab780d0";
-import { h, pluriel, remplir, signaler } from "../noyau/dom.js?v=952ab780d0";
-import { lancerIa } from "./assistance.js?v=952ab780d0";
-import { pastilleSection, sectionsDuChapitre } from "./plan-detaille.js?v=952ab780d0";
+/** @import { Livre } from "../livre/livre.js?v=7541e22f77" */
+/** @import { Mesure } from "../livre/intensite.js?v=7541e22f77" */
+import { MESURES, conseils, consigneNaturel, estimerNaturel, empreinte, estimer, moyenne, naturel, pointMedian, regularite } from "../livre/intensite.js?v=7541e22f77";
+import { styleDe } from "./roue.js?v=7541e22f77";
+import { h, pluriel, remplir, signaler } from "../noyau/dom.js?v=7541e22f77";
+import { lancerIa } from "./assistance.js?v=7541e22f77";
+import { pastilleSection, sectionsDuChapitre } from "./plan-detaille.js?v=7541e22f77";
 
 const CLE = "bookalvo.intensite";
 const SVG = "http://www.w3.org/2000/svg";
@@ -215,7 +215,7 @@ export function panneauIntensite(livre, chapitreId, montrer, surligner, options)
     });
     let image = 0;
     const lecture = h("button", { type: "button", class: "lecture-roue" });
-    const arret = h("button", { type: "button", class: "lecture-roue discret", "aria-label": "Arrêter l'animation", hidden: true }, "■");
+    const arret = h("button", { type: "button", class: "lecture-roue arret-roue discret", "aria-label": "Arrêter l'animation", hidden: true }, "■");
     // Temps de lecture déjà écoulé avant la dernière reprise : la pause garde le point et le surlignage où ils sont.
     let ecoule = 0;
     let depart = 0;
