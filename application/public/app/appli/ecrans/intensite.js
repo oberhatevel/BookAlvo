@@ -1,12 +1,12 @@
 // Panneau « Intensité » : action, émotion, rythme, style soutenu, complexité et description, du début à la fin du chapitre ou par section.
 // Estimation locale par défaut ; l'IA affine à la demande, et ses mesures valent tant que le paragraphe n'a pas changé.
-/** @import { Livre } from "../livre/livre.js?v=362aaae876" */
-/** @import { Mesure } from "../livre/intensite.js?v=362aaae876" */
-import { MESURES, conseils, consigneNaturel, estimerNaturel, empreinte, estimer, moyenne, naturel, pointMedian, regularite } from "../livre/intensite.js?v=362aaae876";
-import { styleDe } from "./roue.js?v=362aaae876";
-import { h, pluriel, remplir, signaler } from "../noyau/dom.js?v=362aaae876";
-import { lancerIa } from "./assistance.js?v=362aaae876";
-import { pastilleSection, sectionsDuChapitre } from "./plan-detaille.js?v=362aaae876";
+/** @import { Livre } from "../livre/livre.js?v=7bc8e0899e" */
+/** @import { Mesure } from "../livre/intensite.js?v=7bc8e0899e" */
+import { MESURES, conseils, consigneNaturel, estimerNaturel, empreinte, estimer, moyenne, naturel, pointMedian, regularite } from "../livre/intensite.js?v=7bc8e0899e";
+import { styleDe } from "./roue.js?v=7bc8e0899e";
+import { h, pluriel, remplir, signaler } from "../noyau/dom.js?v=7bc8e0899e";
+import { lancerIa } from "./assistance.js?v=7bc8e0899e";
+import { pastilleSection, sectionsDuChapitre } from "./plan-detaille.js?v=7bc8e0899e";
 
 const CLE = "bookalvo.intensite";
 const SVG = "http://www.w3.org/2000/svg";

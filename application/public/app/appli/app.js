@@ -1,13 +1,13 @@
 // Point d'entrée : session, puis écran correspondant à l'adresse.
-import "./noyau/theme.js?v=a6d7f16f1c";
+import "./noyau/theme.js?v=7bc8e0899e";
 /** @import { Profil } from "./types.d.ts" */
-import { api, ErreurApi } from "./api.js?v=a6d7f16f1c";
-import { acces, reinitialisation } from "./ecrans/acces.js?v=a6d7f16f1c";
-import { bibliotheque } from "./ecrans/bibliotheque.js?v=a6d7f16f1c";
-import { compte } from "./ecrans/compte.js?v=a6d7f16f1c";
-import { ecranLivre } from "./ecrans/livre.js?v=a6d7f16f1c";
-import { h, remplir } from "./noyau/dom.js?v=a6d7f16f1c";
-import { chemin, naviguer, surNavigation } from "./noyau/routeur.js?v=a6d7f16f1c";
+import { api, ErreurApi } from "./api.js?v=7bc8e0899e";
+import { acces, reinitialisation } from "./ecrans/acces.js?v=7bc8e0899e";
+import { bibliotheque } from "./ecrans/bibliotheque.js?v=7bc8e0899e";
+import { compte } from "./ecrans/compte.js?v=7bc8e0899e";
+import { ecranLivre } from "./ecrans/livre.js?v=7bc8e0899e";
+import { h, remplir } from "./noyau/dom.js?v=7bc8e0899e";
+import { chemin, naviguer, surNavigation } from "./noyau/routeur.js?v=7bc8e0899e";
 
 const racine = document.getElementById("racine") ?? document.body;
 /** @type {Profil | null | undefined} undefined tant que la session n'est pas connue */

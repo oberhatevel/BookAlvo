@@ -1,8 +1,8 @@
 // Structure du texte dans l'éditeur : un paragraphe est un passage du moteur.
-/** @import { Forme, Passage } from "../../src/index.js?v=a54cd7052c" */
-/** @import { JSONContent, NoeudPM } from "../bibliotheques/tiptap.js?v=a54cd7052c" */
+/** @import { Forme, Passage } from "../../src/index.js?v=7bc8e0899e" */
+/** @import { JSONContent, NoeudPM } from "../bibliotheques/tiptap.js?v=7bc8e0899e" */
 /** @import { Marque, Paragraphe } from "../types.d.ts" */
-import { Bold, Decoration, DecorationSet, Extension, Italic, Mark, Node, Placeholder, Plugin, PluginKey, Text, UndoRedo } from "../bibliotheques/tiptap.js?v=a54cd7052c";
+import { Bold, Decoration, DecorationSet, Extension, Italic, Mark, Node, Placeholder, Plugin, PluginKey, Text, UndoRedo } from "../bibliotheques/tiptap.js?v=7bc8e0899e";
 
 const Doc = Node.create({ name: "doc", topNode: true, content: "passage+" });
 

@@ -1,11 +1,11 @@
 // Assistance par IA : annonce du coût, lancement après accord, suivi et consommation.
 /** @import { Budget, Conditions, Consommation, Demande, Estimation, Generation, TypeGeneration, Vue } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=a6d7f16f1c" */
-import { api, ErreurApi } from "../api.js?v=a6d7f16f1c";
-import { annuler, demarrer, estimer, expliquerEchec, poursuivre, rechercher } from "../livre/generation.js?v=a6d7f16f1c";
-import { date, dire, euros, h, nombre, ouvrirDialogue, pluriel, signaler, statut, zone } from "../noyau/dom.js?v=a6d7f16f1c";
-import { naviguer } from "../noyau/routeur.js?v=a6d7f16f1c";
-import { resultatIa } from "./resultat-ia.js?v=a6d7f16f1c";
+/** @import { Livre } from "../livre/livre.js?v=7bc8e0899e" */
+import { api, ErreurApi } from "../api.js?v=7bc8e0899e";
+import { annuler, demarrer, estimer, expliquerEchec, poursuivre, rechercher } from "../livre/generation.js?v=7bc8e0899e";
+import { date, dire, euros, h, nombre, ouvrirDialogue, pluriel, signaler, statut, zone } from "../noyau/dom.js?v=7bc8e0899e";
+import { naviguer } from "../noyau/routeur.js?v=7bc8e0899e";
+import { resultatIa } from "./resultat-ia.js?v=7bc8e0899e";
 
 /** @type {Record<TypeGeneration, { titre: string, effet: string }>} */
 export const FONCTIONS = {

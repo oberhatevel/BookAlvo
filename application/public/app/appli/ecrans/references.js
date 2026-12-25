@@ -1,14 +1,14 @@
 // Références : la bible d'un roman, ou les sources et les preuves d'un documentaire.
-/** @import { Reference } from "../../src/index.js?v=a6d7f16f1c" */
+/** @import { Reference } from "../../src/index.js?v=7bc8e0899e" */
 /** @import { SourceLivre, Vue } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=a6d7f16f1c" */
-import { trouverCitation } from "../../src/index.js?v=a6d7f16f1c";
-import { decrireFait } from "../livre/etat.js?v=a6d7f16f1c";
-import { lireSource } from "../livre/importer.js?v=a6d7f16f1c";
-import { champ, date, dire, fichier, formulaire, h, nombre, ouvrirDialogue, pluriel, remplir, tenter, zone } from "../noyau/dom.js?v=a6d7f16f1c";
-import { lancerIa } from "./assistance.js?v=a6d7f16f1c";
-import { champsFait, lireFait } from "./champs-fait.js?v=a6d7f16f1c";
-import { sectionPersonnages } from "./personnages.js?v=a6d7f16f1c";
+/** @import { Livre } from "../livre/livre.js?v=7bc8e0899e" */
+import { trouverCitation } from "../../src/index.js?v=7bc8e0899e";
+import { decrireFait } from "../livre/etat.js?v=7bc8e0899e";
+import { lireSource } from "../livre/importer.js?v=7bc8e0899e";
+import { champ, date, dire, fichier, formulaire, h, nombre, ouvrirDialogue, pluriel, remplir, tenter, zone } from "../noyau/dom.js?v=7bc8e0899e";
+import { lancerIa } from "./assistance.js?v=7bc8e0899e";
+import { champsFait, lireFait } from "./champs-fait.js?v=7bc8e0899e";
+import { sectionPersonnages } from "./personnages.js?v=7bc8e0899e";
 
 /** @param {Livre} livre @returns {Vue} */
 export const references = (livre) => (livre.fiction ? bible(livre) : sources(livre));

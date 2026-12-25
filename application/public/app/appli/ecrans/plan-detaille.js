@@ -2,10 +2,10 @@
 // Un choix ajoute ses éléments à la bible ; en changer les retire, sauf ceux que l'auteur a retouchés.
 // Les paragraphes rédigés pour une section lui restent rattachés : même couleur dans le texte et dans les listes.
 /** @import { PlanDetaille, SectionDetaillee } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=a6d7f16f1c" */
-import { champ, dire, formulaire, h, ouvrirDialogue, pluriel, signaler } from "../noyau/dom.js?v=a6d7f16f1c";
-import { lancerIa } from "./assistance.js?v=a6d7f16f1c";
-import { conseilsPourRedaction } from "./intensite.js?v=a6d7f16f1c";
+/** @import { Livre } from "../livre/livre.js?v=7bc8e0899e" */
+import { champ, dire, formulaire, h, ouvrirDialogue, pluriel, signaler } from "../noyau/dom.js?v=7bc8e0899e";
+import { lancerIa } from "./assistance.js?v=7bc8e0899e";
+import { conseilsPourRedaction } from "./intensite.js?v=7bc8e0899e";
 
 /** Nombre de couleurs de section ; au-delà, elles reviennent. */
 const COULEURS = 6;

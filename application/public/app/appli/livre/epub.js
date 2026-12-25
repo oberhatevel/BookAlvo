@@ -2,7 +2,8 @@
 // Module sans interface : il se teste seul.
 
 /** @typedef {{ titre: string, xhtml: string }} ChapitreEpub le corps du chapitre, en XHTML valide, sans son titre */
-/** @typedef {{ id: string, titre: string, auteur?: string, langue?: string, modifieLe?: string, chapitres: ChapitreEpub[] }} LivreEpub */
+/** @typedef {{ donnees: Uint8Array, type: "image/jpeg" | "image/png" }} Couverture */
+/** @typedef {{ id: string, titre: string, auteur?: string, langue?: string, modifieLe?: string, couverture?: Couverture, chapitres: ChapitreEpub[] }} LivreEpub */
 
 const TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
   let c = n;
@@ -90,6 +91,8 @@ mark { background: #fff3a3; }
 .notes { margin-top: 2.5em; border-top: 1px solid #999; padding-top: .8em; font-size: .9em; }
 .notes h2 { font-size: 1em; }
 .notes p, .notes aside { text-indent: 0; text-align: left; margin: .3em 0; }
+section.couverture { margin: 0; text-align: center; }
+section.couverture img { max-width: 100%; max-height: 100vh; }
 nav ol { list-style: none; padding: 0; }
 nav li { margin: .4em 0; }
 `;
@@ -113,6 +116,7 @@ export function epub(livre) {
   const langue = livre.langue ?? "fr";
   const auteur = livre.auteur?.trim();
   const modifie = (livre.modifieLe ? new Date(livre.modifieLe) : new Date()).toISOString().replace(/\.\d+Z$/, "Z");
+  const image = livre.couverture && `couverture.${livre.couverture.type === "image/png" ? "png" : "jpg"}`;
   const nom = (/** @type {number} */ i) => `chapitre-${String(i + 1).padStart(3, "0")}.xhtml`;
   const opf = `<?xml version="1.0" encoding="UTF-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="identifiant" xml:lang="${langue}">
@@ -120,15 +124,15 @@ export function epub(livre) {
     <dc:identifier id="identifiant">urn:uuid:${xml(livre.id)}</dc:identifier>
     <dc:title>${xml(livre.titre)}</dc:title>
     <dc:language>${langue}</dc:language>${auteur ? `\n    <dc:creator>${xml(auteur)}</dc:creator>` : ""}
-    <meta property="dcterms:modified">${modifie}</meta>
+    <meta property="dcterms:modified">${modifie}</meta>${image ? '\n    <meta name="cover" content="image-couverture"/>' : ""}
   </metadata>
   <manifest>
     <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
     <item id="style" href="style.css" media-type="text/css"/>
-    <item id="titre" href="titre.xhtml" media-type="application/xhtml+xml"/>
+    <item id="titre" href="titre.xhtml" media-type="application/xhtml+xml"/>${image ? `\n    <item id="image-couverture" href="${image}" media-type="${livre.couverture?.type}" properties="cover-image"/>\n    <item id="couverture" href="couverture.xhtml" media-type="application/xhtml+xml"/>` : ""}
 ${livre.chapitres.map((_, i) => `    <item id="c${i + 1}" href="${nom(i)}" media-type="application/xhtml+xml"/>`).join("\n")}
   </manifest>
-  <spine>
+  <spine>${image ? '\n    <itemref idref="couverture"/>' : ""}
     <itemref idref="titre"/>
     <itemref idref="nav"/>
 ${livre.chapitres.map((_, i) => `    <itemref idref="c${i + 1}"/>`).join("\n")}
@@ -140,6 +144,10 @@ ${livre.chapitres.map((_, i) => `    <itemref idref="c${i + 1}"/>`).join("\n")}
     { nom: "META-INF/container.xml", contenu: `<?xml version="1.0" encoding="UTF-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>\n` },
     { nom: "OEBPS/content.opf", contenu: opf },
     { nom: "OEBPS/style.css", contenu: STYLE_LIVRE },
+    ...(image && livre.couverture ? [
+      { nom: `OEBPS/${image}`, contenu: livre.couverture.donnees },
+      { nom: "OEBPS/couverture.xhtml", contenu: page(langue, livre.titre, `<section class="couverture" epub:type="cover"><img src="${image}" alt="Couverture : ${xml(livre.titre)}"/></section>`) },
+    ] : []),
     { nom: "OEBPS/titre.xhtml", contenu: page(langue, livre.titre, `<section class="titre-livre" epub:type="titlepage"><h1>${xml(livre.titre)}</h1>${auteur ? `<p>${xml(auteur)}</p>` : ""}</section>`) },
     { nom: "OEBPS/nav.xhtml", contenu: page(langue, "Sommaire", `<nav epub:type="toc" id="sommaire"><h1>Sommaire</h1><ol>\n${livre.chapitres.map((c, i) => `<li><a href="${nom(i)}">${xml(c.titre)}</a></li>`).join("\n")}\n</ol></nav>`) },
     ...livre.chapitres.map((c, i) => ({ nom: `OEBPS/${nom(i)}`, contenu: page(langue, c.titre, `<section epub:type="chapter"><h1>${xml(c.titre)}</h1>\n${c.xhtml}\n</section>`) })),

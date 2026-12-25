@@ -1,21 +1,21 @@
 // Écrire : le chapitre, son éditeur, et le panneau de contrôle, de rédaction et d'historique.
-/** @import { Fait } from "../../src/index.js?v=362aaae876" */
-/** @import { Enfant } from "../noyau/dom.js?v=362aaae876" */
+/** @import { Fait } from "../../src/index.js?v=7bc8e0899e" */
+/** @import { Enfant } from "../noyau/dom.js?v=7bc8e0899e" */
 /** @import { Selection, VersionPassage, Vue } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=362aaae876" */
-import { api } from "../api.js?v=362aaae876";
-import { creerEditeur } from "../editeur/editeur.js?v=362aaae876";
-import { decrireFait } from "../livre/etat.js?v=362aaae876";
-import { champ, date, dire, formulaire, h, nombre, ouvrirDialogue, ouvrirMenu, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js?v=362aaae876";
-import { lien, naviguer } from "../noyau/routeur.js?v=362aaae876";
-import { affirmation } from "./affirmation.js?v=362aaae876";
-import { lancerIa } from "./assistance.js?v=362aaae876";
-import { champsFait, lireFait } from "./champs-fait.js?v=362aaae876";
-import { ETATS } from "./plan.js?v=362aaae876";
-import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattacher, sectionsDuChapitre } from "./plan-detaille.js?v=362aaae876";
-import { ouvrirRoue, pictoAlvo } from "./roue.js?v=362aaae876";
-import { conseilsPourRedaction, panneauIntensite } from "./intensite.js?v=362aaae876";
-import { panneauBlocNotes } from "./bloc-notes.js?v=362aaae876";
+/** @import { Livre } from "../livre/livre.js?v=7bc8e0899e" */
+import { api } from "../api.js?v=7bc8e0899e";
+import { creerEditeur } from "../editeur/editeur.js?v=7bc8e0899e";
+import { decrireFait } from "../livre/etat.js?v=7bc8e0899e";
+import { champ, date, dire, formulaire, h, nombre, ouvrirDialogue, ouvrirMenu, pluriel, remplir, signaler, tenter, zone } from "../noyau/dom.js?v=7bc8e0899e";
+import { lien, naviguer } from "../noyau/routeur.js?v=7bc8e0899e";
+import { affirmation } from "./affirmation.js?v=7bc8e0899e";
+import { lancerIa } from "./assistance.js?v=7bc8e0899e";
+import { champsFait, lireFait } from "./champs-fait.js?v=7bc8e0899e";
+import { ETATS } from "./plan.js?v=7bc8e0899e";
+import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattacher, sectionsDuChapitre } from "./plan-detaille.js?v=7bc8e0899e";
+import { ouvrirRoue, pictoAlvo } from "./roue.js?v=7bc8e0899e";
+import { conseilsPourRedaction, panneauIntensite } from "./intensite.js?v=7bc8e0899e";
+import { panneauBlocNotes } from "./bloc-notes.js?v=7bc8e0899e";
 
 const INTENTIONS = { plus_clair: "Plus clair", plus_court: "Plus court", plus_vivant: "Plus vivant", plus_soutenu: "Plus soutenu" };
 const PANNEAUX = /** @type {const} */ ({ verifier: "Vérifier", rediger: "Rédiger", historique: "Historique", notes: "Bloc-notes", intensite: "Intensité" });

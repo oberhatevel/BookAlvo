@@ -1,15 +1,15 @@
 // Le livre ouvert : barre, onglets, état de l'enregistrement et export.
 /** @import { Vue } from "../types.d.ts" */
-import { FORMATS_PDF, exporterEpub, exporterPdf, exporterTexte, exporterWord } from "../livre/exporter.js?v=db5fd96da4";
-import { Livre } from "../livre/livre.js?v=db5fd96da4";
-import { boutonTheme } from "../noyau/theme.js?v=db5fd96da4";
-import { champ, dire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js?v=db5fd96da4";
-import { BASE, accueil, lien, naviguer } from "../noyau/routeur.js?v=db5fd96da4";
-import { assistance } from "./assistance.js?v=db5fd96da4";
-import { ecrire } from "./ecrire.js?v=db5fd96da4";
-import { plan } from "./plan.js?v=db5fd96da4";
-import { references } from "./references.js?v=db5fd96da4";
-import { verifier } from "./verifier.js?v=db5fd96da4";
+import { FORMATS_PDF, exporterEpub, exporterPdf, exporterTexte, exporterWord } from "../livre/exporter.js?v=7bc8e0899e";
+import { Livre } from "../livre/livre.js?v=7bc8e0899e";
+import { boutonTheme } from "../noyau/theme.js?v=7bc8e0899e";
+import { champ, dire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js?v=7bc8e0899e";
+import { BASE, accueil, lien, naviguer } from "../noyau/routeur.js?v=7bc8e0899e";
+import { assistance } from "./assistance.js?v=7bc8e0899e";
+import { ecrire } from "./ecrire.js?v=7bc8e0899e";
+import { plan } from "./plan.js?v=7bc8e0899e";
+import { references } from "./references.js?v=7bc8e0899e";
+import { verifier } from "./verifier.js?v=7bc8e0899e";
 
 const VUES = { plan, ecrire, references, verifier, assistance };
 const CONSIGNES = {
@@ -258,10 +258,13 @@ function exporter(livre) {
   const auteur = champ({ libelle: "Nom d'auteur sur la page de titre (facultatif)", nom: "auteur", valeur: localStorage.getItem("bookalvo.auteur") ?? "", max: 120 });
   const format = h("div", { class: "champ" }, h("label", { for: "format-pdf" }, "Format du PDF"),
     h("select", { id: "format-pdf" }, Object.entries(FORMATS_PDF).map(([valeur, nom]) => h("option", { value: valeur }, nom))));
+  const image = h("input", { type: "file", id: "image-couverture", accept: "image/jpeg,image/png" });
+  const couverture = h("div", { class: "champ" }, h("label", { for: "image-couverture" }, "Image de couverture (JPEG ou PNG, facultatif)"), image,
+    h("p", { class: "note" }, "Format portrait conseillé, 1 600 × 2 400 px. Sans image, une couverture simple est composée avec le titre et le nom d'auteur. L'image n'est pas conservée : elle est à choisir à chaque export."));
   const options = () => {
     const nom = /** @type {HTMLInputElement} */ (auteur.querySelector("input")).value.trim();
     localStorage.setItem("bookalvo.auteur", nom);
-    return { auteur: nom, format: /** @type {keyof typeof FORMATS_PDF} */ (/** @type {HTMLSelectElement} */ (format.querySelector("select")).value) };
+    return { auteur: nom, image: image.files?.[0] ?? null, format: /** @type {keyof typeof FORMATS_PDF} */ (/** @type {HTMLSelectElement} */ (format.querySelector("select")).value) };
   };
   ouvrirDialogue({ titre: "Exporter le livre" }, (fermer) => [
     h("p", null, `${livre.projet.titre} · ${pluriel(livre.chapitres.length, "chapitre")} · ${pluriel(mots, "mot")}, dans leur état actuel.`),
@@ -276,7 +279,7 @@ function exporter(livre) {
       h("button", { class: "discret", onclick: () => { exporterTexte(livre); fermer(); } }, "Créer un fichier texte"),
     ),
     h("h3", null, "Livre numérique et PDF"),
-    auteur, format,
+    auteur, couverture, format,
     h("div", { class: "actions" },
       h("button", {
         class: "discret", onclick: () => void exporterEpub(livre, options()).then(() => { dire("Livre numérique EPUB créé."); fermer(); }, signaler),

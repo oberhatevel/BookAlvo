@@ -1,8 +1,8 @@
-/** @import { Moteur } from "../moteur/moteur.js?v=a6d7f16f1c" */
+/** @import { Moteur } from "../moteur/moteur.js?v=7bc8e0899e" */
 /** @import { Comparaison, ContenuSource, Fait, Mode, Reference, Source } from "../moteur/types.d.ts" */
-import { ErreurMoteur } from "../moteur/erreur.js?v=a6d7f16f1c";
-import { cle, memeValeur } from "../moteur/texte.js?v=a6d7f16f1c";
-import { trouverCitation } from "./citation.js?v=a6d7f16f1c";
+import { ErreurMoteur } from "../moteur/erreur.js?v=7bc8e0899e";
+import { cle, memeValeur } from "../moteur/texte.js?v=7bc8e0899e";
+import { trouverCitation } from "./citation.js?v=7bc8e0899e";
 
 /** @implements {Mode} */
 export class ModeDocumentaire {
