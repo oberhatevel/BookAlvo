@@ -222,6 +222,10 @@ export function consigneNaturel(jauge) {
     : `${mesure} Écris cette section d'une voix plus naturelle : détails concrets et inattendus, phrases de longueurs inégales, pas d'énumération par trois, pas de transition convenue ni de phrase de conclusion moralisante.`;
 }
 
+/** Le récit seul : sans les répliques introduites par un tiret ni les paroles entre guillemets. @param {string} texte */
+export const horsParoles = (texte) => texte.split("\n").filter((ligne) => !/^\s*[—–-]\s/.test(ligne)).join("\n")
+  .replace(/«[^»]*(»|$)/g, " ").replace(/“[^”]*(”|$)/g, " ").replace(/"[^"]*("|$)/g, " ");
+
 const CLICHES = [
   "il est important de", "il convient de", "il est essentiel de", "il est crucial de", "force est de constater", "en somme", "en definitive", "en conclusion", "en fin de compte",
   "dans un monde ou", "au coeur de", "au fil du temps", "a bien des egards", "plus que jamais", "un melange de", "une symphonie de", "un ballet de", "une danse de", "une tapisserie",
@@ -234,10 +238,13 @@ const CLICHES = [
  * Estimation sans IA du naturel d'un paragraphe, de 0 (paraît artificiel) à 10 (paraît naturel), ou null s'il est trop court.
  * Des indices de surface seulement : régularité des phrases, tournures passe-partout, énumérations par trois, débuts répétés, détails concrets.
  * Elle ne lit pas le sens : c'est un signal d'alerte, moins fiable que la note de l'IA.
- * @param {string} texte
+ * @param {string} complet
  * @returns {number | null}
  */
-export function estimerNaturel(texte) {
+export function estimerNaturel(complet) {
+  // Les paroles des personnages ne sont pas jugées : une voix volontairement mécanique (un robot, une administration) est un choix d'auteur.
+  const paroles = (complet.match(/[«—–“]/g) ?? []).length;
+  const texte = horsParoles(complet);
   const mots = texte.trim().split(/\s+/).filter(Boolean);
   if (mots.length < 25) return null;
   const net = texte.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’]/g, "'");
@@ -260,7 +267,7 @@ export function estimerNaturel(texte) {
   const triades = (net.match(/[a-z'-]+(?: [a-z'-]+){0,3}, [a-z'-]+(?: [a-z'-]+){0,3},? et [a-z'-]+/g) ?? []).length;
   note -= 1.5 * Math.min(1, triades / Math.max(2, phrases.length / 2));
   // Détails concrets : chiffres, noms propres en cours de phrase, paroles rapportées.
-  const concrets = (texte.match(/\d+/g) ?? []).length + (texte.match(/(?<=[\p{Ll},;:] )\p{Lu}[\p{Ll}-]+/gu) ?? []).length + (texte.match(/[«—–]/g) ?? []).length;
+  const concrets = (texte.match(/\d+/g) ?? []).length + (texte.match(/(?<=[\p{Ll},;:] )\p{Lu}[\p{Ll}-]+/gu) ?? []).length + paroles;
   note += 1.5 * Math.min(1, pour100(concrets) / 4);
   return Math.round(Math.min(10, Math.max(0, note)) * 2) / 2;
 }

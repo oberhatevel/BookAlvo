@@ -1,8 +1,8 @@
 // Exports : texte brut, Word, EPUB et mise en page pour PDF, créés dans le navigateur.
-import { lireImage } from "./images.js?v=5ab0979636";
-import { STYLE_LIVRE, epub, xml } from "./epub.js?v=5ab0979636";
-/** @import { Passage } from "../../src/index.js?v=5ab0979636" */
-/** @import { Livre } from "./livre.js?v=5ab0979636" */
+import { lireImage } from "./images.js?v=952ab780d0";
+import { STYLE_LIVRE, epub, xml } from "./epub.js?v=952ab780d0";
+/** @import { Passage } from "../../src/index.js?v=952ab780d0" */
+/** @import { Livre } from "./livre.js?v=952ab780d0" */
 
 /** @param {Blob} contenu @param {string} nom */
 function telecharger(contenu, nom) {
@@ -66,7 +66,7 @@ const enAdresse = (blob) => new Promise((ok, echec) => {
 export async function exporterWord(livre) {
   // Une preuve périmée ne donne pas de note : on refait d'abord les contrôles.
   await livre.toutControler();
-  const d = await import("../bibliotheques/docx.js?v=5ab0979636");
+  const d = await import("../bibliotheques/docx.js?v=952ab780d0");
   /** @type {Map<string, ArrayBuffer>} */
   const images = new Map(await Promise.all([...await illustrations(livre)].map(async ([id, blob]) => /** @type {[string, ArrayBuffer]} */ ([id, await blob.arrayBuffer()]))));
   /** @type {Record<number, { children: InstanceType<typeof d.Paragraph>[] }>} */

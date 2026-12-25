@@ -1,16 +1,16 @@
 // Le livre ouvert : barre, onglets, état de l'enregistrement et export.
 /** @import { Vue } from "../types.d.ts" */
-import { FORMATS_PDF, couvertureComposee, exporterEpub, exporterPdf, exporterTexte, exporterWord } from "../livre/exporter.js?v=864b04e8f3";
-import { adresseImage, envoyerImage, reduire } from "../livre/images.js?v=864b04e8f3";
-import { Livre } from "../livre/livre.js?v=864b04e8f3";
-import { boutonTheme } from "../noyau/theme.js?v=864b04e8f3";
-import { champ, dire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js?v=864b04e8f3";
-import { BASE, accueil, lien, naviguer } from "../noyau/routeur.js?v=864b04e8f3";
-import { assistance, lancerIa } from "./assistance.js?v=864b04e8f3";
-import { ecrire } from "./ecrire.js?v=864b04e8f3";
-import { plan } from "./plan.js?v=864b04e8f3";
-import { references } from "./references.js?v=864b04e8f3";
-import { verifier } from "./verifier.js?v=864b04e8f3";
+import { FORMATS_PDF, couvertureComposee, exporterEpub, exporterPdf, exporterTexte, exporterWord } from "../livre/exporter.js?v=952ab780d0";
+import { adresseImage, envoyerImage, reduire } from "../livre/images.js?v=952ab780d0";
+import { Livre } from "../livre/livre.js?v=952ab780d0";
+import { boutonTheme } from "../noyau/theme.js?v=952ab780d0";
+import { champ, dire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js?v=952ab780d0";
+import { BASE, accueil, lien, naviguer } from "../noyau/routeur.js?v=952ab780d0";
+import { assistance, lancerIa } from "./assistance.js?v=952ab780d0";
+import { ecrire } from "./ecrire.js?v=952ab780d0";
+import { plan } from "./plan.js?v=952ab780d0";
+import { references } from "./references.js?v=952ab780d0";
+import { verifier } from "./verifier.js?v=952ab780d0";
 
 const VUES = { plan, ecrire, references, verifier, assistance };
 const CONSIGNES = {
@@ -286,7 +286,7 @@ function exporter(livre) {
       remplir(apercu, vue);
     }, signaler);
   };
-  /** @param {typeof choix} valeur @param {string} nom @param {import("../noyau/dom.js?v=864b04e8f3").Enfant} [detail] */
+  /** @param {typeof choix} valeur @param {string} nom @param {import("../noyau/dom.js?v=952ab780d0").Enfant} [detail] */
   const option = (valeur, nom, detail) => {
     const radio = h("input", { type: "radio", name: "couverture", value: valeur, checked: choix === valeur, onchange: () => { choix = valeur; dessinerCouverture(); } });
     return h("div", { class: "option-couverture" }, h("label", null, radio, h("span", null, nom)), choix === valeur && detail);

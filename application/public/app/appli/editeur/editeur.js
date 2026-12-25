@@ -1,11 +1,11 @@
 // L'éditeur de texte d'un chapitre et sa barre de mise en forme.
 /** @import { Marque, Selection } from "../types.d.ts" */
-/** @import { Livre } from "../livre/livre.js?v=5ab0979636" */
-import { Editor } from "../bibliotheques/tiptap.js?v=5ab0979636";
-import { etatEnonce } from "../livre/etat.js?v=5ab0979636";
-import { h, signaler } from "../noyau/dom.js?v=5ab0979636";
-import { actualiser as transmettrePassage, reconcilier } from "./reconcilier.js?v=5ab0979636";
-import { cleLecture, cleMarques, cleSections, contexte, depuisEditeur, extensions, versEditeur } from "./schema.js?v=5ab0979636";
+/** @import { Livre } from "../livre/livre.js?v=952ab780d0" */
+import { Editor } from "../bibliotheques/tiptap.js?v=952ab780d0";
+import { etatEnonce } from "../livre/etat.js?v=952ab780d0";
+import { h, signaler } from "../noyau/dom.js?v=952ab780d0";
+import { actualiser as transmettrePassage, reconcilier } from "./reconcilier.js?v=952ab780d0";
+import { cleLecture, cleMarques, cleSections, contexte, depuisEditeur, extensions, versEditeur } from "./schema.js?v=952ab780d0";
 
 const INTERNE = "bookalvo";
 /** Mises en forme que l'auteur peut poser sur une sélection. */
@@ -111,9 +111,9 @@ export function creerEditeur({ livre, chapitreId, selectionner, sections }) {
     "aria-label": "Style du paragraphe",
     onchange: () => editor.chain().focus().updateAttributes("passage", { style: style.value || null }).run(),
   }, Object.entries(STYLES).map(([v, l]) => h("option", { value: v }, l)));
-  /** @param {import("../noyau/dom.js?v=5ab0979636").Enfant} libelle @param {() => void} action */
+  /** @param {import("../noyau/dom.js?v=952ab780d0").Enfant} libelle @param {() => void} action */
   const bouton = (libelle, action) => h("button", { type: "button", onmousedown: garder, onclick: action }, libelle);
-  /** Une lettre à l'écran, le nom entier pour les lecteurs d'écran et au survol. @param {string} nom @param {import("../noyau/dom.js?v=5ab0979636").Enfant} lettre @param {() => void} action */
+  /** Une lettre à l'écran, le nom entier pour les lecteurs d'écran et au survol. @param {string} nom @param {import("../noyau/dom.js?v=952ab780d0").Enfant} lettre @param {() => void} action */
   const lettre = (nom, lettre, action) => {
     const b = bouton(lettre, action);
     b.className = "lettre";
@@ -124,7 +124,7 @@ export function creerEditeur({ livre, chapitreId, selectionner, sections }) {
   const gras = lettre("Gras", h("b", { "aria-hidden": "true" }, "G"), () => editor.chain().focus().toggleBold().run());
   const italique = lettre("Italique", h("i", { "aria-hidden": "true" }, "I"), () => editor.chain().focus().toggleItalic().run());
   const barre = lettre("Barré", h("s", { "aria-hidden": "true" }, "B"), () => editor.chain().focus().toggleMark("barre").run());
-  const souligne = lettre("Souligné", h("u", { "aria-hidden": "true" }, "S"), () => editor.chain().focus().toggleMark("souligne").run());
+  const souligne = lettre("Souligné", h("u", { "aria-hidden": "true" }, "U"), () => editor.chain().focus().toggleMark("souligne").run());
   const surligne = lettre("Surligné", h("mark", { "aria-hidden": "true" }, "S"), () => editor.chain().focus().toggleMark("surligne").run());
   /** @param {string} nom @param {string} fleche @param {() => void} action */
   const icone = (nom, fleche, action) => {

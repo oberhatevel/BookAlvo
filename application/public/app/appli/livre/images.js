@@ -1,5 +1,5 @@
 // Images du livre : réduites dans le navigateur, puis gardées sur le serveur avec le livre.
-import { api } from "../api.js?v=864b04e8f3";
+import { api } from "../api.js?v=952ab780d0";
 
 /** @typedef {{ id: string, largeur: number, hauteur: number }} ImageDuLivre */
 

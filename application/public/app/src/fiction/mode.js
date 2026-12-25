@@ -1,6 +1,6 @@
 /** @import { Comparaison, Fait, Mode, Passage, Reference } from "../moteur/types.d.ts" */
-import { ErreurMoteur } from "../moteur/erreur.js?v=864b04e8f3";
-import { cle, memeValeur } from "../moteur/texte.js?v=864b04e8f3";
+import { ErreurMoteur } from "../moteur/erreur.js?v=952ab780d0";
+import { cle, memeValeur } from "../moteur/texte.js?v=952ab780d0";
 
 /** @param {string} explication @returns {Comparaison} */
 const soutient = (explication) => ({ relation: "soutient", explication });
