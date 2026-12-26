@@ -3,7 +3,7 @@
 
 /** @typedef {{ id: string, texte: string }} Paragraphe */
 /** @typedef {{ texte: string, parts: { id: string, debut: number, fin: number }[] }} Lot */
-/** @typedef {{ passageId: string, debut: number, fin: number, avant: string, message: string, propositions: string[], regle: string, categorie: string }} Signalement */
+/** @typedef {{ passageId: string, debut: number, fin: number, avant: string, message: string, propositions: string[], regle: string, categorie: string, orthographe: boolean }} Signalement */
 
 const SEPARATEUR = "\n\n";
 
@@ -30,7 +30,7 @@ export function lots(paragraphes, max) {
 /**
  * Rend à chaque paragraphe les signalements d'un envoi. Ceux qui chevauchent deux paragraphes sont écartés.
  * @param {Lot} lot
- * @param {{ offset: number, length: number, message?: string, shortMessage?: string, replacements?: { value?: string }[], rule?: { id?: string, category?: { name?: string } } }[]} matches
+ * @param {{ offset: number, length: number, message?: string, shortMessage?: string, replacements?: { value?: string }[], rule?: { id?: string, issueType?: string, category?: { name?: string } } }[]} matches
  * @returns {Signalement[]}
  */
 export function repartir(lot, matches) {
@@ -48,6 +48,8 @@ export function repartir(lot, matches) {
       propositions: (m.replacements ?? []).map((r) => r.value ?? "").filter((v, i, t) => v !== "" && t.indexOf(v) === i).slice(0, 4),
       regle: m.rule?.id ?? "",
       categorie: m.rule?.category?.name ?? "",
+      // Mot inconnu du dictionnaire du service, par opposition à une règle de grammaire.
+      orthographe: m.rule?.issueType === "misspelling" || /SPELL|MORFOLOGIK/i.test(m.rule?.id ?? ""),
     });
   }
   return signalements.sort((a, b) => (a.passageId === b.passageId ? a.debut - b.debut : 0));
@@ -65,4 +67,38 @@ export function decaler(signalements, applique, remplacement) {
     if (s.debut < applique.fin) return [];
     return [{ ...s, debut: s.debut + ecart, fin: s.fin + ecart }];
   });
+}
+
+const cle = (/** @type {string} */ mot) => mot.normalize("NFC").toLocaleLowerCase("fr");
+
+/**
+ * Les noms propres du livre : ceux de la bible, et tout mot à majuscule qui revient au moins trois fois.
+ * Un nom récurrent n'est pas une faute de frappe : l'auteur l'a écrit ainsi partout.
+ * @param {string[]} textes Tous les paragraphes du livre. @param {string[]} connus Noms tirés de la bible.
+ * @returns {Set<string>}
+ */
+export function nomsPropres(textes, connus) {
+  /** @type {Map<string, number>} */
+  const compte = new Map();
+  for (const texte of textes) for (const [mot] of texte.matchAll(/\p{Lu}[\p{L}\p{M}'’-]+/gu)) compte.set(mot, (compte.get(mot) ?? 0) + 1);
+  const noms = new Set(connus.flatMap((n) => n.split(/[\s-]+/)).filter((n) => n.length > 1).map(cle));
+  for (const [mot, n] of compte) if (n >= 3) noms.add(cle(mot));
+  return noms;
+}
+
+/**
+ * Écarte les mots du dictionnaire du livre et les noms propres récurrents. Seuls les mots signalés comme inconnus
+ * sont concernés : une faute d'accord sur un nom reste signalée.
+ * @param {Signalement[]} signalements @param {{ dictionnaire: string[], noms: Set<string> }} connus
+ */
+export function filtrer(signalements, { dictionnaire, noms }) {
+  const mots = new Set(dictionnaire.map(cle));
+  /** @type {{ gardes: Signalement[], dictionnaire: number, noms: number }} */
+  const tri = { gardes: [], dictionnaire: 0, noms: 0 };
+  for (const s of signalements) {
+    if (s.orthographe && mots.has(cle(s.avant))) tri.dictionnaire++;
+    else if (s.orthographe && /^\p{Lu}/u.test(s.avant) && noms.has(cle(s.avant))) tri.noms++;
+    else tri.gardes.push(s);
+  }
+  return tri;
 }

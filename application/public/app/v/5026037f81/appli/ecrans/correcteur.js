@@ -1,8 +1,8 @@
 // Orthographe et grammaire du chapitre, par LanguageTool. Rien n'est envoyé avant l'accord de l'auteur,
 // et aucune correction n'est appliquée sans son clic.
 import { api, ErreurApi } from "../api.js";
-import { decaler, lots, repartir } from "../livre/correcteur.js";
-import { h, ouvrirDialogue, remplir } from "../noyau/dom.js";
+import { decaler, filtrer, lots, nomsPropres, repartir } from "../livre/correcteur.js";
+import { h, ouvrirDialogue, remplir, signaler } from "../noyau/dom.js";
 
 /** @typedef {import("../livre/correcteur.js").Signalement} Signalement */
 /** @typedef {{ mode: "absent" | "direct" | "serveur", adresse: string | null, caracteresMax: number }} Service */
@@ -38,9 +38,9 @@ async function interroger(service, texte, langue) {
 
 /**
  * @param {import("../livre/livre.js").Livre} livre
- * @param {{ titre: string, passages: () => { id: string, texte: string }[], montrer: (passageId: string) => void, alaFermeture?: () => void }} options
+ * @param {{ titre: string, passages: () => { id: string, texte: string }[], textesDuLivre: () => string[], montrer: (passageId: string) => void, alaFermeture?: () => void }} options
  */
-export function ouvrirCorrecteur(livre, { titre, passages, montrer, alaFermeture }) {
+export function ouvrirCorrecteur(livre, { titre, passages, textesDuLivre, montrer, alaFermeture }) {
   let ferme = false;
   ouvrirDialogue({ titre: "Orthographe et grammaire", large: true, alaFermeture: () => { ferme = true; alaFermeture?.(); } }, (fermer) => {
     /** @type {Service | undefined} */
@@ -48,6 +48,11 @@ export function ouvrirCorrecteur(livre, { titre, passages, montrer, alaFermeture
     /** @type {Signalement[]} */
     let signalements = [];
     let corriges = 0;
+    /** Noms propres du livre, relevés une fois par vérification. @type {Set<string>} */
+    let noms = new Set();
+    const dictionnaire = () => livre.projet.dictionnaire ?? [];
+    /** @param {string[]} mots */
+    const garderDictionnaire = (mots) => livre.modifierProjet({ dictionnaire: mots }).then(lister, signaler);
     const corps = h("div", { class: "correcteur" });
     const etat = h("p", { role: "status" });
 
@@ -64,11 +69,14 @@ export function ouvrirCorrecteur(livre, { titre, passages, montrer, alaFermeture
 
     async function verifier() {
       if (!service) return;
+      // La dernière frappe rejoint le livre avant l'envoi : le texte vérifié est celui de l'écran.
+      livre.vider();
       const envois = lots(passages(), service.caracteresMax);
       remplir(corps, etat, h("progress", { max: Math.max(1, envois.length), value: 0, "aria-label": "Avancement de la vérification" }));
       const barre = /** @type {HTMLProgressElement} */ (corps.querySelector("progress"));
       signalements = [];
       corriges = 0;
+      noms = nomsPropres(textesDuLivre(), livre.projet.personnages.flatMap((p) => [p.prenom ?? "", p.nom ?? ""]));
       try {
         for (const [i, lot] of envois.entries()) {
           etat.textContent = envois.length > 1 ? `Vérification, partie ${i + 1} sur ${envois.length}…` : "Vérification…";
@@ -100,6 +108,8 @@ export function ouvrirCorrecteur(livre, { titre, passages, montrer, alaFermeture
         const texte = livre.moteur.passage(s.passageId).texte;
         livre.reecrire(s.passageId, texte.slice(0, s.debut) + remplacement + texte.slice(s.fin));
       }
+      // La frappe de l'éditeur rejoint le livre tout de suite : les extraits affichés et les positions suivantes en dépendent.
+      livre.vider();
       signalements = decaler(signalements, s, remplacement);
       corriges++;
       lister();
@@ -107,11 +117,18 @@ export function ouvrirCorrecteur(livre, { titre, passages, montrer, alaFermeture
 
     function lister() {
       signalements = signalements.filter(intact);
-      etat.textContent = signalements.length === 0
+      const tri = filtrer(signalements, { dictionnaire: dictionnaire(), noms });
+      const visibles = tri.gardes;
+      const ecartes = [tri.noms && `${tri.noms} nom${tri.noms > 1 ? "s" : ""} propre${tri.noms > 1 ? "s" : ""} récurrent${tri.noms > 1 ? "s" : ""}`, tri.dictionnaire && `${tri.dictionnaire} mot${tri.dictionnaire > 1 ? "s" : ""} de votre dictionnaire`].filter(Boolean);
+      etat.textContent = visibles.length === 0
         ? (corriges ? `Plus rien à signaler : ${corriges} correction${corriges > 1 ? "s" : ""} appliquée${corriges > 1 ? "s" : ""}.` : "Aucune faute signalée dans ce chapitre.")
-        : `${signalements.length} signalement${signalements.length > 1 ? "s" : ""}${corriges ? `, ${corriges} correction${corriges > 1 ? "s" : ""} appliquée${corriges > 1 ? "s" : ""}` : ""}.`;
+        : `${visibles.length} signalement${visibles.length > 1 ? "s" : ""}${corriges ? `, ${corriges} correction${corriges > 1 ? "s" : ""} appliquée${corriges > 1 ? "s" : ""}` : ""}.`;
       remplir(corps, etat,
-        h("ol", { class: "signalements" }, signalements.map((s) => {
+        ecartes.length > 0 && h("p", { class: "aide" }, `Non signalé${tri.noms + tri.dictionnaire > 1 ? "s" : ""} : ${ecartes.join(" et ")}.`),
+        h("ol", { class: "signalements" }, visibles.map((s) => {
+          const libre = h("input", { type: "text", value: s.avant, "aria-label": `Autre correction pour « ${s.avant} »`, spellcheck: true,
+            onkeydown: (/** @type {KeyboardEvent} */ e) => { if (e.key === "Enter") { e.preventDefault(); corrigerLibrement(); } } });
+          const corrigerLibrement = () => { if (libre.value.trim() && libre.value !== s.avant) appliquer(s, libre.value); };
           const texte = livre.moteur.passage(s.passageId).texte;
           const [avant, apres] = [texte.slice(Math.max(0, s.debut - 60), s.debut), texte.slice(s.fin, s.fin + 60)];
           return h("li", null,
@@ -120,8 +137,16 @@ export function ouvrirCorrecteur(livre, { titre, passages, montrer, alaFermeture
             h("div", { class: "actions" },
               s.propositions.map((p) => h("button", { type: "button", "aria-label": `Remplacer « ${s.avant} » par « ${p} »`, onclick: () => appliquer(s, p) }, p)),
               h("button", { type: "button", class: "discret", onclick: () => { signalements = signalements.filter((x) => x !== s); lister(); } }, "Ignorer"),
-              h("button", { type: "button", class: "discret", onclick: () => { fermer(); montrer(s.passageId); } }, "Voir le passage")));
+              h("button", { type: "button", class: "discret", onclick: () => { fermer(); montrer(s.passageId); } }, "Voir le passage"),
+              // Un mot inconnu du service, mais voulu : il ne sera plus signalé nulle part dans ce livre.
+              s.orthographe && h("button", { type: "button", class: "discret", "aria-label": `Ajouter « ${s.avant} » au dictionnaire du livre`,
+                onclick: () => void garderDictionnaire([...new Set([...dictionnaire(), s.avant])]) }, "Ajouter au dictionnaire")),
+            h("div", { class: "correction-libre" }, libre, h("button", { type: "button", class: "discret", onclick: corrigerLibrement }, "Remplacer par ce texte")));
         })),
+        dictionnaire().length > 0 && h("details", { class: "dictionnaire" },
+          h("summary", null, `Dictionnaire du livre : ${dictionnaire().length} mot${dictionnaire().length > 1 ? "s" : ""}`),
+          h("ul", null, dictionnaire().map((mot) => h("li", null, mot, " ",
+            h("button", { type: "button", class: "icone discret", "aria-label": `Retirer « ${mot} » du dictionnaire`, onclick: () => void garderDictionnaire(dictionnaire().filter((m) => m !== mot)) }, "✕"))))),
         h("p", { class: "boutons" },
           h("button", { type: "button", class: "discret", onclick: () => void verifier() }, "Vérifier à nouveau"),
           h("button", { type: "button", class: "discret", onclick: () => fermer() }, "Fermer")));

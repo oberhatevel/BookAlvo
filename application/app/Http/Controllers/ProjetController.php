@@ -70,6 +70,7 @@ class ProjetController extends Controller
             'couverture.description' => 'required_with:couverture.svg|string|max:500', 'couverture.creeLe' => 'required_with:couverture|date',
             'couverture.imageId' => ['sometimes', 'uuid', Rule::exists('images', 'id')->where('projet_id', $projet)],
             'couverture.svg' => ['sometimes', 'string', fn ($a, $v, $echec) => is_string($v) && ! Illustration::sure($v) && $echec("Cette illustration n'est pas acceptée.")],
+            'dictionnaire' => 'sometimes|list|max:2000', 'dictionnaire.*' => 'required|string|min:1|max:60|distinct',
             'intensites.*.analyseLe' => 'required|date', 'intensites.*.mesures' => 'present|list|max:5000',
             'intensites.*.mesures.*.passageId' => 'required|uuid', 'intensites.*.mesures.*.empreinte' => 'required|string|max:32',
             'intensites.*.mesures.*.action' => 'required|integer|between:0,10', 'intensites.*.mesures.*.emotion' => 'required|integer|between:0,10', 'intensites.*.mesures.*.rythme' => 'sometimes|integer|between:0,10', 'intensites.*.mesures.*.soutenu' => 'sometimes|integer|between:0,10', 'intensites.*.mesures.*.naturel' => 'sometimes|integer|between:0,10',
@@ -106,6 +107,9 @@ class ProjetController extends Controller
                 // L'image de couverture remplacée ne sert plus à rien.
                 DB::table('images')->where(['projet_id' => $projet, 'role' => 'couverture'])
                     ->where('id', '!=', $donnees['couverture']['imageId'] ?? '')->delete();
+            }
+            if (array_key_exists('dictionnaire', $donnees)) {
+                $donnees['dictionnaire'] = $donnees['dictionnaire'] ?: null;
             }
             if (array_key_exists('intensites', $donnees)) {
                 $donnees['intensites'] = $donnees['intensites'] ?: null;

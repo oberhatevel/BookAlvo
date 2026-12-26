@@ -48,7 +48,7 @@ class CorrecteurController extends Controller
             'offset' => (int) ($m['offset'] ?? 0), 'length' => (int) ($m['length'] ?? 0),
             'message' => (string) ($m['message'] ?? ''), 'shortMessage' => (string) ($m['shortMessage'] ?? ''),
             'replacements' => array_slice(array_map(fn ($r) => ['value' => (string) ($r['value'] ?? '')], $m['replacements'] ?? []), 0, 8),
-            'rule' => ['id' => (string) ($m['rule']['id'] ?? ''), 'category' => ['name' => (string) ($m['rule']['category']['name'] ?? '')]],
+            'rule' => ['id' => (string) ($m['rule']['id'] ?? ''), 'issueType' => (string) ($m['rule']['issueType'] ?? ''), 'category' => ['name' => (string) ($m['rule']['category']['name'] ?? '')]],
         ], array_filter($reponse->json('matches'), 'is_array'))];
     }
 }
