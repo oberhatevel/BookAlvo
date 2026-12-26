@@ -5,7 +5,7 @@ import { Editor } from "../bibliotheques/tiptap.js";
 import { etatEnonce } from "../livre/etat.js";
 import { h, signaler } from "../noyau/dom.js";
 import { actualiser as transmettrePassage, reconcilier } from "./reconcilier.js";
-import { cleFautes, cleLecture, cleMarques, cleSections, contexte, depuisEditeur, extensions, versEditeur } from "./schema.js";
+import { cleFautes, cleLecture, cleMarques, cleRecherche, cleSections, contexte, depuisEditeur, extensions, versEditeur } from "./schema.js";
 
 const INTERNE = "bookalvo";
 /** Mises en forme que l'auteur peut poser sur une sélection. */
@@ -197,6 +197,23 @@ export function creerEditeur({ livre, chapitreId, selectionner, sections }) {
           if (actuel && texte) editor.chain().focus().insertContentAt({ from: actuel.from, to: actuel.to }, texte).run();
         },
       };
+    },
+    /** Surligne les occurrences d'un terme ; une chaîne vide retire le surlignage. @param {string} terme */
+    rechercher(terme) {
+      if (!editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(cleRecherche, { terme }).setMeta("addToHistory", false));
+    },
+    /** Fait venir à l'écran la n-ième occurrence surlignée d'un paragraphe, et y place le curseur. @param {string} id @param {number} rang */
+    montrerOccurrence(id, rang) {
+      editor.state.doc.forEach((noeud, position) => {
+        if (noeud.attrs["id"] !== id) return;
+        const trait = cleRecherche.getState(editor.state)?.decorations.find(position, position + noeud.nodeSize)[rang];
+        editor.commands.focus(trait ? trait.to : position + 1, { scrollIntoView: false });
+        requestAnimationFrame(() => {
+          if (editor.isDestroyed) return;
+          const el = trait ? editor.view.domAtPos(trait.from + 1).node : editor.view.nodeDOM(position);
+          (el instanceof HTMLElement ? el : el?.parentElement)?.scrollIntoView({ block: "center" });
+        });
+      });
     },
     /** Surligne un paragraphe et le fait venir à l'écran, sans déplacer le curseur ; null retire le surlignage. @param {string | null} id */
     lire(id) {

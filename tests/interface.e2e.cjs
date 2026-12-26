@@ -701,6 +701,23 @@ mkdirSync(DOSSIER, { recursive: true });
     // Le volet des chapitres reste en place quand le texte défile.
     assert.equal(await page.locator(".colonne.gauche").evaluate((e) => getComputedStyle(e).position), "sticky");
     await capture("6c-compteur");
+    // Recherche dans le texte : sans majuscules ni accents, résultats dans tout le livre, occurrences surlignées.
+    const motCherche = (await editeur.locator("p").first().innerText()).match(/\p{L}{4,}/u)[0];
+    await editeur.locator("p").first().click();
+    await page.keyboard.press("Alt+f");
+    await page.waitForFunction(() => document.activeElement?.id === "recherche-texte");
+    await page.keyboard.type(motCherche.toUpperCase());
+    await page.locator(".recherche-texte").getByText(/résultats? dans le livre/).waitFor();
+    assert.ok(await editeur.locator(".trouve").count() >= 1, "les occurrences du chapitre sont surlignées");
+    assert.equal((await page.locator(".resultats-recherche mark").first().innerText()).toLowerCase(), motCherche.toLowerCase());
+    await capture("6d-recherche");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.activeElement?.closest(".manuscrit"));
+    await page.getByLabel("Rechercher dans le texte").fill("zzzzqq");
+    await page.locator(".recherche-texte").getByText("Aucun résultat pour « zzzzqq ».").waitFor();
+    assert.equal(await editeur.locator(".trouve").count(), 0);
+    await page.getByLabel("Rechercher dans le texte").fill("");
+    await page.waitForFunction(() => !document.querySelector(".recherche-texte .note")?.textContent);
     assert.equal(await page.locator(".sections-detaillees details[open]").count(), 0);
     // À gauche, les mêmes sections, aux mêmes couleurs.
     assert.deepEqual(await page.locator(".sections-du-chapitre .lien-section").evaluateAll((l) => l.map((b) => /couleur-\d/.exec(b.className)[0])), ["couleur-1", "couleur-2"]);
@@ -1198,6 +1215,11 @@ mkdirSync(DOSSIER, { recursive: true });
     await interactions.getByText("[Simulation] Une relation tendue, qui s'apaise.").first().waitFor();
     await interactions.getByText(/^Dernier échange sur \d+ · chapitre/).waitFor();
     await interactions.getByText("[Simulation] Ils se parlent.").first().waitFor();
+    // L'auteur corrige un résumé de l'IA.
+    await interactions.getByRole("button", { name: /^Modifier le résumé du chapitre/ }).first().click();
+    await dialogue.getByLabel("Résumé").fill("Elles s'évitent depuis l'enterrement.");
+    await bouton("Enregistrer", dialogue).click();
+    await interactions.getByText("Elles s'évitent depuis l'enterrement.").waitFor();
     await capture("7d-interactions");
     await interactions.getByRole("link", { name: "Ouvrir ce paragraphe" }).click();
     await page.waitForURL(/\/ecrire\/[0-9a-f-]+#[0-9a-f-]+$/);

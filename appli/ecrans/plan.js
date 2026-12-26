@@ -26,14 +26,15 @@ export function plan(livre) {
     formulaire({
       libelle: "Enregistrer",
       annuler: fermer,
-      envoyer: ({ titre = "", objectif, etat }) => {
-        if (edite) livre.modifierChapitre(edite.id, { titre: titre.trim(), objectif: objectif?.trim() || null, etat: /** @type {Chapitre["etat"]} */ (etat) });
+      envoyer: ({ titre = "", objectif, etat, resume }) => {
+        if (edite) livre.modifierChapitre(edite.id, { titre: titre.trim(), objectif: objectif?.trim() || null, resume: resume?.trim() || null, etat: /** @type {Chapitre["etat"]} */ (etat) });
         else livre.ajouterChapitre(titre.trim(), objectif?.trim() || null);
         fermer();
       },
     },
       champ({ libelle: "Titre", nom: "titre", requis: true, max: 255, valeur: edite?.titre ?? "" }),
       champ({ libelle: "Ce que le chapitre doit accomplir", nom: "objectif", lignes: 4, max: 10000, valeur: edite?.objectif ?? "" }),
+      edite && champ({ libelle: "Résumé du chapitre", nom: "resume", lignes: 4, max: 5000, valeur: edite.resume ?? "", aide: "Écrit par vous ou proposé par l'IA. Il sert de contexte quand l'IA rédige les chapitres suivants." }),
       edite && h("div", { class: "champ" },
         h("label", { for: "etat-chapitre" }, "Avancement"),
         h("select", { id: "etat-chapitre", name: "etat" }, Object.entries(ETATS).map(([v, l]) => h("option", { value: v, selected: v === edite.etat }, l))),

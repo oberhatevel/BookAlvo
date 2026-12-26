@@ -2,6 +2,7 @@
 /** @import { Forme, Passage } from "../../src/index.js" */
 /** @import { JSONContent, NoeudPM } from "../bibliotheques/tiptap.js" */
 /** @import { Marque, Paragraphe } from "../types.d.ts" */
+import { occurrences } from "../livre/recherche.js";
 import { Bold, Decoration, DecorationSet, Extension, Italic, Mark, Node, Placeholder, Plugin, PluginKey, Text, UndoRedo } from "../bibliotheques/tiptap.js";
 
 /** Le livre affiché : sert à former l'adresse de ses images. */
@@ -136,6 +137,42 @@ const Fautes = Extension.create({
   },
 });
 
+/** @type {PluginKey<{ terme: string, decorations: DecorationSet }>} */
+export const cleRecherche = new PluginKey("recherche");
+
+/** Surligne les occurrences du terme cherché. Rien n'est écrit dans le texte ; le surlignage suit la frappe. */
+const Recherche = Extension.create({
+  name: "recherche",
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: cleRecherche,
+        state: {
+          init: () => ({ terme: "", decorations: DecorationSet.empty }),
+          apply(tr, /** @type {{ terme: string, decorations: DecorationSet }} */ etat) {
+            /** @type {{ terme: string } | undefined} */
+            const demande = tr.getMeta(cleRecherche);
+            if (!demande && !tr.docChanged) return etat;
+            const terme = demande ? demande.terme : etat.terme;
+            if (!terme.trim()) return { terme: "", decorations: DecorationSet.empty };
+            /** @type {Decoration[]} */
+            const decorations = [];
+            tr.doc.forEach((noeud, position) => {
+              if (!noeud.isTextblock) return;
+              // Une image ou un saut compte pour un caractère, comme dans le document.
+              for (const o of occurrences(noeud.textBetween(0, noeud.content.size, undefined, "\ufffc"), terme)) {
+                decorations.push(Decoration.inline(position + 1 + o.debut, position + 1 + o.fin, { class: "trouve" }));
+              }
+            });
+            return { terme, decorations: DecorationSet.create(tr.doc, decorations) };
+          },
+        },
+        props: { decorations: (etat) => cleRecherche.getState(etat)?.decorations },
+      }),
+    ];
+  },
+});
+
 const Barre = Mark.create({ name: "barre", parseHTML: () => [{ tag: "s" }, { tag: "del" }, { tag: "strike" }], renderHTML: () => ["s", 0] });
 const Souligne = Mark.create({
   name: "souligne", parseHTML: () => [{ tag: "u" }], renderHTML: () => ["u", 0],
@@ -240,6 +277,7 @@ export const extensions = [
   Placeholder.configure({ placeholder: "Commencez à écrire, ou collez votre texte." }),
   Marques,
   Fautes,
+  Recherche,
   Sections,
   Lecture,
 ];
