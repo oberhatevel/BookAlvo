@@ -43,6 +43,12 @@ export function mentions(texte, elements) {
   return [...vues.values()];
 }
 
+/** Ouvre la fiche résumée d'un personnage. @param {Livre} livre @param {Personnage} p */
+export function montrerPersonnage(livre, p) {
+  const nom = [p.prenom, p.nom].filter(Boolean).join(" ");
+  montrerElement({ cles: [], mot: nom, nom, genre: "Personnage", personnage: p }, livre);
+}
+
 /** @param {ReturnType<typeof elementsCitables>[number]} e @param {Livre} livre */
 function montrerElement(e, livre) {
   const p = e.personnage;
