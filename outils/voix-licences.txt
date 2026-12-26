@@ -1,0 +1,23 @@
+Voix embarquées de BookAlvo
+===========================
+
+Ces fichiers servent à lire un texte à voix haute dans le navigateur. Le son est calculé sur votre appareil.
+Ils sont distribués tels quels, sans modification, sous les licences de leurs auteurs.
+
+piper_phonemize.js, piper_phonemize.wasm, piper_phonemize.data
+  Transformation du texte en phonèmes. Construit à partir de piper-phonemize (MIT) et d'espeak-ng.
+  espeak-ng est distribué sous licence GNU GPL version 3 ou ultérieure : https://www.gnu.org/licenses/gpl-3.0.html
+  Code source : https://github.com/rhasspy/espeak-ng et https://github.com/rhasspy/piper-phonemize
+  Construction pour le navigateur : https://github.com/diffusion-studio/piper-wasm (paquet @diffusionstudio/piper-wasm 1.0.0)
+
+ort.wasm.min.js, ort-wasm-simd.wasm, ort-wasm.wasm
+  ONNX Runtime Web 1.18.0, licence MIT. https://github.com/microsoft/onnxruntime
+
+piper-fr-siwis-medium.onnx, piper-fr-siwis-medium.json
+  Voix française du projet Piper (MIT), https://github.com/rhasspy/piper
+  Entraînée sur le corpus SIWIS French Speech Synthesis Database, licence CC BY 4.0.
+  https://datashare.is.ed.ac.uk/handle/10283/2353
+
+kokoro-v1.0.int8.onnx, kokoro-ff_siwis.bin, kokoro-vocab.json
+  Modèle Kokoro-82M v1.0 et sa voix française, licence Apache 2.0. https://huggingface.co/hexgrad/Kokoro-82M
+  Fichiers publiés par https://github.com/thewh1teagle/kokoro-onnx et par le paquet kokoro-js 1.2.1.

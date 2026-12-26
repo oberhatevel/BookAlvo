@@ -178,6 +178,7 @@ export function ecrire(livre) {
       passages: () => livre.moteur.passagesDuChapitre(livre.id, chapitreId).filter((p) => p.forme?.style !== "image" && p.texte.trim()).map((p) => ({ id: p.id, texte: p.texte })),
       depart: () => ({ passageId: selection.texte.trim() ? selection.passageId : passageId, selection: selection.texte }),
       surligner: (id) => editeur.lire(id),
+      titre: () => livre.chapitres.find((c) => c.id === chapitreId)?.titre ?? "chapitre",
     });
 
     /** @param {boolean} actif */

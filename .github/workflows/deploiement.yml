@@ -69,6 +69,9 @@ jobs:
           if git diff --cached --quiet; then echo "Aucun changement à publier."; exit 0; fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Site compilé depuis $GITHUB_SHA"
           git push origin deploiement
+      # Hors de la branche « deploiement » : près de 200 Mo de fichiers binaires n'ont pas leur place dans Git.
+      - name: Récupérer les voix embarquées
+        run: outils/voix.sh "$RUNNER_TEMP/site/application/public/voix"
       - name: Mettre en ligne chez OVH
         env:
           OVH_FTP_HOTE: ${{ secrets.OVH_FTP_HOTE }}

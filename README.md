@@ -64,6 +64,8 @@ npm install && npm run appli
 
 `appli/` contient l'application en JavaScript, sans framework ni compilation. `appli/assembler.py` la copie dans `api/public/app`, avec le moteur (`src/`) et la charte : Laravel la sert à l'adresse <http://127.0.0.1:8000/app/>. Relancer `npm run appli` après chaque modification. Les fichiers vont dans un dossier au nom de leur version (`app/v/<version>/`) : une mise en ligne n'écrase aucun fichier en service, la page d'entrée `app/index.html` part en dernier, et la version précédente reste en place une mise en ligne de plus.
 
+**Voix embarquées.** `outils/voix.sh` récupère dans `api/public/voix` (environ 200 Mo, hors Git) les voix calculées dans le navigateur : Piper pour la lecture à voix haute quand la voix Google du navigateur manque, Kokoro pour le fichier audio d'un chapitre. Aucun texte n'est envoyé. La phonétisation repose sur espeak-ng (GPL-3.0) : sa licence et ses sources sont indiquées dans `/voix/LICENCES.txt`, servi avec les fichiers. Sans ces fichiers, l'application se rabat sur les voix de l'appareil.
+
 Les bibliothèques (Tiptap, docx, Mammoth, PDF.js) sont des fichiers prêts à servir dans `appli/bibliotheques/`. `npm run bibliotheques` les reconstruit, seulement pour changer de version.
 
 Les parcours dans un vrai navigateur nécessitent Playwright et `BOOKALVO_IA=simule` :

@@ -550,9 +550,16 @@ body:not(.en-concentration) .lecture-roue { display: none; }
 
 /* Lecture à voix haute : barre flottante en bas de l'écran. */
 .barre-voix { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 6; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
-  width: max-content; max-width: calc(100vw - 16px); padding: 8px; background: var(--ba-surface); color: var(--ba-ink); border: 1px solid var(--ba-edge); border-radius: var(--ba-radius); box-shadow: 0 12px 32px rgb(0 0 0 / .25); }
+  width: max-content; max-width: min(38rem, calc(100vw - 16px)); padding: 8px; background: var(--ba-surface); color: var(--ba-ink); border: 1px solid var(--ba-edge); border-radius: var(--ba-radius); box-shadow: 0 12px 32px rgb(0 0 0 / .25); }
 .barre-voix[hidden] { display: none; }
 .barre-voix .icone { width: var(--ba-target); min-height: var(--ba-target); padding: 0; justify-content: center; font-size: 1rem; line-height: 1; }
 .barre-voix select { min-height: var(--ba-target); width: auto; max-width: 11rem; flex: 0 1 auto; }
 .barre-voix .aide { flex-basis: 100%; margin: 0; text-align: center; font-size: .875rem; color: var(--ba-muted); }
 .atelier.concentration .commandes > .pour-voix:not([hidden]) { display: inline-flex; position: fixed; top: 116px; right: 16px; z-index: 5; width: var(--ba-target); padding: 0; justify-content: center; border-radius: 50%; border-color: var(--ba-line); background: var(--ba-surface); color: var(--ba-ink); font-size: 1.25rem; line-height: 1; }
+.barre-voix .invite-voix { flex: 0 0 100%; display: grid; gap: 8px; padding: 4px 8px 8px; }
+.barre-voix .invite-voix[hidden], .barre-voix .aide[hidden], .barre-voix button[hidden], .barre-voix select[hidden] { display: none; }
+.barre-voix .invite-voix .boutons { display: flex; flex-wrap: wrap; gap: 8px; }
+.barre-voix .invite-voix p { margin: 0; }
+.audio-chapitre { display: grid; gap: 12px; }
+.audio-chapitre progress { width: 100%; height: 12px; accent-color: var(--ba-action); }
+.audio-chapitre audio { width: 100%; }

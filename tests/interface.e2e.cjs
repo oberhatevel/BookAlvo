@@ -832,11 +832,44 @@ mkdirSync(DOSSIER, { recursive: true });
     await page.evaluate(() => window.__sansGoogle());
     await barreVoix.getByRole("button", { name: "Fermer la lecture à voix haute" }).click();
     await page.keyboard.press("Alt+l");
-    await barreVoix.getByText("une voix de cet appareil la remplace").waitFor();
-    assert.deepEqual(await barreVoix.getByLabel("Voix", { exact: true }).locator("option").allInnerTexts(), ["Thomas", "Aline (en ligne)"]);
-    const secours = await page.evaluate(() => window.__dits[window.__dits.length - 1].voix);
-    assert.equal(secours, "fr-locale");
-    await barreVoix.getByRole("button", { name: "Arrêter la lecture" }).click();
+    if ((await page.request.head(`${BASE}/voix/LICENCES.txt`)).ok()) {
+      // Voix naturelle embarquée (installée par outils/voix.sh) : proposée d'abord, téléchargée seulement si l'auteur l'accepte.
+      assert.deepEqual(await barreVoix.getByLabel("Voix", { exact: true }).locator("option").allInnerTexts(), ["Voix naturelle BookAlvo", "Thomas", "Aline (en ligne)"]);
+      const avant = await page.evaluate(() => window.__dits.length);
+      await barreVoix.getByRole("button", { name: "Utiliser la voix de l'appareil" }).click();
+      await page.waitForFunction((n) => window.__dits.length > n, avant);
+      assert.equal(await page.evaluate(() => window.__dits[window.__dits.length - 1].voix), "fr-locale");
+      await barreVoix.getByRole("button", { name: "Arrêter la lecture" }).click();
+      // Choisie dans la liste, puis acceptée : la voix est calculée ici, sans passer par la voix du navigateur.
+      await barreVoix.getByLabel("Voix", { exact: true }).selectOption({ label: "Voix naturelle BookAlvo" });
+      await barreVoix.getByRole("button", { name: "Lire à voix haute" }).click();
+      await capture("7a1-voix-invite");
+      const ditsAvant = await page.evaluate(() => window.__dits.length);
+      await barreVoix.getByRole("button", { name: "Télécharger la voix" }).click();
+      await page.locator(".manuscrit .en-lecture").waitFor({ timeout: 60000 });
+      await barreVoix.getByText("Voix naturelle BookAlvo : calculée sur cet appareil").waitFor({ timeout: 60000 });
+      await barreVoix.getByRole("button", { name: "Lire à voix haute" }).waitFor({ timeout: 120000 });
+      assert.equal(await page.evaluate(() => window.__dits.length), ditsAvant, "la voix du navigateur n'a pas servi");
+      assert.equal(await barreVoix.getByText("n'a pas pu être préparée").count(), 0);
+      // Fichier audio du chapitre, par la voix Kokoro.
+      await barreVoix.getByRole("button", { name: "Fichier audio…" }).click();
+      await dialogue.getByRole("button", { name: "Générer le fichier audio" }).click();
+      await dialogue.getByText("Fichier prêt").waitFor({ timeout: 300000 });
+      const [wav] = await Promise.all([page.waitForEvent("download"), dialogue.getByRole("link", { name: "Télécharger le fichier (WAV)" }).click()]);
+      const son = require("node:fs").readFileSync(await wav.path());
+      assert.equal(son.subarray(0, 4).toString(), "RIFF");
+      assert.ok(son.length > 24000 * 2 * 3, `fichier audio de ${son.length} octets`);
+      let energie = 0;
+      for (let i = 44; i + 1 < son.length; i += 2) energie += Math.abs(son.readInt16LE(i));
+      assert.ok(energie / (son.length / 2) > 300, "le fichier audio n'est pas du silence");
+      await capture("7a1-audio");
+      await dialogue.getByRole("button", { name: "Fermer" }).last().click();
+      console.log("- voix embarquées : Piper en direct après accord, fichier audio Kokoro");
+    } else {
+      await barreVoix.getByText("Voix de cet appareil.").waitFor();
+      assert.equal(await page.evaluate(() => window.__dits[window.__dits.length - 1].voix), "fr-locale");
+      await barreVoix.getByRole("button", { name: "Arrêter la lecture" }).click();
+    }
     await barreVoix.getByRole("button", { name: "Fermer la lecture à voix haute" }).click();
     await barreVoix.waitFor({ state: "hidden" });
     assert.equal(await page.getByRole("button", { name: "Écouter" }).getAttribute("aria-pressed"), "false");
