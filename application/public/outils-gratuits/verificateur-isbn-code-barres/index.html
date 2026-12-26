@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vérificateur d&#x27;ISBN et générateur de code-barres | BookAlvo</title>
+<meta name="description" content="Vérifiez qu&#x27;un ISBN à 10 ou 13 chiffres est cohérent, convertissez-le et téléchargez son code-barres EAN-13 en SVG pour votre quatrième de couverture.">
+<link rel="canonical" href="https://bookalvo.com/outils-gratuits/verificateur-isbn-code-barres/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BookAlvo">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Vérificateur d&#x27;ISBN et générateur de code-barres | BookAlvo">
+<meta property="og:description" content="Vérifiez qu&#x27;un ISBN à 10 ou 13 chiffres est cohérent, convertissez-le et téléchargez son code-barres EAN-13 en SVG pour votre quatrième de couverture.">
+<meta property="og:url" content="https://bookalvo.com/outils-gratuits/verificateur-isbn-code-barres/">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#151F31">
+<link rel="icon" href="/site/icone.svg?v=6545e3d240" type="image/svg+xml">
+<link rel="stylesheet" href="/site/bookalvo.css?v=6545e3d240">
+<link rel="stylesheet" href="/site/site.css?v=6545e3d240">
+<script type="module" src="/site/outils/isbn.js?v=6545e3d240"></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Vérificateur d'ISBN et code-barres", "url": "https://bookalvo.com/outils-gratuits/verificateur-isbn-code-barres/", "description": "Vérifiez qu'un ISBN à 10 ou 13 chiffres est cohérent, convertissez-le et téléchargez son code-barres EAN-13 en SVG pour votre quatrième de couverture.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Tout navigateur récent", "inLanguage": "fr", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
+</head>
+<body class="ba">
+<a class="evitement" href="#contenu">Aller au contenu</a>
+<header class="entete">
+  <div class="largeur">
+    <a class="logo" href="/"><img src="/site/logo.svg?v=6545e3d240" alt="BookAlvo" width="148" height="36"></a>
+    <nav aria-label="Navigation principale">
+      <ul>
+        <li class="facultatif"><a href="/#fonctionnalites">Fonctionnalités</a></li>
+        <li class="facultatif"><a href="/#tarifs">Tarifs</a></li>
+        <li><a href="/outils-gratuits/" aria-current="page">Outils gratuits</a></li>
+        <li><a href="/app/">Connexion</a></li>
+        <li><a class="ba-btn primary" href="/app/">Créer mon livre</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="contenu">
+<div class="largeur section">
+<nav class="fil" aria-label="Fil d'Ariane"><a href="/outils-gratuits/">Outils gratuits</a> <span aria-hidden="true">›</span> <span>Vérificateur d&#x27;ISBN et code-barres</span></nav>
+<h1>Vérificateur d’ISBN et générateur de code-barres</h1>
+<p class="chapo">Saisissez l’ISBN de votre livre. L’outil contrôle sa cohérence et dessine le code-barres à placer en quatrième de couverture. Rien n’est envoyé.</p>
+<div class="outil">
+  <form class="panneau" id="formulaire">
+    <h2>Votre ISBN</h2>
+    <div class="champ"><label for="isbn">ISBN</label><input class="ba-input" id="isbn" inputmode="text" autocomplete="off" spellcheck="false" placeholder="978-2-…" aria-describedby="aide-isbn"><p class="aide" id="aide-isbn">Avec ou sans tirets. Les anciens ISBN à 10 chiffres sont convertis.</p></div>
+  </form>
+  <section class="panneau" aria-labelledby="titre-controle">
+    <h2 id="titre-controle">Contrôle</h2>
+    <div aria-live="polite"><p id="etat"></p><p id="message"></p></div>
+    <div class="code-barres" id="code" hidden></div>
+    <p class="boutons" id="actions" hidden><button class="ba-btn primary" type="button" id="telecharger">Télécharger le code-barres (SVG)</button><button class="ba-btn" type="button" id="copier">Copier l’ISBN</button></p>
+    <p class="aide" id="annonce" role="status"></p>
+  </section>
+</div>
+<div class="texte">
+  <h2>Ce que l’outil vérifie, et ce qu’il ne vérifie pas</h2>
+  <p>Le dernier chiffre d’un ISBN est une clé calculée à partir des douze premiers. L’outil refait ce calcul : il repère ainsi un chiffre faux ou deux chiffres inversés. Il ne sait pas si l’ISBN vous a bien été attribué, ni à quel livre il correspond : seule l’agence qui l’a délivré le sait.</p>
+  <h2>Obtenir un ISBN en France</h2>
+  <ul>
+    <li>L’AFNIL attribue les ISBN aux éditeurs et aux auteurs auto-édités établis en France.</li>
+    <li>Chaque édition a le sien : le livre imprimé et le livre numérique portent deux ISBN différents.</li>
+    <li>Un livre vendu en librairie doit en porter un ; sur certaines plateformes de vente en ligne, il reste facultatif pour le numérique.</li>
+  </ul>
+  <h2>Placer le code-barres</h2>
+  <p>Le code-barres EAN-13 reprend les treize chiffres de l’ISBN. Placez-le en bas de la quatrième de couverture, en noir sur fond blanc, sans le réduire sous 80 % de sa taille. Plusieurs imprimeurs et plateformes le posent eux-mêmes : vérifiez-le avant de l’ajouter.</p>
+</div>
+</div>
+<section class="largeur section" aria-labelledby="autres-outils"><h2 id="autres-outils">Autres outils gratuits</h2><ul class="cartes"><li class="carte"><h3><a href="/outils-gratuits/verificateur-de-citations/">Vérificateur de citations</a></h3><p>Vérifiez qu&#x27;une citation figure mot pour mot dans le document que vous citez. Sans IA, donc sans invention.</p></li><li class="carte"><h3><a href="/outils-gratuits/calculateur-pages-livre/">Calculateur de pages et de dos</a></h3><p>Combien de pages fera votre manuscrit une fois imprimé, et quelle épaisseur prévoir pour le dos de la couverture.</p></li><li class="carte"><h3><a href="/outils-gratuits/compteur-de-mots/">Compteur de mots et de feuillets</a></h3><p>Mots, signes, feuillets, temps de lecture et mots les plus répétés, sans que votre texte quitte votre navigateur.</p></li><li class="carte"><h3><a href="/outils-gratuits/generateur-plan-de-livre/">Générateur de plan de livre</a></h3><p>Un plan chapitre par chapitre, avec le rôle de chacun et un nombre de mots conseillé, à partir de six modèles.</p></li><li class="carte"><h3><a href="/outils-gratuits/generateur-bibliographie/">Générateur de bibliographie et de notes</a></h3><p>Vos références mises en forme selon ISO 690, APA ou en notes de bas de page, prêtes à coller dans votre manuscrit.</p></li><li class="carte"><h3><a href="/outils-gratuits/calculateur-dos-couverture/">Dos et couverture à plat</a></h3><p>Largeur du dos et dimensions exactes du fichier de couverture à remettre à l&#x27;imprimeur, fonds perdus compris.</p></li><li class="carte"><h3><a href="/outils-gratuits/analyseur-de-style/">Analyseur de style</a></h3><p>Action, émotion, rythme et registre de votre texte, sa place sur la roue Alvo et des pistes de relecture. Rien n&#x27;est envoyé.</p></li><li class="carte"><h3><a href="/outils-gratuits/detecteur-style-artificiel/">Naturel du style</a></h3><p>Une estimation de la part de votre texte qui paraît naturelle, et les paragraphes à relire. Un signal d&#x27;alerte, pas une preuve.</p></li><li class="carte"><h3><a href="/outils-gratuits/fiche-personnage/">Fiche de personnage</a></h3><p>Une fiche à remplir pour chaque personnage, avec son type d&#x27;ennéagramme : ce qu&#x27;il devient sous stress, ce qu&#x27;il révèle quand il va bien.</p></li></ul></section>
+<section class="appel"><div class="largeur"><h2>Un livre entier, et chaque affirmation reliée à sa source</h2><p>BookAlvo réunit le plan, l'écriture, vos sources et les contrôles dans un même atelier.</p><p class="actions"><a class="ba-btn primary" href="/app/">Créer mon livre</a></p></div></section>
+</main>
+<footer class="pied">
+  <div class="largeur">
+    <div>
+      <img src="/site/inverse.svg?v=6545e3d240" alt="" width="148" height="36">
+      <p class="signature">De l’idée au livre.</p>
+    </div>
+    <nav aria-label="Pied de page">
+      <ul>
+        <li><a href="/">Accueil</a></li>
+        <li><a href="/outils-gratuits/">Outils gratuits</a></li>
+        <li><a href="/app/">Ouvrir l’application</a></li>
+        
+      </ul>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

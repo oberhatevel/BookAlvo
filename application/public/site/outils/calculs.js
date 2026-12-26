@@ -439,3 +439,73 @@ export function contexte(source, position, marge = 80) {
     apres: propre(source.slice(position.fin, fin)) + (fin < source.length ? " …" : ""),
   };
 }
+
+// --- Couverture à plat ----------------------------------------------------
+
+/**
+ * Cotes d'une couverture à plat (quatrième, dos, première), en millimètres, fonds perdus compris.
+ * @param {{ largeur: number, hauteur: number, pages: number, epaisseurPage: number, fondPerdu?: number }} livre
+ * @returns {{ dos: number, largeur: number, hauteur: number, pixels: [number, number], titreAuDos: boolean } | null}
+ *   `pixels` : taille de l'image à 300 points par pouce.
+ */
+export function couvertureAPlat({ largeur, hauteur, pages, epaisseurPage, fondPerdu = 3 }) {
+  if (!(largeur > 0) || !(hauteur > 0) || !(pages > 0) || !(epaisseurPage > 0) || fondPerdu < 0) return null;
+  const arrondi = (/** @type {number} */ v) => Math.round(v * 10) / 10;
+  const dos = arrondi(pages * epaisseurPage);
+  const total = { largeur: arrondi(2 * (largeur + fondPerdu) + dos), hauteur: arrondi(hauteur + 2 * fondPerdu) };
+  const px = (/** @type {number} */ mm) => Math.round((mm / 25.4) * 300);
+  // Sous 8 mm, un titre au dos devient illisible et déborde au moindre décalage de pliage.
+  return { dos, ...total, pixels: [px(total.largeur), px(total.hauteur)], titreAuDos: dos >= 8 };
+}
+
+// --- ISBN -----------------------------------------------------------------
+
+/**
+ * Lit un ISBN saisi, à dix ou treize chiffres, et dit ce qui ne va pas.
+ * @param {string} saisie
+ * @returns {{ etat: "vide" | "valide" | "converti" | "invalide", isbn13?: string, message: string }}
+ */
+export function examinerIsbn(saisie) {
+  const net = saisie.replace(/^\s*isbn(?:-1[03])?\s*:?/i, "").replace(/[\s\u00A0\u202F‐-―-]/g, "").toUpperCase();
+  if (!net) return { etat: "vide", message: "Saisissez un ISBN à 13 chiffres, ou un ancien ISBN à 10 chiffres." };
+  const cle13 = (/** @type {string} */ douze) => String((10 - ([...douze].reduce((a, c, i) => a + Number(c) * (i % 2 ? 3 : 1), 0) % 10)) % 10);
+  if (/^\d{9}[\dX]$/.test(net)) {
+    const somme = [...net].reduce((a, c, i) => a + (c === "X" ? 10 : Number(c)) * (10 - i), 0);
+    if (somme % 11 !== 0) return { etat: "invalide", message: "Cet ISBN à 10 chiffres n'est pas cohérent : un chiffre est sans doute faux ou deux chiffres sont inversés." };
+    const douze = `978${net.slice(0, 9)}`;
+    return { etat: "converti", isbn13: douze + cle13(douze), message: "ISBN à 10 chiffres valide. Depuis 2007, c'est sa forme à 13 chiffres qui s'utilise." };
+  }
+  if (/[^\d]/.test(net)) return { etat: "invalide", message: "Un ISBN ne contient que des chiffres, séparés au besoin par des tirets." };
+  if (net.length !== 13) return { etat: "invalide", message: `Un ISBN compte 13 chiffres : celui-ci en a ${net.length}.` };
+  if (!/^97[89]/.test(net)) return { etat: "invalide", message: "Un ISBN commence par 978 ou 979." };
+  const attendue = cle13(net.slice(0, 12));
+  if (attendue !== net[12]) return { etat: "invalide", message: `Le dernier chiffre devrait être ${attendue} : un chiffre est sans doute faux ou deux chiffres sont inversés.` };
+  return { etat: "valide", isbn13: net, message: "ISBN valide : ses treize chiffres sont cohérents." };
+}
+
+// --- Style ----------------------------------------------------------------
+
+/** Les huit directions de la roue Alvo, en partant de la droite et en tournant vers le haut. */
+const STYLES = ["Soutenu", "Lyrique", "Émouvant", "Intime", "Simple", "Percutant", "Vif", "Épique"];
+/** Le style que désigne un point de la roue : « Neutre » au centre. @param {{ x: number, y: number }} point */
+export const styleDe = ({ x, y }) => (Math.hypot(x, y) < 0.15 ? "Neutre" : STYLES[((Math.round(Math.atan2(y, x) / (Math.PI / 4)) % 8) + 8) % 8] ?? "Neutre");
+
+/** Les paragraphes d'un texte collé : séparés par une ligne vide, ou à défaut par un retour à la ligne. @param {string} texte */
+export function paragraphes(texte) {
+  const blocs = texte.replace(/\r/g, "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  return blocs.length > 1 ? blocs : texte.replace(/\r/g, "").split("\n").map((p) => p.trim()).filter(Boolean);
+}
+
+// --- Fiche de personnage --------------------------------------------------
+
+/**
+ * La fiche en texte simple, rubriques vides omises.
+ * @param {Record<string, string>} fiche valeurs saisies, par rubrique
+ * @param {[string, string][]} rubriques couples (clé, libellé), dans l'ordre
+ */
+export function ficheEnTexte(fiche, rubriques) {
+  const nom = [fiche.prenom, fiche.nom].map((v) => (v ?? "").trim()).filter(Boolean).join(" ") || "Personnage sans nom";
+  const lignes = rubriques.filter(([cle]) => cle !== "prenom" && cle !== "nom" && (fiche[cle] ?? "").trim())
+    .map(([cle, libelle]) => `${libelle} : ${(fiche[cle] ?? "").trim()}`);
+  return [nom, "=".repeat(nom.length), ...lignes].join("\n") + "\n";
+}

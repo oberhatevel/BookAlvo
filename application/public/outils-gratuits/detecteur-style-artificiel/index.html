@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon texte paraît-il écrit par une IA ? Estimation du naturel | BookAlvo</title>
+<meta name="description" content="Collez un texte : l&#x27;outil estime, sans IA et sans rien envoyer, la part de style qui paraît naturelle et signale les paragraphes aux tournures passe-partout.">
+<link rel="canonical" href="https://bookalvo.com/outils-gratuits/detecteur-style-artificiel/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BookAlvo">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Mon texte paraît-il écrit par une IA ? Estimation du naturel | BookAlvo">
+<meta property="og:description" content="Collez un texte : l&#x27;outil estime, sans IA et sans rien envoyer, la part de style qui paraît naturelle et signale les paragraphes aux tournures passe-partout.">
+<meta property="og:url" content="https://bookalvo.com/outils-gratuits/detecteur-style-artificiel/">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#151F31">
+<link rel="icon" href="/site/icone.svg?v=6545e3d240" type="image/svg+xml">
+<link rel="stylesheet" href="/site/bookalvo.css?v=6545e3d240">
+<link rel="stylesheet" href="/site/site.css?v=6545e3d240">
+<script type="module" src="/site/outils/naturel.js?v=6545e3d240"></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Naturel du style", "url": "https://bookalvo.com/outils-gratuits/detecteur-style-artificiel/", "description": "Collez un texte : l'outil estime, sans IA et sans rien envoyer, la part de style qui paraît naturelle et signale les paragraphes aux tournures passe-partout.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Tout navigateur récent", "inLanguage": "fr", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
+</head>
+<body class="ba">
+<a class="evitement" href="#contenu">Aller au contenu</a>
+<header class="entete">
+  <div class="largeur">
+    <a class="logo" href="/"><img src="/site/logo.svg?v=6545e3d240" alt="BookAlvo" width="148" height="36"></a>
+    <nav aria-label="Navigation principale">
+      <ul>
+        <li class="facultatif"><a href="/#fonctionnalites">Fonctionnalités</a></li>
+        <li class="facultatif"><a href="/#tarifs">Tarifs</a></li>
+        <li><a href="/outils-gratuits/" aria-current="page">Outils gratuits</a></li>
+        <li><a href="/app/">Connexion</a></li>
+        <li><a class="ba-btn primary" href="/app/">Créer mon livre</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="contenu">
+<div class="largeur section">
+<nav class="fil" aria-label="Fil d'Ariane"><a href="/outils-gratuits/">Outils gratuits</a> <span aria-hidden="true">›</span> <span>Naturel du style</span></nav>
+<h1>Mon texte paraît-il écrit par une IA ?</h1>
+<p class="chapo">Collez votre texte. L’outil estime la part de style qui paraît naturelle et signale les paragraphes à relire. C’est une estimation par indices, calculée dans votre navigateur : elle ne prouve rien sur l’origine d’un texte.</p>
+<div class="outil">
+  <div class="panneau">
+    <div class="champ"><label for="texte">Votre texte</label><textarea class="ba-input" id="texte" rows="14" aria-describedby="aide-texte"></textarea><p class="aide" id="aide-texte">Seuls les paragraphes d’au moins 25 mots de récit sont estimés. Les dialogues ne sont pas jugés.</p></div>
+    <p class="boutons"><button class="ba-btn" type="button" id="effacer">Effacer le texte</button></p>
+  </div>
+  <section class="panneau" aria-labelledby="titre-naturel">
+    <h2 id="titre-naturel">Naturel du style</h2>
+    <p class="aide" id="vide">Collez un texte d’au moins 25 mots pour lancer l’estimation.</p>
+    <div id="resultats" hidden aria-live="polite">
+      <p class="chiffre" id="part"></p>
+      <meter class="large" id="jauge" min="0" max="100" value="0"></meter>
+      <p id="lecture"></p>
+      <h2 id="titre-passages">Paragraphes à relire</h2>
+      <ul class="resultats" id="passages"></ul>
+    </div>
+    <p class="aide"><strong>À ne pas utiliser pour accuser quelqu’un.</strong> Un style classique et régulier peut être noté « artificiel », et un texte généré puis retouché peut passer pour naturel.</p>
+  </section>
+</div>
+<div class="texte">
+  <h2>Les indices relevés</h2>
+  <ul>
+    <li>Des phrases de longueur trop régulière.</li>
+    <li>Des énumérations par trois qui se répètent.</li>
+    <li>Des tournures passe-partout : « il est important de », « un mélange de », « en somme ».</li>
+    <li>Des débuts de phrase identiques.</li>
+    <li>Peu de noms propres, de chiffres ou de détails concrets.</li>
+  </ul>
+  <h2>Ce que l’outil ne voit pas</h2>
+  <p>Il ne lit pas le sens. Un détail inattendu, un parti pris, une voix : tout ce qui fait vraiment un style lui échappe. Aucun outil ne sait dire avec certitude si un texte a été écrit par une personne ou généré ; celui-ci moins qu’un autre, puisqu’il se limite à la surface du texte.</p>
+  <h2>Comment s’en servir</h2>
+  <p>Prenez-le comme un regard extérieur sur votre propre texte. Relisez les paragraphes signalés : variez la longueur des phrases, remplacez une formule convenue par un détail précis, coupez la phrase de conclusion qui explique ce que le lecteur a déjà compris.</p>
+</div>
+</div>
+<section class="largeur section" aria-labelledby="autres-outils"><h2 id="autres-outils">Autres outils gratuits</h2><ul class="cartes"><li class="carte"><h3><a href="/outils-gratuits/verificateur-de-citations/">Vérificateur de citations</a></h3><p>Vérifiez qu&#x27;une citation figure mot pour mot dans le document que vous citez. Sans IA, donc sans invention.</p></li><li class="carte"><h3><a href="/outils-gratuits/calculateur-pages-livre/">Calculateur de pages et de dos</a></h3><p>Combien de pages fera votre manuscrit une fois imprimé, et quelle épaisseur prévoir pour le dos de la couverture.</p></li><li class="carte"><h3><a href="/outils-gratuits/compteur-de-mots/">Compteur de mots et de feuillets</a></h3><p>Mots, signes, feuillets, temps de lecture et mots les plus répétés, sans que votre texte quitte votre navigateur.</p></li><li class="carte"><h3><a href="/outils-gratuits/generateur-plan-de-livre/">Générateur de plan de livre</a></h3><p>Un plan chapitre par chapitre, avec le rôle de chacun et un nombre de mots conseillé, à partir de six modèles.</p></li><li class="carte"><h3><a href="/outils-gratuits/generateur-bibliographie/">Générateur de bibliographie et de notes</a></h3><p>Vos références mises en forme selon ISO 690, APA ou en notes de bas de page, prêtes à coller dans votre manuscrit.</p></li><li class="carte"><h3><a href="/outils-gratuits/calculateur-dos-couverture/">Dos et couverture à plat</a></h3><p>Largeur du dos et dimensions exactes du fichier de couverture à remettre à l&#x27;imprimeur, fonds perdus compris.</p></li><li class="carte"><h3><a href="/outils-gratuits/verificateur-isbn-code-barres/">Vérificateur d&#x27;ISBN et code-barres</a></h3><p>Contrôle des treize chiffres d&#x27;un ISBN, conversion des anciens ISBN à dix chiffres et code-barres à télécharger.</p></li><li class="carte"><h3><a href="/outils-gratuits/analyseur-de-style/">Analyseur de style</a></h3><p>Action, émotion, rythme et registre de votre texte, sa place sur la roue Alvo et des pistes de relecture. Rien n&#x27;est envoyé.</p></li><li class="carte"><h3><a href="/outils-gratuits/fiche-personnage/">Fiche de personnage</a></h3><p>Une fiche à remplir pour chaque personnage, avec son type d&#x27;ennéagramme : ce qu&#x27;il devient sous stress, ce qu&#x27;il révèle quand il va bien.</p></li></ul></section>
+<section class="appel"><div class="largeur"><h2>Un livre entier, et chaque affirmation reliée à sa source</h2><p>BookAlvo réunit le plan, l'écriture, vos sources et les contrôles dans un même atelier.</p><p class="actions"><a class="ba-btn primary" href="/app/">Créer mon livre</a></p></div></section>
+</main>
+<footer class="pied">
+  <div class="largeur">
+    <div>
+      <img src="/site/inverse.svg?v=6545e3d240" alt="" width="148" height="36">
+      <p class="signature">De l’idée au livre.</p>
+    </div>
+    <nav aria-label="Pied de page">
+      <ul>
+        <li><a href="/">Accueil</a></li>
+        <li><a href="/outils-gratuits/">Outils gratuits</a></li>
+        <li><a href="/app/">Ouvrir l’application</a></li>
+        
+      </ul>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

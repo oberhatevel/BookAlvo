@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiche de personnage de roman à remplir, avec l&#x27;ennéagramme | BookAlvo</title>
+<meta name="description" content="Fiche de personnage de roman à remplir : identité, physique, qualités, défauts, goûts et ennéagramme, avec ses réactions sous stress. À copier ou imprimer.">
+<link rel="canonical" href="https://bookalvo.com/outils-gratuits/fiche-personnage/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BookAlvo">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Fiche de personnage de roman à remplir, avec l&#x27;ennéagramme | BookAlvo">
+<meta property="og:description" content="Fiche de personnage de roman à remplir : identité, physique, qualités, défauts, goûts et ennéagramme, avec ses réactions sous stress. À copier ou imprimer.">
+<meta property="og:url" content="https://bookalvo.com/outils-gratuits/fiche-personnage/">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#151F31">
+<link rel="icon" href="/site/icone.svg?v=6545e3d240" type="image/svg+xml">
+<link rel="stylesheet" href="/site/bookalvo.css?v=6545e3d240">
+<link rel="stylesheet" href="/site/site.css?v=6545e3d240">
+<script type="module" src="/site/outils/personnage.js?v=6545e3d240"></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Fiche de personnage", "url": "https://bookalvo.com/outils-gratuits/fiche-personnage/", "description": "Fiche de personnage de roman à remplir : identité, physique, qualités, défauts, goûts et ennéagramme, avec ses réactions sous stress. À copier ou imprimer.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Tout navigateur récent", "inLanguage": "fr", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
+</head>
+<body class="ba">
+<a class="evitement" href="#contenu">Aller au contenu</a>
+<header class="entete">
+  <div class="largeur">
+    <a class="logo" href="/"><img src="/site/logo.svg?v=6545e3d240" alt="BookAlvo" width="148" height="36"></a>
+    <nav aria-label="Navigation principale">
+      <ul>
+        <li class="facultatif"><a href="/#fonctionnalites">Fonctionnalités</a></li>
+        <li class="facultatif"><a href="/#tarifs">Tarifs</a></li>
+        <li><a href="/outils-gratuits/" aria-current="page">Outils gratuits</a></li>
+        <li><a href="/app/">Connexion</a></li>
+        <li><a class="ba-btn primary" href="/app/">Créer mon livre</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="contenu">
+<div class="largeur section">
+<nav class="fil" aria-label="Fil d'Ariane"><a href="/outils-gratuits/">Outils gratuits</a> <span aria-hidden="true">›</span> <span>Fiche de personnage</span></nav>
+<h1>Fiche de personnage de roman</h1>
+<p class="chapo">Remplissez ce que vous savez déjà de votre personnage : la fiche se complète au fil de l’écriture. Elle reste dans votre navigateur, sur cet appareil.</p>
+<div class="outil">
+  <form class="panneau" id="formulaire">
+    <h2>Votre personnage</h2>
+    <div class="champs">
+      <div class="champ"><label for="prenom">Prénom</label><input class="ba-input" id="prenom" autocomplete="off"></div>
+      <div class="champ"><label for="nom">Nom</label><input class="ba-input" id="nom" autocomplete="off"></div>
+      <div class="champ"><label for="age">Âge</label><input class="ba-input" id="age" autocomplete="off"></div>
+      <div class="champ"><label for="lieu">Lieu d’habitation</label><input class="ba-input" id="lieu" autocomplete="off"></div>
+      <div class="champ large"><label for="physique">Description physique</label><textarea class="ba-input court" id="physique" rows="3"></textarea></div>
+      <div class="champ large"><label for="qualites">Qualités</label><textarea class="ba-input court" id="qualites" rows="2"></textarea></div>
+      <div class="champ large"><label for="defauts">Défauts</label><textarea class="ba-input court" id="defauts" rows="2"></textarea></div>
+      <div class="champ large"><label for="gouts">Ce qu’il ou elle aime faire</label><textarea class="ba-input court" id="gouts" rows="2"></textarea></div>
+      <div class="champ large"><label for="enneagramme">Personnalité (ennéagramme)</label><select class="ba-input" id="enneagramme"><option value="">Non définie</option></select></div>
+    </div>
+    <p class="boutons"><button class="ba-btn" type="button" id="vider">Nouvelle fiche</button></p>
+  </form>
+  <section class="panneau" aria-labelledby="titre-fiche">
+    <h2 id="titre-fiche">Fiche</h2>
+    <p class="aide" id="avancement"></p>
+    <div class="fiche" id="fiche"></div>
+    <p class="boutons"><button class="ba-btn primary" type="button" id="copier">Copier la fiche</button><button class="ba-btn" type="button" id="telecharger">Télécharger en .txt</button><button class="ba-btn" type="button" id="imprimer">Imprimer</button></p>
+    <p class="aide" id="annonce" role="status"></p>
+  </section>
+</div>
+<div class="texte">
+  <h2>Pourquoi l’ennéagramme sert au romancier</h2>
+  <p>L’ennéagramme décrit neuf types de personnalité. Son intérêt pour un récit tient à ce qu’il dit du mouvement : chaque type dérive vers un autre sous stress, et en révèle un troisième quand il va bien. Vous savez ainsi comment votre personnage se comporte au pire moment de l’intrigue, et ce que sa réussite fait apparaître.</p>
+  <p>C’est une grille d’écriture, pas un outil de psychologie validé : prenez-y des idées de réactions, sans y enfermer vos personnages.</p>
+  <h2>Remplir une fiche utile</h2>
+  <ul>
+    <li>Notez ce qui se voit dans une scène : un geste, une façon de parler, une habitude.</li>
+    <li>Donnez à chaque qualité son revers : la loyauté qui devient aveuglement, la prudence qui paralyse.</li>
+    <li>Ne remplissez pas tout d’emblée : revenez à la fiche quand le texte vous apprend quelque chose.</li>
+  </ul>
+</div>
+</div>
+<section class="largeur section" aria-labelledby="autres-outils"><h2 id="autres-outils">Autres outils gratuits</h2><ul class="cartes"><li class="carte"><h3><a href="/outils-gratuits/verificateur-de-citations/">Vérificateur de citations</a></h3><p>Vérifiez qu&#x27;une citation figure mot pour mot dans le document que vous citez. Sans IA, donc sans invention.</p></li><li class="carte"><h3><a href="/outils-gratuits/calculateur-pages-livre/">Calculateur de pages et de dos</a></h3><p>Combien de pages fera votre manuscrit une fois imprimé, et quelle épaisseur prévoir pour le dos de la couverture.</p></li><li class="carte"><h3><a href="/outils-gratuits/compteur-de-mots/">Compteur de mots et de feuillets</a></h3><p>Mots, signes, feuillets, temps de lecture et mots les plus répétés, sans que votre texte quitte votre navigateur.</p></li><li class="carte"><h3><a href="/outils-gratuits/generateur-plan-de-livre/">Générateur de plan de livre</a></h3><p>Un plan chapitre par chapitre, avec le rôle de chacun et un nombre de mots conseillé, à partir de six modèles.</p></li><li class="carte"><h3><a href="/outils-gratuits/generateur-bibliographie/">Générateur de bibliographie et de notes</a></h3><p>Vos références mises en forme selon ISO 690, APA ou en notes de bas de page, prêtes à coller dans votre manuscrit.</p></li><li class="carte"><h3><a href="/outils-gratuits/calculateur-dos-couverture/">Dos et couverture à plat</a></h3><p>Largeur du dos et dimensions exactes du fichier de couverture à remettre à l&#x27;imprimeur, fonds perdus compris.</p></li><li class="carte"><h3><a href="/outils-gratuits/verificateur-isbn-code-barres/">Vérificateur d&#x27;ISBN et code-barres</a></h3><p>Contrôle des treize chiffres d&#x27;un ISBN, conversion des anciens ISBN à dix chiffres et code-barres à télécharger.</p></li><li class="carte"><h3><a href="/outils-gratuits/analyseur-de-style/">Analyseur de style</a></h3><p>Action, émotion, rythme et registre de votre texte, sa place sur la roue Alvo et des pistes de relecture. Rien n&#x27;est envoyé.</p></li><li class="carte"><h3><a href="/outils-gratuits/detecteur-style-artificiel/">Naturel du style</a></h3><p>Une estimation de la part de votre texte qui paraît naturelle, et les paragraphes à relire. Un signal d&#x27;alerte, pas une preuve.</p></li></ul></section>
+<section class="appel"><div class="largeur"><h2>Un livre entier, et chaque affirmation reliée à sa source</h2><p>BookAlvo réunit le plan, l'écriture, vos sources et les contrôles dans un même atelier.</p><p class="actions"><a class="ba-btn primary" href="/app/">Créer mon livre</a></p></div></section>
+</main>
+<footer class="pied">
+  <div class="largeur">
+    <div>
+      <img src="/site/inverse.svg?v=6545e3d240" alt="" width="148" height="36">
+      <p class="signature">De l’idée au livre.</p>
+    </div>
+    <nav aria-label="Pied de page">
+      <ul>
+        <li><a href="/">Accueil</a></li>
+        <li><a href="/outils-gratuits/">Outils gratuits</a></li>
+        <li><a href="/app/">Ouvrir l’application</a></li>
+        
+      </ul>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
