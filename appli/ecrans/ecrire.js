@@ -188,6 +188,12 @@ export function ecrire(livre) {
     });
 
     const reglages = reglagesConcentration(element);
+    const pourOrthographe = h("button", { class: "discret pour-orthographe", title: "Orthographe et grammaire du chapitre",
+      onclick: () => ouvrirCorrecteur(livre, {
+        titre: livre.chapitres.find((c) => c.id === chapitreId)?.titre ?? "Chapitre", passages: () => textesDe(chapitreId),
+        textesDuLivre: () => livre.chapitres.flatMap((c) => textesDe(c.id).map((p) => p.texte)),
+        montrer: (id) => editeur.montrer(id), alaFermeture: () => editeur.reprendre(),
+      }) }, "Orthographe");
 
     /** @param {boolean} actif */
     function concentrer(actif) {
@@ -206,6 +212,9 @@ export function ecrire(livre) {
       voix.declencheur.textContent = concentration ? "♪" : "Écouter";
       if (concentration) voix.declencheur.setAttribute("aria-label", "Écouter");
       else voix.declencheur.removeAttribute("aria-label");
+      pourOrthographe.textContent = concentration ? "abc" : "Orthographe";
+      if (concentration) pourOrthographe.setAttribute("aria-label", "Orthographe");
+      else pourOrthographe.removeAttribute("aria-label");
       pourIntensite.textContent = concentration ? "∿" : "Intensité";
       if (concentration) pourIntensite.setAttribute("aria-label", "Intensité");
       else pourIntensite.removeAttribute("aria-label");
@@ -627,7 +636,7 @@ export function ecrire(livre) {
       h("section", { class: "feuille" },
         h("div", { class: "commandes" },
           pourPlan, pourContexte, pourConcentration, pourIntensite, voix.declencheur, reglages.declencheur, pourActions,
-          h("button", { class: "discret", title: "Orthographe et grammaire du chapitre", onclick: () => ouvrirCorrecteur(livre, { titre: livre.chapitres.find((c) => c.id === chapitreId)?.titre ?? "Chapitre", passages: () => textesDe(chapitreId), montrer: (id) => editeur.montrer(id), alaFermeture: () => editeur.reprendre() }) }, "Orthographe"),
+          pourOrthographe,
           h("button", { class: "discret", onclick: () => void livre.toutControler().then(() => naviguer(`/livre/${livre.id}/verifier`), signaler) }, "Relire"),
         ),
         meta, titre, planChapitre, editeur.outils, editeur.montage,

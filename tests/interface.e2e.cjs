@@ -954,7 +954,8 @@ mkdirSync(DOSSIER, { recursive: true });
     await barreVoix.waitFor({ state: "hidden" });
     assert.equal(await page.getByRole("button", { name: "Écouter" }).getAttribute("aria-pressed"), "false");
     // Orthographe et grammaire : rien ne part avant l'accord, et chaque correction se décide une à une.
-    // Le service en ligne est simulé ici : il signale « Nantes » et « avait ».
+    // Le service en ligne est simulé ici. Les corrections portent sur un paragraphe sans décision de l'auteur :
+    // modifier un paragraphe remet ses contrôles à revoir, ce qui est voulu.
     const envoisCorrecteur = [];
     await contexte.route("https://api.languagetool.org/**", async (route) => {
       const recu = new URLSearchParams(route.request().postData() ?? "");
@@ -962,32 +963,58 @@ mkdirSync(DOSSIER, { recursive: true });
       envoisCorrecteur.push({ langue: recu.get("language"), cookie: route.request().headers()["cookie"] });
       const match = (mot, message, remplacements) => (texte.includes(mot) ? [{ offset: texte.indexOf(mot), length: mot.length, message, replacements: remplacements.map((value) => ({ value })), rule: { id: "ESSAI", category: { name: "Essai" } } }] : []);
       await route.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" },
-        body: JSON.stringify({ matches: [...match("Nantes", "Nom de ville à vérifier.", ["Nancy", "Niort"]), ...match("avait", "Accord à vérifier.", ["avaient"])] }) });
+        body: JSON.stringify({ matches: [...match("Ouverture", "Mot à vérifier.", ["Entame", "Prélude"]), ...match("traitée", "Accord à vérifier.", ["traité"]),
+          ...match("Léa", "Faute de frappe possible.", ["Lea"]).map((m) => ({ ...m, rule: { id: "FR_SPELLING_RULE", issueType: "misspelling", category: { name: "Fautes de frappe" } } }))] }) });
     });
     const texteAvant = await editeur.innerText();
     await page.getByRole("button", { name: "Orthographe" }).click();
     await dialogue.getByText("sera envoyé à LanguageTool").waitFor();
     assert.equal(envoisCorrecteur.length, 0, "rien n'est envoyé avant l'accord");
     await dialogue.getByRole("button", { name: "Vérifier ce chapitre" }).click();
-    await dialogue.getByText("2 signalements.").waitFor();
+    await dialogue.getByText("3 signalements.").waitFor();
     assert.deepEqual(envoisCorrecteur.map((e) => [e.langue, e.cookie]), [["fr", undefined]]);
+    // Un mot inconnu mais voulu rejoint le dictionnaire du livre, gardé avec lui : il n'est plus signalé.
+    await dialogue.getByRole("button", { name: "Ajouter « Léa » au dictionnaire du livre" }).click();
+    await dialogue.getByText("2 signalements.").waitFor();
+    await dialogue.getByText("Non signalé : 1 mot de votre dictionnaire.").waitFor();
+    await dialogue.getByText("Dictionnaire du livre : 1 mot").waitFor();
     await capture("7a3-correcteur");
-    await dialogue.getByRole("button", { name: "Ignorer" }).first().click();
+    await dialogue.getByRole("button", { name: "Ignorer" }).last().click();
     await dialogue.getByText("1 signalement.").waitFor();
-    await dialogue.getByRole("button", { name: "Remplacer « Nantes » par « Nancy »" }).click();
+    await dialogue.getByRole("button", { name: "Remplacer « Ouverture » par « Entame »" }).click();
     await dialogue.getByText("Plus rien à signaler : 1 correction appliquée.").waitFor();
-    assert.match(await editeur.innerText(), /Elle quittait Nancy\./);
+    assert.match(await editeur.innerText(), /\] Entame : Option B/);
     await dialogue.getByRole("button", { name: "Fermer" }).last().click();
     // La correction s'annule comme une frappe ; l'accord donné n'est pas redemandé.
     await editeur.click();
     await page.keyboard.press("ControlOrMeta+z");
     await page.waitForFunction((t) => document.querySelector(".manuscrit")?.innerText === t, texteAvant).catch(() => {});
     assert.equal(await editeur.innerText(), texteAvant);
+    // Correction libre : l'auteur tape son propre texte. Puis le mot retiré du dictionnaire est de nouveau signalé.
     await page.getByRole("button", { name: "Orthographe" }).click();
     await dialogue.getByText("2 signalements.").waitFor();
+    await dialogue.getByLabel("Autre correction pour « Ouverture »").fill("Prologue");
+    await dialogue.getByRole("button", { name: "Remplacer par ce texte" }).first().click();
+    await dialogue.getByText("1 signalement, 1 correction appliquée.").waitFor();
+    assert.match(await dialogue.locator(".signalements .contexte").last().innerText(), /\] Prologue : Option B/, "l'extrait suit le texte corrigé");
+    assert.match(await editeur.innerText(), /\] Prologue : Option B/);
+    await dialogue.getByText("Dictionnaire du livre : 1 mot").click();
+    await dialogue.getByRole("button", { name: "Retirer « Léa » du dictionnaire" }).click();
+    await dialogue.getByText("2 signalements, 1 correction appliquée.").waitFor();
+    await capture("7a3-correcteur-dictionnaire");
     await dialogue.getByRole("button", { name: "Fermer" }).last().click();
+    await editeur.click();
+    await page.keyboard.press("ControlOrMeta+z");
+    await page.waitForFunction((t) => document.querySelector(".manuscrit")?.innerText === t, texteAvant).catch(() => {});
+    assert.equal(await editeur.innerText(), texteAvant);
+    // En mode sans distraction, le bouton rond ouvre la même fenêtre.
+    await page.getByRole("button", { name: "Se concentrer" }).click();
+    await page.getByRole("button", { name: "Orthographe" }).click();
+    await dialogue.getByText("3 signalements.").waitFor();
+    await dialogue.getByRole("button", { name: "Fermer" }).last().click();
+    await page.getByRole("button", { name: "Quitter la concentration" }).click();
     await contexte.unroute("https://api.languagetool.org/**");
-    console.log("- orthographe et grammaire : accord, signalements, correction appliquée puis annulée");
+    console.log("- orthographe et grammaire : accord, dictionnaire du livre, correction proposée puis libre, mode sans distraction");
     await page.getByRole("tab", { name: "Rédiger" }).click();
     // Insérer puis supprimer une section.
     await bouton("Ajouter une section").click();

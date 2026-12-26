@@ -30,7 +30,7 @@ class CorrecteurTest extends TestCase
         $this->assertSame(['serveur', null], [$etat['mode'], $etat['adresse']]);
 
         $reponse = $this->postJson('/api/correcteur', ['texte' => 'Les chat.', 'langue' => 'fr'])->assertOk();
-        $this->assertSame([['offset' => 4, 'length' => 4, 'message' => 'Accord.', 'shortMessage' => '', 'replacements' => [['value' => 'chats']], 'rule' => ['id' => 'ACCORD', 'category' => ['name' => 'Grammaire']]]], $reponse->json('matches'));
+        $this->assertSame([['offset' => 4, 'length' => 4, 'message' => 'Accord.', 'shortMessage' => '', 'replacements' => [['value' => 'chats']], 'rule' => ['id' => 'ACCORD', 'issueType' => '', 'category' => ['name' => 'Grammaire']]]], $reponse->json('matches'));
         $this->assertStringNotContainsString('secret', $reponse->getContent());
         Http::assertSent(fn ($r) => $r['text'] === 'Les chat.' && $r['language'] === 'fr' && $r['apiKey'] === 'secret' && $r['username'] === 'compte');
 

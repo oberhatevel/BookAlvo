@@ -100,6 +100,8 @@ export interface ResumeProjet {
   plansDetailles: Record<string, PlanDetaille>;
   /** Mesures d'intensité affinées par l'IA, par chapitre. */
   intensites: Record<string, { analyseLe: string; mesures: MesureIa[] }>;
+  /** Mots déclarés corrects pour ce livre. */
+  dictionnaire: string[];
   /** Déclarations de l'auteur pour publier : reprises dans la page de mentions et sur la couverture à plat. */
   edition: Edition | null;
   /** Couverture gardée avec le livre : le dessin vectoriel de l'IA (`svg`) ou une image importée (`imageId`). */

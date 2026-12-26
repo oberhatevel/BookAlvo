@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decaler, lots, repartir } from "../appli/livre/correcteur.js";
+import { decaler, filtrer, lots, nomsPropres, repartir } from "../appli/livre/correcteur.js";
 
 const paragraphes = [{ id: "a", texte: "Les chat dort." }, { id: "b", texte: "   " }, { id: "c", texte: "Il a manger une pomme, puis il est partis." }];
 
@@ -25,7 +25,7 @@ test("le chapitre part en envois bornés, et chaque signalement retrouve son par
 });
 
 test("une correction appliquée décale les suivantes du même paragraphe", () => {
-  const base = { message: "", propositions: [], regle: "", categorie: "" };
+  const base = { message: "", propositions: [], regle: "", categorie: "", orthographe: false };
   const un = { ...base, passageId: "c", debut: 5, fin: 11, avant: "manger" };
   const deux = { ...base, passageId: "c", debut: 35, fin: 41, avant: "partis" };
   const dedans = { ...base, passageId: "c", debut: 3, fin: 8, avant: "a man" };
@@ -33,4 +33,15 @@ test("une correction appliquée décale les suivantes du même paragraphe", () =
   const apres = decaler([un, deux, dedans, ailleurs], un, "mangé");
   assert.deepEqual(apres.map((s) => [s.passageId, s.debut, s.fin]), [["c", 34, 40], ["a", 4, 8]]);
   assert.equal("Il a mangé une pomme, puis il est partis.".slice(34, 40), "partis");
+});
+
+test("le dictionnaire du livre et les noms propres récurrents ne sont plus signalés", () => {
+  const textes = ["Maëlys ouvrit la porte. Kerbrat attendait.", "« Maëlys ? » dit Kerbrat.", "Maëlys sourit. Le zorglub ronronna. Elle vit Yanis."];
+  const noms = nomsPropres(textes, ["Yanis Le Goff"]);
+  assert.deepEqual([noms.has("maëlys"), noms.has("kerbrat"), noms.has("yanis"), noms.has("goff"), noms.has("zorglub")], [true, false, true, true, false]);
+  const s = (avant: string, orthographe = true) => ({ passageId: "a", debut: 0, fin: avant.length, avant, message: "", propositions: [], regle: "", categorie: "", orthographe });
+  const tri = filtrer([s("Maëlys"), s("Kerbrat"), s("zorglub"), s("Zorglub"), s("Yanis"), s("Maëlys", false), s("maëlys")], { dictionnaire: ["Zorglub"], noms });
+  // Kerbrat n'apparaît que deux fois ; une faute de grammaire sur un nom reste signalée ; « maëlys » sans majuscule aussi.
+  assert.deepEqual(tri.gardes.map((x) => [x.avant, x.orthographe]), [["Kerbrat", true], ["Maëlys", false], ["maëlys", true]]);
+  assert.deepEqual([tri.dictionnaire, tri.noms], [2, 2]);
 });

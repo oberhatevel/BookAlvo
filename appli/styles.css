@@ -610,3 +610,9 @@ body.en-concentration[data-teinte="contraste"] { --ba-paper: #FFFFFF; --ba-surfa
 .signalements .contexte { font-family: var(--ba-serif); }
 .signalements .motif small { display: inline; margin-left: 8px; }
 .signalements .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.atelier.concentration .commandes > .pour-orthographe { display: inline-flex; position: fixed; top: 220px; right: 16px; z-index: 5; width: var(--ba-target); padding: 0; justify-content: center; font-size: .8125rem; letter-spacing: -.02em; line-height: 1; border-radius: 50%; border-color: var(--ba-line); background: var(--ba-surface); color: var(--ba-ink); }
+.signalements .correction-libre { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.signalements .correction-libre input { flex: 1 1 12rem; min-height: var(--ba-target); padding: 8px 12px; border: 1px solid var(--ba-edge); border-radius: var(--ba-radius); background: var(--ba-surface); color: var(--ba-ink); font: 1rem/1.4 var(--ba-serif); }
+.correcteur .dictionnaire ul { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.correcteur .dictionnaire li { display: inline-flex; align-items: center; gap: 4px; padding-left: 12px; border: 1px solid var(--ba-line); border-radius: 999px; }
+.correcteur .dictionnaire summary { cursor: pointer; min-height: var(--ba-target); display: flex; align-items: center; }
