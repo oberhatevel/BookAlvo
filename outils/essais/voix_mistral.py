@@ -15,8 +15,8 @@ TEXTES = {
 }
 
 
-def appeler(chemin: str, corps: dict | None = None) -> tuple[int, dict]:
-    requete = urllib.request.Request(f'https://api.mistral.ai/v1/{chemin}', method='POST' if corps else 'GET',
+def appeler(chemin: str, corps: dict | None = None, version: str = 'v1') -> tuple[int, dict]:
+    requete = urllib.request.Request(f'https://api.mistral.ai/{version}/{chemin}', method='POST' if corps else 'GET',
                                      data=json.dumps(corps).encode() if corps else None,
                                      headers={'Authorization': f'Bearer {CLE}', 'Content-Type': 'application/json'})
     try:
@@ -32,14 +32,18 @@ def appeler(chemin: str, corps: dict | None = None) -> tuple[int, dict]:
 if not CLE:
     sys.exit('Le secret CLE_MISTRAL est absent.')
 os.makedirs(SORTIE, exist_ok=True)
-code, voix = appeler('audio/voices?limit=200')
-liste = voix.get('items') or voix.get('data') or voix.get('voices') or (voix if isinstance(voix, list) else [])
-decrites = [{c: v.get(c) for c in ('id', 'slug', 'name', 'languages', 'language', 'gender') if v.get(c)} for v in liste if isinstance(v, dict)]
+# La liste des voix a changé d'adresse : la nouvelle d'abord, l'ancienne ensuite.
+code, voix = appeler('audio/voices?type=preset&page_size=100', version='v2')
+if code != 200:
+    code, voix = appeler('audio/voices?type=preset')
+liste = voix.get('items') or voix.get('data') or voix.get('voices') or voix.get('results') or (voix if isinstance(voix, list) else [])
+decrites = [{c: v.get(c) for c in ('id', 'slug', 'name', 'languages', 'language', 'gender', 'locale') if v.get(c)} for v in liste if isinstance(v, dict)]
 print(f'Voix proposées (réponse {code}) : {len(decrites)}')
 for v in decrites:
     print(' ', json.dumps(v, ensure_ascii=False))
-francaises = [v for v in decrites if 'fr' in json.dumps(v, ensure_ascii=False).lower().replace('africa', '')]
-choisies = [v.get('slug') or v.get('id') for v in francaises[:3]] or [os.environ.get('VOIX') or 'gb_jane_neutral']
+francaises = [v for v in decrites if any(m in json.dumps({c: x for c, x in v.items() if c != 'name'}, ensure_ascii=False).lower() for m in ('"fr', 'french', 'français'))]
+# À défaut de liste, la voix française citée par la documentation.
+choisies = [v.get('slug') or v.get('id') for v in francaises[:4]] or [os.environ.get('VOIX') or 'voice_592']
 bilan = []
 for voix_id in choisies:
     for nom, texte in TEXTES.items():
