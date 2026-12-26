@@ -22,11 +22,13 @@ mkdirSync(DOSSIER, { recursive: true });
   await contexte.addInitScript(() => {
     const dits = [];
     let minuterie;
+    const voix = [{ voiceURI: "en", name: "English", lang: "en-US", localService: true }, { voiceURI: "fr-ligne", name: "Aline", lang: "fr-FR", localService: false },
+      { voiceURI: "fr-locale", name: "Thomas", lang: "fr-FR", localService: true }, { voiceURI: "Google français", name: "Google français", lang: "fr-FR", localService: false }];
     Object.defineProperty(window, "__dits", { value: dits });
+    Object.defineProperty(window, "__sansGoogle", { value: () => voix.pop() });
     window.SpeechSynthesisUtterance = class { constructor(texte) { this.text = texte; this.rate = 1; } };
     Object.defineProperty(window, "speechSynthesis", { configurable: true, value: {
-      getVoices: () => [{ voiceURI: "en", name: "English", lang: "en-US", localService: true }, { voiceURI: "fr-ligne", name: "Aline", lang: "fr-FR", localService: false },
-        { voiceURI: "fr-locale", name: "Thomas", lang: "fr-FR", localService: true }],
+      getVoices: () => voix,
       speak(u) { dits.push({ texte: u.text, vitesse: u.rate, voix: u.voice?.voiceURI }); minuterie = setTimeout(() => u.onend?.({}), 250); },
       cancel() { clearTimeout(minuterie); },
       addEventListener() {}, removeEventListener() {},
@@ -797,8 +799,9 @@ mkdirSync(DOSSIER, { recursive: true });
     await page.getByRole("button", { name: "Écouter" }).click();
     await barreVoix.waitFor();
     await page.locator(".manuscrit .en-lecture").waitFor();
-    assert.equal((await phrasesDites())[0].voix, "fr-locale", "la voix de l'appareil passe avant la voix en ligne");
-    assert.deepEqual(await barreVoix.getByLabel("Voix").locator("option").allInnerTexts(), ["Thomas", "Aline (en ligne)"]);
+    assert.equal((await phrasesDites())[0].voix, "Google français", "seule la voix Google français est utilisée");
+    assert.equal(await barreVoix.getByLabel("Voix", { exact: true }).isVisible(), false, "pas de choix de voix quand Google français existe");
+    await barreVoix.getByText("le texte lu est envoyé à Google").waitFor();
     await barreVoix.getByRole("button", { name: "Mettre la lecture en pause" }).click();
     const ditsEnPause = (await phrasesDites()).length;
     await page.waitForTimeout(500);
@@ -825,6 +828,15 @@ mkdirSync(DOSSIER, { recursive: true });
     await page.keyboard.press("Alt+l");
     await barreVoix.getByRole("button", { name: "Lire à voix haute" }).waitFor({ timeout: 30000 });
     assert.equal(await page.locator(".manuscrit .en-lecture").count(), 0);
+    // Sans la voix Google (autre navigateur) : une voix de l'appareil la remplace, et le choix revient.
+    await page.evaluate(() => window.__sansGoogle());
+    await barreVoix.getByRole("button", { name: "Fermer la lecture à voix haute" }).click();
+    await page.keyboard.press("Alt+l");
+    await barreVoix.getByText("une voix de cet appareil la remplace").waitFor();
+    assert.deepEqual(await barreVoix.getByLabel("Voix", { exact: true }).locator("option").allInnerTexts(), ["Thomas", "Aline (en ligne)"]);
+    const secours = await page.evaluate(() => window.__dits[window.__dits.length - 1].voix);
+    assert.equal(secours, "fr-locale");
+    await barreVoix.getByRole("button", { name: "Arrêter la lecture" }).click();
     await barreVoix.getByRole("button", { name: "Fermer la lecture à voix haute" }).click();
     await barreVoix.waitFor({ state: "hidden" });
     assert.equal(await page.getByRole("button", { name: "Écouter" }).getAttribute("aria-pressed"), "false");

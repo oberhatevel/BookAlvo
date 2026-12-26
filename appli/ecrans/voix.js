@@ -1,4 +1,5 @@
 // Lecture à voix haute du chapitre, par la voix du navigateur : gratuite, sans envoi par BookAlvo.
+// La voix en ligne « Google français » est la seule proposée quand le navigateur l'offre ; ailleurs, une voix de l'appareil la remplace.
 // Un paragraphe est dit phrase par phrase : la pause et le changement de vitesse reprennent à la phrase en cours.
 import { h } from "../noyau/dom.js";
 
@@ -56,23 +57,33 @@ export function lecteurVoix({ passages, depart, surligner, langue = "fr" }) {
   const choixVoix = h("select", { "aria-label": "Voix", onchange: () => regler() });
   const choixVitesse = h("select", { "aria-label": "Vitesse", onchange: () => regler() },
     Object.entries(VITESSES).map(([v, nom]) => h("option", { value: v, selected: v === regle.vitesse }, nom)));
-  const sansVoix = h("p", { class: "aide", hidden: true }, "Aucune voix française n'est installée sur cet appareil : la lecture utilisera la voix par défaut.");
+  const sansVoix = h("p", { class: "aide", hidden: true });
   const barre = h("div", { class: "barre-voix", role: "group", "aria-label": "Lecture à voix haute", hidden: true },
     lecture, arret, choixVoix, choixVitesse,
     h("button", { type: "button", class: "icone discret", "aria-label": "Fermer la lecture à voix haute", onclick: () => fermer() }, "✕"), sansVoix);
   lecture.onclick = () => (etat === "lecture" ? pause() : etat === "pause" ? dire() : commencer());
 
-  /** Les voix de la langue du livre, celles de l'appareil d'abord : elles lisent sans connexion et sans envoi du texte. */
-  function voix() {
-    const toutes = synthese?.getVoices() ?? [];
+  /** La voix en ligne de Google pour la langue du livre (« Google français »), fournie par Chrome sur ordinateur. */
+  function voixGoogle() {
     const base = langue.slice(0, 2).toLowerCase();
-    return toutes.filter((v) => v.lang.toLowerCase().startsWith(base)).sort((a, b) => Number(b.localService) - Number(a.localService) || a.name.localeCompare(b.name));
+    return (synthese?.getVoices() ?? []).find((v) => v.lang.toLowerCase().startsWith(base) && /^Google\b/i.test(v.name) && !v.localService);
+  }
+  /** La voix Google seule quand elle existe ; sinon les voix de la langue du livre, celles de l'appareil d'abord. */
+  function voix() {
+    const google = voixGoogle();
+    if (google) return [google];
+    const base = langue.slice(0, 2).toLowerCase();
+    return (synthese?.getVoices() ?? []).filter((v) => v.lang.toLowerCase().startsWith(base)).sort((a, b) => Number(b.localService) - Number(a.localService) || a.name.localeCompare(b.name));
   }
   function listerVoix() {
     const liste = voix();
+    const google = Boolean(voixGoogle());
     choixVoix.replaceChildren(...liste.map((v) => h("option", { value: v.voiceURI, selected: v.voiceURI === regle.voix }, v.localService ? v.name : `${v.name} (en ligne)`)));
     choixVoix.hidden = liste.length < 2;
-    sansVoix.hidden = liste.length > 0 || barre.hidden;
+    sansVoix.textContent = google ? "Voix Google français, en ligne : le texte lu est envoyé à Google par votre navigateur."
+      : liste.length > 0 ? "La voix Google français n'existe que dans Chrome sur ordinateur : une voix de cet appareil la remplace."
+      : "Aucune voix française sur cet appareil : la lecture utilisera la voix par défaut.";
+    sansVoix.hidden = barre.hidden;
   }
   synthese?.addEventListener?.("voiceschanged", listerVoix);
 
@@ -113,7 +124,7 @@ export function lecteurVoix({ passages, depart, surligner, langue = "fr" }) {
     if (!synthese) return;
     if (indice >= morceaux.length && !suivant()) return arreter();
     const phrase = new SpeechSynthesisUtterance(morceaux[indice] ?? "");
-    const choisie = voix().find((v) => v.voiceURI === regle.voix) ?? voix()[0];
+    const choisie = voixGoogle() ?? voix().find((v) => v.voiceURI === regle.voix) ?? voix()[0];
     if (choisie) phrase.voice = choisie;
     phrase.lang = choisie?.lang ?? langue;
     phrase.rate = Number(regle.vitesse);
