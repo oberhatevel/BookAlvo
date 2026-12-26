@@ -644,3 +644,9 @@ body.en-concentration[data-teinte="contraste"] { --ba-paper: #FFFFFF; --ba-surfa
 .raccourcis { display: grid; gap: 6px; }
 .raccourcis > div { display: grid; grid-template-columns: minmax(9rem, auto) 1fr; gap: 12px; align-items: baseline; }
 .raccourcis kbd { font: 600 .8125rem/1.4 var(--ba-ui); padding: 2px 8px; border: 1px solid var(--ba-line); border-radius: 6px; background: var(--ba-paper); white-space: nowrap; }
+.titres-proposes { display: grid; gap: 8px; counter-reset: titre; }
+.titres-proposes li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--ba-line); border-radius: 12px; }
+.titres-proposes strong { font: 600 1.125rem/1.4 var(--ba-serif); }
+.titres-proposes .sous-titre { display: block; color: var(--ba-muted); }
+.titres-proposes .note-titre { font-weight: 600; color: var(--ba-action); white-space: nowrap; }
+@media (max-width: 599px) { .titres-proposes li { grid-template-columns: minmax(0, 1fr) auto; } .titres-proposes li > div { grid-column: 1 / -1; } }

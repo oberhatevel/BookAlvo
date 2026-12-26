@@ -10,6 +10,7 @@ import { resultatIa } from "./resultat-ia.js";
 /** @type {Record<TypeGeneration, { titre: string, effet: string }>} */
 export const FONCTIONS = {
   sections: { titre: "Plan détaillé du chapitre", effet: "L'IA propose des sections, avec plusieurs options pour chacune. Vous choisirez ensuite." },
+  titres: { titre: "Propositions de titres", effet: "L'IA propose dix titres classés, avec ses raisons et une recommandation. Le titre de votre livre ne change que si vous en choisissez un." },
   couverture: { titre: "Illustration de couverture", effet: "L'IA dessine une illustration. Le titre et le nom d'auteur sont composés par-dessus par BookAlvo." },
   roue: { titre: "Roue Alvo", effet: "L'IA réécrit votre sélection selon le réglage de la roue. Rien ne change sans votre accord." },
   plan: { titre: "Proposition de plan", effet: "L'IA lit votre intention et vos sources, puis propose des chapitres." },
@@ -281,6 +282,7 @@ export function assistance(livre) {
         h("ul", { class: "demandes" },
           demande("faits", "Repérer les affirmations", texte, () => lancer("faits", [{}])),
           demande("coherence", "Chercher les contradictions", texte, () => lancer("coherence")),
+          demande("titres", "Proposer dix titres", true, () => lancer("titres", [{}])),
           livre.fiction
             ? demande("bible", "Relever les éléments de la bible", texte, () => lancer("bible", [{}]))
             : demande("citations", "Proposer des preuves dans vos sources", actives.length > 0, () => lancer("citations", actives.slice(0, 50).map((s) => ({ sourceId: s.id })))),

@@ -53,6 +53,8 @@ class ReponseValide
             'intensite' => ['paragraphes' => 'present|list|max:5000', 'paragraphes.*.paragraphe' => $numero]
                 + array_fill_keys(['paragraphes.*.action', 'paragraphes.*.emotion', 'paragraphes.*.rythme', 'paragraphes.*.soutenu', 'paragraphes.*.complexite', 'paragraphes.*.description', 'paragraphes.*.naturel'], $numero),
             'roue' => ['texte' => $texte, 'explication' => $court],
+            'titres' => ['titres' => 'required|list|min:1|max:20', 'titres.*.titre' => 'required|string|max:200', 'titres.*.sousTitre' => 'present|nullable|string|max:300',
+                'titres.*.note' => 'required|integer', 'titres.*.raison' => 'required|string|max:1000', 'recommandation' => 'required|string|max:3000'],
             'couverture' => ['description' => 'required|string|max:500',
                 'svg' => ['required', 'string', fn ($a, $v, $echec) => is_string($v) && ! Illustration::sure($v) && $echec("L'illustration reçue n'est pas un dessin acceptable.")]],
             'verification' => ['avis' => 'present|list|max:300', 'avis.*.reference' => $numero, 'avis.*.relation' => 'required|in:soutient,nuance,contredit,sans_rapport',
@@ -79,6 +81,11 @@ class ReponseValide
         $resultat = match ($this->demande->type) {
             'plan', 'resume' => $r,
             'couverture' => ['svg' => trim($r['svg']), 'description' => self::ligne($r['description'])],
+            // Dix au plus, sans doublon, la meilleure note d'abord.
+            'titres' => ['recommandation' => trim($r['recommandation']), 'titres' => array_slice(collect($r['titres'])
+                ->map(fn ($t) => ['titre' => trim(self::ligne($t['titre']), ' «»"'), 'sousTitre' => self::ligne($t['sousTitre'] ?? ''),
+                    'note' => max(0, min(10, (int) $t['note'])), 'raison' => self::ligne($t['raison'])])
+                ->filter(fn ($t) => $t['titre'] !== '')->unique(fn ($t) => mb_strtolower($t['titre']))->sortByDesc('note')->values()->all(), 0, 10)],
             // Une mesure par paragraphe connu ; les notes sont ramenées entre 0 et 10.
             'intensite' => ['paragraphes' => $this->garder($r['paragraphes'], function ($e) {
                 $passage = $this->demande->contexte['passages'][$e['paragraphe'] - 1] ?? null;
