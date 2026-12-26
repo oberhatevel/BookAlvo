@@ -21,6 +21,7 @@
     "bibliotheques": "node outils/bibliotheques.mjs"
   },
   "devDependencies": {
+    "@breezystack/lamejs": "^1.2.7",
     "@tiptap/core": "^3.35.3",
     "@tiptap/extension-bold": "^3.35.3",
     "@tiptap/extension-italic": "^3.35.3",

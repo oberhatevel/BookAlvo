@@ -21,3 +21,7 @@ piper-fr-siwis-medium.onnx, piper-fr-siwis-medium.json
 kokoro-v1.0.int8.onnx, kokoro-ff_siwis.bin, kokoro-vocab.json
   Modèle Kokoro-82M v1.0 et sa voix française, licence Apache 2.0. https://huggingface.co/hexgrad/Kokoro-82M
   Fichiers publiés par https://github.com/thewh1teagle/kokoro-onnx et par le paquet kokoro-js 1.2.1.
+
+Encodeur MP3 du fichier audio : lamejs (portage de LAME), licence LGPL-3.0.
+  Code source : https://github.com/gideonstele/lamejs
+  Fichier servi : /app, bibliotheques/lamejs.js, non modifié.

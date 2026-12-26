@@ -50,7 +50,7 @@ function reglages() {
  *   surligner: (passageId: string | null) => void,
  *   langue?: string,
  *   titre?: () => string,
- *   livre?: () => { projetId: string, chapitreId: string },
+ *   livre?: () => { projetId: string, chapitreId: string, livreEntier?: () => { titre: string, parties: { chapitreId?: string, titre: string, passages: { id: string, texte: string }[] }[] } },
  * }} options
  *   `passages` : les paragraphes du chapitre, dans l'ordre, relus à chaque paragraphe (le texte peut changer pendant l'écoute).
  *   `depart` : le paragraphe du curseur et le texte sélectionné au moment du clic.

@@ -24,6 +24,7 @@ await build({
 });
 await build({ ...commun, entryPoints: ["node_modules/docx/dist/index.mjs"], outfile: `${sortie}/docx.js` });
 await build({ ...commun, stdin: { resolveDir: ".", contents: `import m from "mammoth/mammoth.browser.js"; export default m;` }, outfile: `${sortie}/mammoth.js` });
+await build({ ...commun, stdin: { resolveDir: ".", contents: `export { Mp3Encoder } from "@breezystack/lamejs";` }, outfile: `${sortie}/lamejs.js` });
 copyFileSync("node_modules/pdfjs-dist/build/pdf.min.mjs", `${sortie}/pdf.js`);
 copyFileSync("node_modules/pdfjs-dist/build/pdf.worker.min.mjs", `${sortie}/pdf.worker.js`);
 
@@ -37,4 +38,5 @@ Fichiers produits par \`npm run bibliotheques\` : ne pas les modifier à la main
 | docx.js | docx | ${version("docx")} | MIT |
 | mammoth.js | Mammoth | ${version("mammoth")} | BSD-2-Clause |
 | pdf.js, pdf.worker.js | PDF.js | ${version("pdfjs-dist")} | Apache-2.0 |
+| lamejs.js | lamejs, encodeur MP3 (code source : https://github.com/gideonstele/lamejs) | ${version("@breezystack/lamejs")} | LGPL-3.0 |
 `);

@@ -1,7 +1,9 @@
 // Fichier audio d'un chapitre. Deux voix au choix : Kokoro, calculée sur l'appareil (gratuite, lente, rien n'est envoyé),
 // ou la voix en ligne du fournisseur (rapide, payante, le texte lui est envoyé), réservée aux livres payés.
+// Pour un chapitre ou pour le livre entier, en MP3 ou en WAV.
 import { api, ErreurApi } from "../api.js";
 import { h, ouvrirDialogue, remplir } from "../noyau/dom.js";
+import { Mp3Encoder } from "../bibliotheques/lamejs.js";
 import { enWav, LICENCES, ouvrirVoix } from "../voix/moteur.js";
 import { morceauxAVoix, PAUSE } from "./voix.js";
 
@@ -28,14 +30,62 @@ export function envois(phrases, max) {
   return blocs.filter(Boolean);
 }
 
-/** @param {{ titre: string, passages: { id: string, texte: string }[], projetId?: string, chapitreId?: string }} options */
-export function ouvrirAudio({ titre, passages, projetId, chapitreId }) {
+/** Durée longue lisible. @param {number} secondes */
+const longue = (secondes) => (secondes < 5400 ? duree(secondes) : `${Math.floor(secondes / 3600)} h ${String(Math.round((secondes % 3600) / 60)).padStart(2, "0")}`);
+
+/**
+ * Reçoit le son au fil de l'eau et rend le fichier. En MP3, chaque passage est encodé dès son arrivée :
+ * un livre entier ne tient pas en mémoire sous forme de son brut.
+ * @param {"mp3" | "wav"} format @param {number} frequence
+ */
+export function fichierSon(format, frequence) {
+  let echantillons = 0;
+  /** @type {Float32Array[]} */
+  const bruts = [];
+  /** @type {Uint8Array<ArrayBuffer>[]} */
+  const encodes = [];
+  // 64 kbit/s en mono : transparent pour une voix.
+  const encodeur = format === "mp3" ? new Mp3Encoder(1, frequence, 64) : undefined;
+  return {
+    get secondes() { return echantillons / frequence; },
+    /** @param {Float32Array} son */
+    ajouter(son) {
+      echantillons += son.length;
+      if (!encodeur) return void bruts.push(son);
+      const entiers = new Int16Array(son.length);
+      for (let i = 0; i < son.length; i++) entiers[i] = Math.max(-1, Math.min(1, son[i] ?? 0)) * 32767;
+      const octets = encodeur.encodeBuffer(entiers);
+      if (octets.length) encodes.push(new Uint8Array(octets));
+    },
+    /** À appeler une seule fois. */
+    terminer() {
+      if (!encodeur) return enWav(bruts, frequence);
+      const fin = encodeur.flush();
+      if (fin.length) encodes.push(new Uint8Array(fin));
+      return new Blob(encodes, { type: "audio/mpeg" });
+    },
+  };
+}
+
+/**
+ * @typedef {{ chapitreId?: string, titre: string, passages: { id: string, texte: string }[] }} Partie
+ * @param {{ titre: string, passages: { id: string, texte: string }[], projetId?: string, chapitreId?: string, livreEntier?: () => { titre: string, parties: Partie[] } }} options
+ */
+export function ouvrirAudio({ titre, passages, projetId, chapitreId, livreEntier }) {
   const kokoro = ouvrirVoix("kokoro");
-  const phrases = passages.map((p) => morceauxAVoix(p.texte));
-  const caracteres = phrases.reduce((a, p) => a + p.reduce((b, x) => b + x.length, 0), 0);
-  const mots = passages.reduce((a, p) => a + p.texte.split(/\s+/).filter(Boolean).length, 0);
-  // Ordres de grandeur : 160 mots par minute d'écoute ; sur l'appareil, un calcul deux fois plus long que le son produit.
-  const ecoute = (mots / 160) * 60;
+  const livre = livreEntier?.();
+  let etendue = "chapitre";
+  /** @type {"mp3" | "wav"} */
+  let format = "mp3";
+  /** Ce qui sera dit : un chapitre, ou tous, chacun annoncé par son titre. */
+  const parties = () => (etendue === "livre" && livre ? livre.parties.filter((p) => p.passages.length > 0) : [{ chapitreId, titre, passages }]);
+  const mesures = () => {
+    const toutes = parties();
+    const textes = toutes.flatMap((p) => [...(etendue === "livre" ? [p.titre] : []), ...p.passages.map((x) => x.texte)]);
+    const mots = textes.reduce((a, t) => a + t.split(/\s+/).filter(Boolean).length, 0);
+    // Ordres de grandeur : 160 mots par minute d'écoute ; sur l'appareil, un calcul deux fois plus long que le son produit.
+    return { caracteres: textes.reduce((a, t) => a + t.replace(/\s+/g, " ").trim().length, 0), ecoute: (mots / 160) * 60, chapitres: toutes.length };
+  };
   let enCours = false;
   let ferme = false;
   /** @type {string | undefined} */
@@ -43,7 +93,7 @@ export function ouvrirAudio({ titre, passages, projetId, chapitreId }) {
   /** @type {AudioContext | undefined} */
   let contexte;
 
-  ouvrirDialogue({ titre: "Fichier audio du chapitre", alaFermeture: () => { ferme = true; kokoro.arreter(); void contexte?.close(); if (adresse) URL.revokeObjectURL(adresse); } }, (fermer) => {
+  ouvrirDialogue({ titre: "Fichier audio", alaFermeture: () => { ferme = true; kokoro.arreter(); void contexte?.close(); if (adresse) URL.revokeObjectURL(adresse); } }, (fermer) => {
     /** @type {VoixEnLigne | undefined} */
     let enLigne;
     /** @type {{ version: string, points: string[] } | undefined} */
@@ -53,37 +103,52 @@ export function ouvrirAudio({ titre, passages, projetId, chapitreId }) {
     try {
       const garde = JSON.parse(localStorage.getItem(CLE) ?? "{}");
       if (garde.mode === "enligne") mode = "enligne";
+      if (garde.format === "wav") format = "wav";
       if (typeof garde.voix === "string") voix = garde.voix;
     } catch { /* réglage illisible */ }
     // Reprise après une interruption : ce qui est déjà produit est gardé tant que la fenêtre reste ouverte.
-    /** @type {{ mode: string, sons: Float32Array[], suivant: number, frequence: number } | undefined} */
+    /** @type {{ cle: string, fichier: ReturnType<typeof fichierSon>, suivant: number, frequence: number } | undefined} */
     let acquis;
 
+    const resume = h("p");
     const etat = h("p", { role: "status" });
     const barre = h("progress", { max: 1, value: 0, hidden: true, "aria-label": "Avancement du fichier audio" });
     const resultat = h("div", { class: "resultat-audio" });
     const choix = h("div", { class: "choix-audio" });
-    const lancer = h("button", { type: "button", disabled: caracteres === 0, onclick: () => void generer() }, "Générer le fichier audio");
+    const lancer = h("button", { type: "button", onclick: () => void generer() }, "Générer le fichier audio");
     const annuler = h("button", { type: "button", class: "discret", onclick: () => fermer() }, "Annuler");
     const accord = h("input", { type: "checkbox", onchange: () => rendre() });
 
-    const coutEnLigne = () => Math.ceil(caracteres * (enLigne?.microEurosParCaractere ?? 0));
+    const coutEnLigne = () => Math.ceil(mesures().caracteres * (enLigne?.microEurosParCaractere ?? 0));
     const reste = () => (enLigne ? enLigne.plafond - enLigne.depense : 0);
 
     function rendre() {
       if (enCours) return;
+      const m = mesures();
       const possible = enLigne?.disponible === true;
       if (!possible) mode = "appareil";
+      // Un livre entier en WAV dépasserait la mémoire du navigateur.
+      if (etendue === "livre") format = "mp3";
       const tropCher = possible && coutEnLigne() > reste();
-      /** @param {string} valeur @param {string} nom @param {string} detail @param {boolean} [inactif] */
-      const option = (valeur, nom, detail, inactif = false) => h("label", { class: "option-audio" },
-        h("input", { type: "radio", name: "voix-audio", value: valeur, checked: mode === valeur, disabled: inactif, onchange: () => { mode = valeur; acquis = undefined; rendre(); } }),
-        h("span", null, h("strong", null, nom), h("br"), detail));
+      /** @param {string} groupe @param {string} valeur @param {boolean} coche @param {() => void} choisir @param {string} nom @param {string} [detail] @param {boolean} [inactif] */
+      const option = (groupe, valeur, coche, choisir, nom, detail, inactif = false) => h("label", { class: detail ? "option-audio" : "option-courte" },
+        h("input", { type: "radio", name: groupe, value: valeur, checked: coche, disabled: inactif, onchange: () => { choisir(); acquis = undefined; rendre(); } }),
+        detail ? h("span", null, h("strong", null, nom), h("br"), detail) : h("span", null, nom));
+      resume.textContent = m.caracteres === 0 ? (etendue === "livre" ? "Ce livre ne contient pas encore de texte." : "Ce chapitre ne contient pas encore de texte.")
+        : etendue === "livre" ? `« ${livre?.titre ?? "Livre"} » : ${m.chapitres} chapitre${m.chapitres > 1 ? "s" : ""}, environ ${longue(m.ecoute)} d'écoute. Chaque chapitre est annoncé par son titre.`
+          : `« ${titre} » : environ ${longue(m.ecoute)} d'écoute.`;
       remplir(choix,
-        option("appareil", "Sur cet appareil", `Gratuit, sans envoi du texte. Environ ${duree(ecoute * 2)} de calcul sur un ordinateur récent, davantage sur un téléphone ; voix d'environ 110 Mo téléchargée au premier usage.`),
-        possible && enLigne && option("enligne", `Voix ${enLigne.fournisseur}, en ligne`,
+        livre && livre.parties.length > 1 && h("fieldset", { class: "choix-court" }, h("legend", null, "Étendue"),
+          option("etendue-audio", "chapitre", etendue === "chapitre", () => { etendue = "chapitre"; }, "Ce chapitre"),
+          option("etendue-audio", "livre", etendue === "livre", () => { etendue = "livre"; }, "Le livre entier")),
+        h("fieldset", { class: "choix-court" }, h("legend", null, "Format"),
+          option("format-audio", "mp3", format === "mp3", () => { format = "mp3"; }, "MP3"),
+          option("format-audio", "wav", format === "wav", () => { format = "wav"; }, etendue === "livre" ? "WAV (chapitre seul)" : "WAV, sans compression", undefined, etendue === "livre")),
+        option("voix-audio", "appareil", mode === "appareil", () => { mode = "appareil"; }, "Sur cet appareil",
+          `Gratuit, sans envoi du texte. Environ ${longue(m.ecoute * 2)} de calcul sur un ordinateur récent, davantage sur un téléphone ; voix d'environ 110 Mo téléchargée au premier usage.`),
+        possible && enLigne && option("voix-audio", "enligne", mode === "enligne", () => { mode = "enligne"; }, `Voix ${enLigne.fournisseur}, en ligne`,
           tropCher ? `Environ ${euros(coutEnLigne())} : le budget audio de ce livre (${euros(enLigne.plafond)}, dont ${euros(enLigne.depense)} dépensés) ne le permet pas.`
-            : `Environ ${euros(coutEnLigne())}, compté dans le budget audio de ce livre (${euros(enLigne.depense)} sur ${euros(enLigne.plafond)}). Quelques minutes ; le texte du chapitre est envoyé à ${enLigne.fournisseur}.`, tropCher),
+            : `Environ ${euros(coutEnLigne())}, compté dans le budget audio de ce livre (${euros(enLigne.depense)} sur ${euros(enLigne.plafond)}). Environ ${longue(Math.max(20, m.ecoute / 4))} ; le texte est envoyé à ${enLigne.fournisseur}.`, tropCher),
         possible && enLigne && mode === "enligne" && h("label", { class: "champ" }, "Voix ",
           h("select", { onchange: (/** @type {Event} */ e) => { voix = /** @type {HTMLSelectElement} */ (e.target).value; acquis = undefined; } },
             enLigne.voix.map((v) => h("option", { value: v.id, selected: v.id === voix }, v.nom)))),
@@ -92,7 +157,7 @@ export function ouvrirAudio({ titre, passages, projetId, chapitreId }) {
           h("legend", null, "Conditions de traitement"),
           h("ul", null, conditions.points.map((p) => h("li", null, p))),
           h("label", null, accord, " J'ai lu ces conditions et je les accepte.")));
-      lancer.disabled = caracteres === 0 || (mode === "enligne" && (tropCher || (!!conditions && !accord.checked)));
+      lancer.disabled = m.caracteres === 0 || (mode === "enligne" && (tropCher || (!!conditions && !accord.checked)));
       lancer.textContent = acquis ? "Reprendre" : "Générer le fichier audio";
     }
 
@@ -105,12 +170,12 @@ export function ouvrirAudio({ titre, passages, projetId, chapitreId }) {
       }).catch(() => { /* la voix de l'appareil reste proposée */ });
     }
 
-    /** Le son d'un envoi par la voix en ligne. @param {string} texte @returns {Promise<Float32Array>} */
-    async function direEnLigne(texte) {
+    /** Le son d'un envoi par la voix en ligne. @param {string} texte @param {string | undefined} chapitre @returns {Promise<Float32Array>} */
+    async function direEnLigne(texte, chapitre) {
       for (let essai = 0; ; essai++) {
         try {
           /** @type {{ audio: string, depense: number }} */
-          const r = await api("POST", `projets/${projetId}/voix`, { texte, voix, chapitreId });
+          const r = await api("POST", `projets/${projetId}/voix`, { texte, voix, chapitreId: chapitre });
           if (enLigne) enLigne.depense = r.depense;
           const octets = Uint8Array.from(atob(r.audio), (c) => c.charCodeAt(0));
           contexte ??= new AudioContext({ sampleRate: 24000 });
@@ -126,7 +191,7 @@ export function ouvrirAudio({ titre, passages, projetId, chapitreId }) {
     async function generer() {
       if (enCours) return;
       try {
-        localStorage.setItem(CLE, JSON.stringify({ mode, voix }));
+        localStorage.setItem(CLE, JSON.stringify({ mode, voix, format }));
       } catch { /* réglage non gardé */ }
       if (mode === "enligne" && conditions) {
         await api("POST", "ia/conditions", { version: conditions.version });
@@ -138,8 +203,20 @@ export function ouvrirAudio({ titre, passages, projetId, chapitreId }) {
       barre.hidden = false;
       const max = enLigne?.caracteresMax ?? 1200;
       // Un envoi par phrase sur l'appareil ; par blocs en ligne, où la voix marque elle-même les pauses.
-      const blocs = phrases.flatMap((paragraphe) => (mode === "enligne" ? envois(paragraphe, max) : paragraphe).map((texte, i, tous) => ({ texte, fin: i === tous.length - 1 })));
-      acquis = acquis?.mode === mode ? acquis : { mode, sons: [], suivant: 0, frequence: 24000 };
+      // Silence après chaque envoi : court entre deux phrases, double en fin de paragraphe, long après un titre et en fin de chapitre.
+      /** @type {{ texte: string, chapitre: string | undefined, silence: number }[]} */
+      const blocs = [];
+      for (const partie of parties()) {
+        if (etendue === "livre") blocs.push({ texte: partie.titre.trim() || "Chapitre", chapitre: partie.chapitreId, silence: PAUSE * 5 });
+        for (const passage of partie.passages) {
+          const phrases = morceauxAVoix(passage.texte);
+          (mode === "enligne" ? envois(phrases, max) : phrases).forEach((texte, i, tous) => blocs.push({ texte, chapitre: partie.chapitreId, silence: i === tous.length - 1 ? PAUSE * 2 : PAUSE }));
+        }
+        const dernier = blocs[blocs.length - 1];
+        if (etendue === "livre" && dernier) dernier.silence = PAUSE * 8;
+      }
+      const cle = [mode, voix, format, etendue].join(" ");
+      acquis = acquis?.cle === cle ? acquis : { cle, fichier: fichierSon(format, 24000), suivant: 0, frequence: 24000 };
       const travail = acquis;
       const depart = travail.suivant;
       const debut = performance.now();
@@ -149,32 +226,37 @@ export function ouvrirAudio({ titre, passages, projetId, chapitreId }) {
           await kokoro.charger((part) => { etat.textContent = `Téléchargement de la voix : ${Math.round(part * 100)} %`; });
         }
         while (travail.suivant < blocs.length) {
-          const bloc = /** @type {{ texte: string, fin: boolean }} */ (blocs[travail.suivant]);
+          const bloc = /** @type {{ texte: string, chapitre: string | undefined, silence: number }} */ (blocs[travail.suivant]);
           const faits = travail.suivant - depart;
-          const encore = faits > 0 ? ` · encore ${duree(((performance.now() - debut) / 1000 / faits) * (blocs.length - travail.suivant))} environ` : "";
+          const encore = faits > 0 ? ` · encore ${longue(((performance.now() - debut) / 1000 / faits) * (blocs.length - travail.suivant))} environ` : "";
           etat.textContent = `Passage ${travail.suivant + 1} sur ${blocs.length}${encore}`;
           /** @type {Float32Array} */
           let son;
-          if (mode === "enligne") son = await direEnLigne(bloc.texte);
+          if (mode === "enligne") son = await direEnLigne(bloc.texte, bloc.chapitre);
           else {
             const r = await kokoro.dire(bloc.texte);
-            travail.frequence = r.frequence;
+            if (r.frequence !== travail.frequence && travail.suivant === 0) {
+              travail.frequence = r.frequence;
+              travail.fichier = fichierSon(format, r.frequence);
+            }
             son = r.son;
           }
           if (ferme) return;
-          // Un court silence après chaque passage, le double en fin de paragraphe.
-          travail.sons.push(son, new Float32Array(Math.round((travail.frequence * PAUSE * (bloc.fin ? 2 : 1)) / 1000)));
+          travail.fichier.ajouter(son);
+          travail.fichier.ajouter(new Float32Array(Math.round((travail.frequence * bloc.silence) / 1000)));
           barre.value = ++travail.suivant / blocs.length;
         }
-        const fichier = enWav(travail.sons, travail.frequence);
+        const secondes = travail.fichier.secondes;
+        const fichier = travail.fichier.terminer();
         adresse = URL.createObjectURL(fichier);
-        const nom = `${titre.replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 80) || "chapitre"}.wav`;
+        // Nom sans accent ni signe : certains navigateurs remplacent sinon tout le nom.
+        const base = (etendue === "livre" ? (livre?.titre ?? "livre") : titre).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9 _-]+/g, " ").trim().replace(/\s+/g, "-").slice(0, 80) || "audio";
         barre.hidden = true;
-        etat.textContent = `Fichier prêt : ${duree(travail.sons.reduce((a, s) => a + s.length, 0) / travail.frequence)} d'écoute, ${(fichier.size / 1e6).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo.`;
+        etat.textContent = `Fichier prêt : ${longue(secondes)} d'écoute, ${(fichier.size / 1e6).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo.`;
         annuler.textContent = "Fermer";
         acquis = undefined;
         remplir(resultat, h("audio", { controls: true, src: adresse }),
-          h("p", { class: "boutons" }, h("a", { class: "bouton", href: adresse, download: nom }, "Télécharger le fichier (WAV)")));
+          h("p", { class: "boutons" }, h("a", { class: "bouton", href: adresse, download: `${base}.${format}` }, `Télécharger le fichier (${format.toUpperCase()})`)));
       } catch (e) {
         if (/** @type {Error} */ (e).message === "arrêt" || ferme) return;
         barre.hidden = true;
@@ -192,8 +274,7 @@ export function ouvrirAudio({ titre, passages, projetId, chapitreId }) {
 
     rendre();
     return h("div", { class: "audio-chapitre" },
-      caracteres === 0 ? h("p", null, "Ce chapitre ne contient pas encore de texte.") : h("p", null, `« ${titre} » : environ ${duree(ecoute)} d'écoute.`),
-      choix,
+      resume, choix,
       h("p", { class: "aide" }, "Gardez cette fenêtre ouverte pendant la production. ", h("a", { href: LICENCES, target: "_blank", rel: "noreferrer" }, "Licences des voix")),
       etat, barre, resultat, h("p", { class: "boutons" }, lancer, annuler));
   });

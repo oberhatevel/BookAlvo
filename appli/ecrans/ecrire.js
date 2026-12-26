@@ -173,13 +173,15 @@ export function ecrire(livre) {
       else ouvrirIntensite();
     }
 
+    /** Les paragraphes à dire d'un chapitre, sans les illustrations. @param {string} id */
+    const textesDe = (id) => livre.moteur.passagesDuChapitre(livre.id, id).filter((p) => p.forme?.style !== "image" && p.texte.trim()).map((p) => ({ id: p.id, texte: p.texte }));
     // Lecture à voix haute : depuis le paragraphe du curseur, ou la sélection seule.
     const voix = lecteurVoix({
-      passages: () => livre.moteur.passagesDuChapitre(livre.id, chapitreId).filter((p) => p.forme?.style !== "image" && p.texte.trim()).map((p) => ({ id: p.id, texte: p.texte })),
+      passages: () => textesDe(chapitreId),
       depart: () => ({ passageId: selection.texte.trim() ? selection.passageId : passageId, selection: selection.texte }),
       surligner: (id) => editeur.lire(id),
       titre: () => livre.chapitres.find((c) => c.id === chapitreId)?.titre ?? "chapitre",
-      livre: () => ({ projetId: livre.id, chapitreId }),
+      livre: () => ({ projetId: livre.id, chapitreId, livreEntier: () => ({ titre: livre.projet.titre, parties: livre.chapitres.map((c) => ({ chapitreId: c.id, titre: c.titre, passages: textesDe(c.id) })) }) }),
     });
 
     /** @param {boolean} actif */
