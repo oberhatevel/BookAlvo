@@ -21,6 +21,14 @@ function appliquer() {
   for (const maj of boutons) maj();
 }
 
+/** @param {"clair" | "sombre"} valeur */
+export function changerTheme(valeur) {
+  try {
+    localStorage.setItem(CLE, valeur);
+  } catch { /* stockage refusé : le mode ne change pas */ }
+  appliquer();
+}
+
 /** Bouton qui passe d'un mode à l'autre. */
 export function boutonTheme() {
   const lune = h("span", { "aria-hidden": "true" });

@@ -17,6 +17,7 @@ import { ouvrirRoue, pictoAlvo } from "./roue.js";
 import { conseilsPourRedaction, panneauIntensite } from "./intensite.js";
 import { envoyerImage, reduire } from "../livre/images.js";
 import { panneauBlocNotes } from "./bloc-notes.js";
+import { reglagesConcentration } from "./reglages.js";
 import { lecteurVoix } from "./voix.js";
 
 const INTENTIONS = { plus_clair: "Plus clair", plus_court: "Plus court", plus_vivant: "Plus vivant", plus_soutenu: "Plus soutenu" };
@@ -44,6 +45,7 @@ export function ecrire(livre) {
       return courant.basculerVoix();
     }
     if (e.key !== "Escape" || !sansDialogue() || !courant) return;
+    if (courant.fermerReglages()) return;
     if (courant.fermerVoix()) return;
     if (intensiteOuverte) return courant.basculerIntensite();
     courant.fermerVolets();
@@ -184,8 +186,12 @@ export function ecrire(livre) {
       livre: () => ({ projetId: livre.id, chapitreId, livreEntier: () => ({ titre: livre.projet.titre, parties: livre.chapitres.map((c) => ({ chapitreId: c.id, titre: c.titre, passages: textesDe(c.id) })) }) }),
     });
 
+    const reglages = reglagesConcentration(element);
+
     /** @param {boolean} actif */
     function concentrer(actif) {
+      if (!actif) reglages.quitter();
+      else document.body.dataset["teinte"] = element.dataset["teinte"] ?? "papier";
       // L'animation de lecture n'existe qu'en concentration : en la quittant, elle s'arrête.
       if (!actif) for (const b of document.querySelectorAll(".arret-roue:not([hidden])")) /** @type {HTMLButtonElement} */ (b).click();
       concentration = actif;
@@ -619,12 +625,13 @@ export function ecrire(livre) {
       gauche.aside,
       h("section", { class: "feuille" },
         h("div", { class: "commandes" },
-          pourPlan, pourContexte, pourConcentration, pourIntensite, voix.declencheur, pourActions,
+          pourPlan, pourContexte, pourConcentration, pourIntensite, voix.declencheur, reglages.declencheur, pourActions,
           h("button", { class: "discret", onclick: () => void livre.toutControler().then(() => naviguer(`/livre/${livre.id}/verifier`), signaler) }, "Relire"),
         ),
         meta, titre, planChapitre, editeur.outils, editeur.montage,
       ),
       voix.barre,
+      reglages.panneau,
       droite.aside,
     );
     enTete();
@@ -655,6 +662,12 @@ export function ecrire(livre) {
       basculerIntensite,
       basculerVoix: () => voix.basculer(),
       /** Ferme la barre de lecture si elle est ouverte. */
+      /** Ferme le panneau de réglages s'il est ouvert. */
+      fermerReglages() {
+        if (!reglages.ouvert()) return false;
+        reglages.fermer();
+        return true;
+      },
       fermerVoix() {
         if (!voix.ouverte) return false;
         voix.fermerBarre();
@@ -681,6 +694,7 @@ export function ecrire(livre) {
       removeEventListener("keydown", touche);
       courant?.fermer();
       document.body.classList.remove("en-concentration");
+      delete document.body.dataset["teinte"];
     },
   };
 }
