@@ -388,6 +388,16 @@ mkdirSync(DOSSIER, { recursive: true });
     await lancer();
     await dialogue.getByText("Aucune nouvelle preuve trouvée.").or(dialogue.getByText("Citation retrouvée").first()).waitFor();
     await page.keyboard.press("Escape");
+    // Dix titres classés, avec une recommandation : le titre du livre ne change que par un choix de l'auteur.
+    const titreDuLivre = await page.evaluate(() => document.title);
+    await bouton("Voir le coût : Proposer dix titres").click();
+    await lancer();
+    await dialogue.getByText("Recommandation").waitFor();
+    assert.equal(await dialogue.locator(".titres-proposes li").count(), 10);
+    assert.deepEqual(await dialogue.locator(".titres-proposes .note-titre").allInnerTexts(), ["10/10", "9/10", "8/10", "7/10", "6/10", "5/10", "4/10", "3/10", "2/10", "1/10"]);
+    await capture("4c-titres");
+    await bouton("Garder le titre actuel").click();
+    assert.equal(await page.evaluate(() => document.title), titreDuLivre);
     await page.getByText("Consommation de ce livre").waitFor();
     await capture("4d-assistance");
     await page.screenshot({ path: join(DOSSIER, "4e-assistance-complete.png"), fullPage: true });

@@ -91,6 +91,9 @@ class Contexte
                     'intention' => $entree['intention'] ?? null,
                     'references' => $type === 'bible' ? $this->references($projet) : [],
                 ], $passages[0]['chapitreId'] ?? null);
+            case 'titres':
+                return $demande(['indications' => trim((string) ($entree['indications'] ?? '')), 'plan' => DB::table('chapitres')->where('projet_id', $projet->id)->orderBy('position')
+                    ->get(['id', 'titre', 'objectif', 'resume'])->map(fn ($c) => (array) $c)->all()]);
             case 'couverture':
                 return $demande(['indications' => trim((string) ($entree['indications'] ?? ''))]);
             case 'roue':

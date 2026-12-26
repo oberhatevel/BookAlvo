@@ -32,6 +32,7 @@ class Schemas
             ]))],
             'roue' => ['texte' => $texte, 'explication' => $texte],
             'couverture' => ['svg' => $texte, 'description' => $texte],
+            'titres' => ['titres' => self::liste(self::objet(['titre' => $texte, 'sousTitre' => $texte, 'note' => $numero, 'raison' => $texte])), 'recommandation' => $texte],
             'verification' => ['avis' => self::liste(self::objet([
                 'reference' => $numero, 'relation' => self::choix('soutient', 'nuance', 'contredit', 'sans_rapport'),
                 'extrait' => $texte, 'explication' => $texte,

@@ -112,7 +112,7 @@ export interface ResumeProjet {
 }
 
 export type TypeGeneration =
-  | "plan" | "sections" | "roue" | "couverture" | "intensite" | "faits" | "citations" | "bible" | "resume" | "verification" | "coherence"
+  | "plan" | "sections" | "roue" | "couverture" | "titres" | "intensite" | "faits" | "citations" | "bible" | "resume" | "verification" | "coherence"
   | "correction" | "reformulation" | "extrait" | "chapitre" | "revision";
 
 export interface Generation {
@@ -304,6 +304,7 @@ export interface Resultats {
   bible: { elements: { type: "fiche" | "evenement" | "regle"; contenu: string; preuve: string; passageId: string; faits: Fait[] }[] };
   resume: { resume: string };
   couverture: { svg: string; description: string };
+  titres: { titres: { titre: string; sousTitre: string; note: number; raison: string }[]; recommandation: string };
   verification: { enonceId: string; avis: { referenceId: string; relation: "soutient" | "nuance" | "contredit"; extrait: string; explication: string }[] };
   coherence: { ecarts: { extraits: { passageId: string; extrait: string }[]; referenceIds: string[]; explication: string; certitude: "probable" | "possible" }[] };
   paragraphes: { paragraphes: { passageId: string; avant: string; texte: string; explication: string; chiffresAjoutes: string[] }[] };

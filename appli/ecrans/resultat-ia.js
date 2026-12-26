@@ -26,6 +26,7 @@ export function resultatIa(livre, g, fermer) {
       case "plan": return plan(livre, lire("plan").flatMap((r) => r.chapitres), fermer);
       case "roue": return roue(livre, g, lire("roue")[0], fermer);
       case "couverture": return couverture(livre, g, lire("couverture")[0], fermer);
+      case "titres": return titres(livre, lire("titres")[0], fermer);
       case "sections": return sections(livre, g, lire("sections").flatMap((r) => r.sections), fermer);
       case "faits": return faits(livre, lire("faits").flatMap((r) => r.enonces), fermer);
       case "citations": return citations(livre, lire("citations"), fermer);
@@ -226,6 +227,24 @@ function resume(livre, g, texte, fermer) {
       id && livre.chapitres.some((c) => c.id === id) && h("button", { onclick: () => { livre.modifierChapitre(id, { resume: texte }); dire("Résumé enregistré avec le chapitre."); fermer(); } }, "Enregistrer ce résumé"),
       h("button", { class: "discret", onclick: fermer }, "Ignorer"),
     ),
+  ];
+}
+
+/** Dix titres classés : l'auteur en choisit un, ou aucun. @param {Livre} livre @param {Resultats["titres"] | undefined} r @param {() => void} fermer */
+function titres(livre, r, fermer) {
+  if (!r?.titres.length) return h("p", null, "Aucun titre proposé.");
+  return [
+    h("p", { class: "note" }, `Titre actuel : « ${livre.projet.titre} ». Il ne change que si vous choisissez une proposition.`),
+    h("div", { class: "info" }, h("strong", null, "Recommandation"), h("p", null, r.recommandation)),
+    h("ol", { class: "titres-proposes" }, r.titres.map((t) => h("li", null,
+      h("div", null,
+        h("strong", null, t.titre), t.sousTitre && h("span", { class: "sous-titre" }, t.sousTitre),
+        h("p", null, t.raison)),
+      h("span", { class: "note-titre", "aria-label": `Note : ${t.note} sur 10` }, `${t.note}/10`),
+      h("button", { class: "discret", "aria-label": `Choisir le titre « ${t.titre} »`, disabled: t.titre === livre.projet.titre,
+        onclick: () => void livre.modifierProjet({ titre: t.titre }).then(() => { dire(`Titre du livre : « ${t.titre} ».`); fermer(); }, signaler) }, t.titre === livre.projet.titre ? "Titre actuel" : "Choisir")))),
+    h("p", { class: "note" }, "L'IA ne peut pas vérifier si un titre est déjà pris : cherchez-le chez les libraires en ligne avant de le retenir."),
+    h("div", { class: "actions" }, h("button", { class: "discret", onclick: fermer }, "Garder le titre actuel")),
   ];
 }
 
