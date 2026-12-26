@@ -351,6 +351,19 @@ function exporter(livre) {
     const radio = h("input", { type: "radio", name: "couverture", value: valeur, checked: choix === valeur, onchange: () => { choix = valeur; dessinerCouverture(); } });
     return h("div", { class: "option-couverture" }, h("label", null, radio, h("span", null, nom)), choix === valeur && detail);
   };
+  // L'IA qui dessine : celle du livre, au choix entre les fournisseurs proposés (livres payés).
+  /** @type {{ actuel: string, choix: { id: string, nom: string }[], ouvert: boolean } | undefined} */
+  let fournisseurs;
+  const lireFournisseurs = () => api("GET", `projets/${livre.id}/consommation`).then((c) => { fournisseurs = c.fournisseurs; dessinerCouverture(); }, () => {});
+  const dessinateur = () => fournisseurs && fournisseurs.choix.length > 1 && h("div", { class: "champ" },
+    h("label", { for: "ia-couverture" }, "Illustration dessinée par"),
+    h("select", { id: "ia-couverture", disabled: !fournisseurs.ouvert, "aria-describedby": "aide-ia-couverture",
+      onchange: (/** @type {Event} */ e) => void api("PATCH", `projets/${livre.id}`, { fournisseurIa: /** @type {HTMLSelectElement} */ (e.target).value })
+        .then(() => dire("IA modifiée pour ce livre."), signaler).finally(lireFournisseurs) },
+      fournisseurs.choix.map((f) => h("option", { value: f.id, selected: f.id === fournisseurs?.actuel }, f.nom))),
+    h("p", { class: "note", id: "aide-ia-couverture" }, fournisseurs.ouvert
+      ? "Ce choix vaut pour toutes les demandes d'IA de ce livre, pas seulement la couverture. Il se change aussi dans « Assistance IA »."
+      : "Le choix de l'IA est réservé aux livres payés."));
   const couverture = h("fieldset", { class: "choix-couverture" });
   function dessinerCouverture() {
     remplir(couverture,
@@ -359,6 +372,7 @@ function exporter(livre) {
       option("image", "Importer une image", [apercu, image, h("p", { class: "note" }, "Format portrait conseillé (1 600 × 2 400 px). L'image est réduite si besoin, puis conservée avec le livre. Elle remplace l'illustration de l'IA.")]),
       option("ia", "Générer une illustration par IA", [
         choix === "ia" && apercu,
+        dessinateur(),
         h("div", { class: "champ" }, h("label", { for: "indications-couverture" }, "Indications pour l'IA (facultatif)"), indications),
         h("button", { class: "discret", type: "button", onclick: () => { fermerExport?.(); lancerIa(livre, { type: "couverture", etapes: [{ indications: indications.value.trim() }] }); } },
           livre.projet.couverture?.svg ? "Générer une autre illustration" : "Générer l'illustration"),
@@ -368,6 +382,7 @@ function exporter(livre) {
     montrerApercu();
   }
   dessinerCouverture();
+  void lireFournisseurs();
   /** @type {(() => void) | undefined} */
   let fermerExport;
   const options = () => {
