@@ -5119,6 +5119,7 @@ return array(
     'App\\ErreurMetier' => $baseDir . '/app/ErreurMetier.php',
     'App\\Http\\Controllers\\CompteController' => $baseDir . '/app/Http/Controllers/CompteController.php',
     'App\\Http\\Controllers\\Controller' => $baseDir . '/app/Http/Controllers/Controller.php',
+    'App\\Http\\Controllers\\CorrecteurController' => $baseDir . '/app/Http/Controllers/CorrecteurController.php',
     'App\\Http\\Controllers\\GenerationController' => $baseDir . '/app/Http/Controllers/GenerationController.php',
     'App\\Http\\Controllers\\ImageController' => $baseDir . '/app/Http/Controllers/ImageController.php',
     'App\\Http\\Controllers\\ProjetController' => $baseDir . '/app/Http/Controllers/ProjetController.php',

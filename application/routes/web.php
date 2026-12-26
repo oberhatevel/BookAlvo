@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CompteController;
+use App\Http\Controllers\CorrecteurController;
 use App\Http\Controllers\GenerationController;
 use App\Http\Controllers\ImageController;
 use App\Http\Controllers\ProjetController;
@@ -57,6 +58,8 @@ Route::prefix('api')->group(function () {
         Route::get('moi', [CompteController::class, 'moi']);
         Route::delete('moi', [CompteController::class, 'supprimer']);
 
+        Route::get('correcteur', [CorrecteurController::class, 'etat']);
+        Route::post('correcteur', [CorrecteurController::class, 'verifier'])->middleware('throttle:60,1');
         Route::get('ia/conditions', [GenerationController::class, 'conditions']);
         Route::post('ia/conditions', [GenerationController::class, 'accepterConditions']);
 
