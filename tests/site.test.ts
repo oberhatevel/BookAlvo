@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { trouverCitation } from "../src/index.js";
 import {
   FORMATS, MODELES, PAPIERS, compter, construirePlan, contexte, duree, estimerLivre, extraireCitations,
-  formater, cleDeTri, morceaux, motsParPage, planEnTexte,
+  couvertureAPlat, examinerIsbn, ficheEnTexte, formater, cleDeTri, morceaux, motsParPage, paragraphes, planEnTexte, styleDe,
 } from "../site/statique/outils/calculs.js";
 
 test("pages : un poche contient moins de mots par page qu'un grand format", () => {
@@ -100,4 +100,35 @@ test("citations : le vérificateur s'appuie sur le moteur et montre le contexte"
   assert.match(c.avant, /^… .*2024, $/);
   assert.match(c.apres, /^, contre .* …$/);
   assert.equal(trouverCitation(source, "62 % annoncés").length, 0);
+});
+
+test("couverture à plat : dos, cotes, pixels et titre au dos", () => {
+  const c = couvertureAPlat({ largeur: 148, hauteur: 210, pages: 220, epaisseurPage: 0.0572 });
+  assert.deepEqual(c, { dos: 12.6, largeur: 314.6, hauteur: 216, pixels: [3716, 2551], titreAuDos: true });
+  assert.equal(couvertureAPlat({ largeur: 148, hauteur: 210, pages: 80, epaisseurPage: 0.0572 })?.titreAuDos, false);
+  assert.equal(couvertureAPlat({ largeur: 148, hauteur: 210, pages: 0, epaisseurPage: 0.0572 }), null);
+});
+
+test("ISBN : valide, clé fausse, dix chiffres converti, saisies incomplètes", () => {
+  assert.equal(examinerIsbn("ISBN 978-2-07-036822-8").etat, "valide");
+  assert.equal(examinerIsbn("978-2-07-036822-8").isbn13, "9782070368228");
+  assert.match(examinerIsbn("9782070368229").message, /devrait être 8/);
+  assert.deepEqual([examinerIsbn("2-07-036822-X").etat, examinerIsbn("2070368228").etat], ["converti", "invalide"]);
+  assert.equal(examinerIsbn("2-07-036822-X").isbn13, "9782070368228");
+  assert.equal(examinerIsbn("").etat, "vide");
+  assert.match(examinerIsbn("97820703682").message, /en a 11/);
+  assert.match(examinerIsbn("9772070368228").message, /978 ou 979/);
+});
+
+test("style : huit directions et neutre au centre ; paragraphes d'un texte collé", () => {
+  assert.deepEqual([styleDe({ x: 0, y: 0.1 }), styleDe({ x: 0.6, y: 0 }), styleDe({ x: 0.5, y: 0.5 }), styleDe({ x: -0.4, y: -0.4 }), styleDe({ x: 0, y: -0.7 })],
+    ["Neutre", "Soutenu", "Lyrique", "Percutant", "Vif"]);
+  assert.deepEqual(paragraphes("Un.\n\nDeux.\nSuite.\n\n\nTrois."), ["Un.", "Deux.\nSuite.", "Trois."]);
+  assert.deepEqual(paragraphes("Un.\nDeux."), ["Un.", "Deux."]);
+});
+
+test("fiche de personnage : rubriques vides omises", () => {
+  const rubriques: [string, string][] = [["prenom", "Prénom"], ["nom", "Nom"], ["age", "Âge"], ["lieu", "Lieu"]];
+  assert.equal(ficheEnTexte({ prenom: "Léa", nom: " Morel", age: "32 ans", lieu: " " }, rubriques), "Léa Morel\n=========\nÂge : 32 ans\n");
+  assert.match(ficheEnTexte({}, rubriques), /^Personnage sans nom\n/);
 });

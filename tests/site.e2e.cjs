@@ -8,7 +8,8 @@ const BASE = process.env.BOOKALVO_URL ?? "http://127.0.0.1:8000";
 const CAPTURES = process.env.CAPTURES;
 const OUTILS = "/outils-gratuits/";
 const PAGES = ["/", OUTILS, `${OUTILS}verificateur-de-citations/`, `${OUTILS}calculateur-pages-livre/`, `${OUTILS}compteur-de-mots/`,
-  `${OUTILS}generateur-plan-de-livre/`, `${OUTILS}generateur-bibliographie/`];
+  `${OUTILS}generateur-plan-de-livre/`, `${OUTILS}generateur-bibliographie/`, `${OUTILS}calculateur-dos-couverture/`,
+  `${OUTILS}verificateur-isbn-code-barres/`, `${OUTILS}analyseur-de-style/`, `${OUTILS}detecteur-style-artificiel/`, `${OUTILS}fiche-personnage/`];
 
 (async () => {
   const navigateur = await chromium.launch();
@@ -159,6 +160,94 @@ const PAGES = ["/", OUTILS, `${OUTILS}verificateur-de-citations/`, `${OUTILS}cal
     await page.getByRole("button", { name: "Effacer le texte" }).click();
     assert.equal(await texte("mots"), "0");
     console.log("- compteur : mots, phrases, paragraphes et répétitions");
+
+    // --- Dos et couverture à plat ---
+    await page.goto(`${BASE}${OUTILS}calculateur-dos-couverture/`);
+    assert.equal(await texte("resultat-dos"), "Dos de 12,6 mm");
+    assert.equal(await texte("resultat-plat"), "314,6 × 216 mm");
+    assert.match(await texte("resultat-pixels"), /^3\s716 × 2\s551 px$/);
+    assert.equal(await page.locator("#schema svg rect").count(), 4);
+    await page.getByLabel("Nombre de pages").fill("80");
+    assert.equal(await texte("resultat-dos"), "Dos de 4,6 mm");
+    assert.match(await texte("resultat-titre"), /Sous 8 mm/);
+    await page.getByLabel("Fonds perdus").selectOption("5");
+    assert.equal(await texte("resultat-plat"), "310,6 × 220 mm");
+    await page.getByLabel("Nombre de pages").fill("");
+    assert.equal(await texte("resultat-dos"), "Indiquez un nombre de pages");
+    console.log("- couverture à plat : dos, cotes, pixels et schéma");
+
+    // --- ISBN et code-barres ---
+    await page.goto(`${BASE}${OUTILS}verificateur-isbn-code-barres/`);
+    assert.equal(await page.locator("#code").isVisible(), false);
+    await page.getByRole("textbox", { name: "ISBN" }).fill("978-2-07-036822-9");
+    assert.match(await texte("etat"), /ISBN incohérent/);
+    assert.match(await texte("message"), /devrait être 8/);
+    assert.equal(await page.locator("#actions").isVisible(), false);
+    await page.getByRole("textbox", { name: "ISBN" }).fill("978-2-07-036822-8");
+    assert.match(await texte("etat"), /ISBN valide/);
+    assert.equal(await page.locator("#code svg rect").count() > 30, true);
+    assert.match(await page.locator("#code svg").innerHTML(), /ISBN 978-2-07-036822-8/);
+    const [barres] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Télécharger le code-barres (SVG)" }).click()]);
+    assert.equal(barres.suggestedFilename(), "code-barres-9782070368228.svg");
+    await page.getByRole("textbox", { name: "ISBN" }).fill("2-07-036822-X");
+    assert.match(await texte("message"), /978-2070368228/);
+    await page.getByRole("button", { name: "Copier l’ISBN" }).click();
+    await page.getByText("ISBN copié.").waitFor();
+    console.log("- ISBN : clé fausse signalée, code-barres dessiné et téléchargé, ancien ISBN converti");
+
+    // --- Analyseur de style ---
+    await page.goto(`${BASE}${OUTILS}analyseur-de-style/`);
+    assert.equal(await page.locator("#resultats").isVisible(), false);
+    await page.getByRole("button", { name: "Essayer avec un exemple" }).click();
+    assert.equal(await page.locator("#jauges meter").count(), 6);
+    assert.match(await texte("style"), /^Style médian : \p{L}+\./u);
+    assert.match(await texte("regularite"), /^Style /);
+    const place = await page.locator("#point").evaluate((e) => [e.style.left, e.style.top]);
+    assert.ok(place.every((v) => /%$/.test(v)), String(place));
+    await page.getByLabel("Votre texte").fill("Il courut, sauta le mur, frappa à la porte et cria. Elle ouvrit. Il bondit dans le couloir et claqua la porte.");
+    const action = Number(await page.locator("#jauge-action").getAttribute("value"));
+    const description = Number(await page.locator("#jauge-description").getAttribute("value"));
+    assert.ok(action > description + 2, `${action} / ${description}`);
+    await page.getByRole("button", { name: "Effacer le texte" }).click();
+    assert.equal(await page.locator("#resultats").isVisible(), false);
+    console.log("- analyseur de style : six jauges, roue Alvo, régularité");
+
+    // --- Naturel du style ---
+    await page.goto(`${BASE}${OUTILS}detecteur-style-artificiel/`);
+    await page.getByLabel("Votre texte").fill("Trop court.");
+    assert.equal(await page.locator("#resultats").isVisible(), false);
+    const convenu = "Il est important de noter que ce lieu est un mélange de calme, de beauté et de sérénité. Il convient de souligner que le jardin témoigne de soin, de patience et de passion. En somme, il est essentiel de comprendre que la maison est à la fois simple, élégante et chaleureuse.";
+    const vivant = "Marthe avait vendu la Renault en 1987, un mardi. Depuis ? Elle prenait le car de 7 h 12 pour Guéret, celui qui sentait le chien mouillé, et elle comptait les poteaux jusqu'au pont parce que son frère Lucien, autrefois, pariait toujours sur quarante-trois. Il perdait.";
+    await page.getByLabel("Votre texte").fill(convenu);
+    const bas = Number(await page.locator("#jauge").getAttribute("value"));
+    assert.equal(await page.locator("#passages li").count(), 1);
+    await page.getByLabel("Votre texte").fill(vivant);
+    const haut = Number(await page.locator("#jauge").getAttribute("value"));
+    assert.ok(bas <= 30 && haut >= 70, `${bas} / ${haut}`);
+    assert.equal(await page.locator("#passages li").count(), 0);
+    await page.getByLabel("Votre texte").fill(`${vivant}\n\n— Tu viens ?\n— Non.`);
+    assert.match(await texte("lecture"), /1 autre, trop court ou en dialogue, n.est pas jugé/);
+    console.log("- naturel du style : texte convenu signalé, texte vivant non, dialogues écartés");
+
+    // --- Fiche de personnage ---
+    await page.goto(`${BASE}${OUTILS}fiche-personnage/`);
+    assert.equal(await texte("avancement"), "0 rubrique sur 8");
+    await page.getByLabel("Prénom").fill("Léa");
+    await page.getByLabel("Nom", { exact: true }).fill("Morel");
+    await page.getByLabel("Âge").fill("32 ans");
+    await page.getByLabel("Personnalité (ennéagramme)").selectOption("4");
+    assert.equal(await texte("avancement"), "3 rubriques sur 8");
+    assert.match(await texte("fiche"), /Léa Morel[\s\S]*32 ans[\s\S]*Type 4 · Le romantique[\s\S]*Sous stress[\s\S]*Quand il va bien/);
+    await page.getByRole("button", { name: "Copier la fiche" }).click();
+    await page.getByText("Fiche copiée.").waitFor();
+    assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^Léa Morel\n=+\nÂge : 32 ans\nPersonnalité : type 4, le romantique\./);
+    await page.reload();
+    assert.equal(await page.getByLabel("Prénom").inputValue(), "Léa");
+    const [ficheTxt] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Télécharger en .txt" }).click()]);
+    assert.equal(ficheTxt.suggestedFilename(), "fiche-lea.txt");
+    await page.getByRole("button", { name: "Nouvelle fiche" }).click();
+    assert.equal(await texte("avancement"), "0 rubrique sur 8");
+    console.log("- fiche de personnage : ennéagramme, copie, conservation sur l'appareil");
 
     // --- Générateur de plan ---
     await page.goto(`${BASE}${OUTILS}generateur-plan-de-livre/`);

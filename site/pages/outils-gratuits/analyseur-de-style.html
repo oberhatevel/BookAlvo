@@ -1,0 +1,48 @@
+---
+titre: Analyseur de style d'écriture : rythme, émotion, action
+description: Collez un extrait de roman : l'analyseur mesure action, émotion, rythme, registre, complexité et description, et situe le texte sur la roue Alvo.
+type: outil
+nom: Analyseur de style
+resume: Action, émotion, rythme et registre de votre texte, sa place sur la roue Alvo et des pistes de relecture. Rien n'est envoyé.
+ordre: 8
+script: outils/style.js
+---
+<h1>Analyseur de style d’écriture</h1>
+<p class="chapo">Collez une scène ou un chapitre. L’analyseur estime six mesures, situe votre texte sur la roue Alvo et propose des pistes de relecture. Le texte reste dans votre navigateur.</p>
+<div class="outil">
+  <div class="panneau">
+    <div class="champ"><label for="texte">Votre texte</label><textarea class="ba-input" id="texte" rows="14" aria-describedby="aide-texte"></textarea><p class="aide" id="aide-texte">Séparez les paragraphes par un retour à la ligne. À partir de trois paragraphes, l’analyse gagne en intérêt.</p></div>
+    <p class="boutons"><button class="ba-btn" type="button" id="exemple">Essayer avec un exemple</button><button class="ba-btn" type="button" id="effacer">Effacer le texte</button></p>
+  </div>
+  <section class="panneau" aria-labelledby="titre-mesures">
+    <h2 id="titre-mesures">Mesures</h2>
+    <p class="aide" id="vide">Collez un texte pour lancer l’analyse.</p>
+    <div id="resultats" hidden>
+      <dl class="jauges" id="jauges"></dl>
+      <h2>Sur la roue Alvo</h2>
+      <div class="roue" id="roue" role="img">
+        <span class="axe haut">Émotion</span><span class="axe bas">Action</span><span class="axe gauche">Simple</span><span class="axe droite">Soutenu</span>
+        <div class="disque"><span class="halo" id="halo"></span><span class="point" id="point"></span></div>
+      </div>
+      <p id="style"></p>
+      <p class="aide" id="regularite"></p>
+      <h2 id="titre-conseils">Pistes de relecture</h2>
+      <ul class="resultats" id="conseils"></ul>
+    </div>
+  </section>
+</div>
+<div class="texte">
+  <h2>Ce que mesurent les six jauges</h2>
+  <dl>
+    <dt>Action</dt><dd>Verbes de mouvement, passé simple, phrases brèves.</dd>
+    <dt>Émotion</dt><dd>Vocabulaire des sentiments, exclamations, interrogations.</dd>
+    <dt>Rythme</dt><dd>Vivacité de la phrase : élevé pour des phrases courtes et peu ponctuées, bas pour de longues périodes. Le dialogue l’accélère.</dd>
+    <dt>Style soutenu</dt><dd>Richesse et rareté du vocabulaire, tournures et temps littéraires ; le registre familier le fait baisser.</dd>
+    <dt>Complexité</dt><dd>Longueur des phrases, subordonnées, mots de liaison.</dd>
+    <dt>Description</dt><dd>Couleurs, lumières, sons, matières, verbes d’état et imparfait.</dd>
+  </dl>
+  <h2>La roue Alvo</h2>
+  <p>La roue croise deux axes : du plus simple au plus soutenu, et de l’action à l’émotion. Le point vert est la médiane de vos paragraphes ; le halo montre à quel point ils s’en écartent. Un texte « lyrique » mêle registre soutenu et émotion, un texte « percutant » phrases simples et action.</p>
+  <h2>Les limites de l’analyse</h2>
+  <p>Ces mesures reposent sur des indices de surface : vocabulaire, ponctuation, longueur des phrases. Elles ne lisent pas le sens. Une tension sans mots d’action ou une émotion suggérée leur échappent : servez-vous-en pour repérer une tendance, pas pour noter une scène.</p>
+</div>

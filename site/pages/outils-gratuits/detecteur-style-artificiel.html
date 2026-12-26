@@ -1,0 +1,43 @@
+---
+titre: Mon texte paraît-il écrit par une IA ? Estimation du naturel
+description: Collez un texte : l'outil estime, sans IA et sans rien envoyer, la part de style qui paraît naturelle et signale les paragraphes aux tournures passe-partout.
+type: outil
+nom: Naturel du style
+resume: Une estimation de la part de votre texte qui paraît naturelle, et les paragraphes à relire. Un signal d'alerte, pas une preuve.
+ordre: 9
+script: outils/naturel.js
+---
+<h1>Mon texte paraît-il écrit par une IA ?</h1>
+<p class="chapo">Collez votre texte. L’outil estime la part de style qui paraît naturelle et signale les paragraphes à relire. C’est une estimation par indices, calculée dans votre navigateur : elle ne prouve rien sur l’origine d’un texte.</p>
+<div class="outil">
+  <div class="panneau">
+    <div class="champ"><label for="texte">Votre texte</label><textarea class="ba-input" id="texte" rows="14" aria-describedby="aide-texte"></textarea><p class="aide" id="aide-texte">Seuls les paragraphes d’au moins 25 mots de récit sont estimés. Les dialogues ne sont pas jugés.</p></div>
+    <p class="boutons"><button class="ba-btn" type="button" id="effacer">Effacer le texte</button></p>
+  </div>
+  <section class="panneau" aria-labelledby="titre-naturel">
+    <h2 id="titre-naturel">Naturel du style</h2>
+    <p class="aide" id="vide">Collez un texte d’au moins 25 mots pour lancer l’estimation.</p>
+    <div id="resultats" hidden aria-live="polite">
+      <p class="chiffre" id="part"></p>
+      <meter class="large" id="jauge" min="0" max="100" value="0"></meter>
+      <p id="lecture"></p>
+      <h2 id="titre-passages">Paragraphes à relire</h2>
+      <ul class="resultats" id="passages"></ul>
+    </div>
+    <p class="aide"><strong>À ne pas utiliser pour accuser quelqu’un.</strong> Un style classique et régulier peut être noté « artificiel », et un texte généré puis retouché peut passer pour naturel.</p>
+  </section>
+</div>
+<div class="texte">
+  <h2>Les indices relevés</h2>
+  <ul>
+    <li>Des phrases de longueur trop régulière.</li>
+    <li>Des énumérations par trois qui se répètent.</li>
+    <li>Des tournures passe-partout : « il est important de », « un mélange de », « en somme ».</li>
+    <li>Des débuts de phrase identiques.</li>
+    <li>Peu de noms propres, de chiffres ou de détails concrets.</li>
+  </ul>
+  <h2>Ce que l’outil ne voit pas</h2>
+  <p>Il ne lit pas le sens. Un détail inattendu, un parti pris, une voix : tout ce qui fait vraiment un style lui échappe. Aucun outil ne sait dire avec certitude si un texte a été écrit par une personne ou généré ; celui-ci moins qu’un autre, puisqu’il se limite à la surface du texte.</p>
+  <h2>Comment s’en servir</h2>
+  <p>Prenez-le comme un regard extérieur sur votre propre texte. Relisez les paragraphes signalés : variez la longueur des phrases, remplacez une formule convenue par un détail précis, coupez la phrase de conclusion qui explique ce que le lecteur a déjà compris.</p>
+</div>

@@ -111,6 +111,9 @@ def generer(sortie: Path) -> None:
     for nom in ('bookalvo.css', 'logo.svg', 'inverse.svg', 'icone.svg'):
         statiques[f'site/{nom}'] = RACINE / 'charte' / nom
     statiques['site/moteur/citation.js'] = RACINE / 'src' / 'documentaire' / 'citation.js'
+    # Calculs partagés avec l'application : une seule source, copiée à côté des outils.
+    for nom in ('intensite.js', 'isbn.js', 'enneagramme.js'):
+        statiques[f'site/moteur/{nom}'] = RACINE / 'appli' / 'livre' / nom
     empreinte = hashlib.sha256()
     for nom, fichier in sorted(statiques.items()):
         empreinte.update(nom.encode() + b'\0' + fichier.read_bytes())
@@ -122,6 +125,7 @@ def generer(sortie: Path) -> None:
         if nom.endswith('.js'):
             # Le moteur est copié à côté des outils : son adresse change entre les sources et le site.
             octets = octets.replace(b'"../../../src/documentaire/citation.js"', b'"../moteur/citation.js"')
+            octets = octets.replace(b'"../../../appli/livre/', b'"../moteur/')
             # Les modules importés suivent la même empreinte que la page qui les charge.
             octets = re.sub(rb'(from\s+")(\.{1,2}/[^"?]+\.js)(")', rb'\1\2?v=' + v.encode() + rb'\3', octets)
         fichiers[nom] = octets

@@ -1,0 +1,36 @@
+---
+titre: Vérificateur d'ISBN et générateur de code-barres
+description: Vérifiez qu'un ISBN à 10 ou 13 chiffres est cohérent, convertissez-le et téléchargez son code-barres EAN-13 en SVG pour votre quatrième de couverture.
+type: outil
+nom: Vérificateur d'ISBN et code-barres
+resume: Contrôle des treize chiffres d'un ISBN, conversion des anciens ISBN à dix chiffres et code-barres à télécharger.
+ordre: 7
+script: outils/isbn.js
+---
+<h1>Vérificateur d’ISBN et générateur de code-barres</h1>
+<p class="chapo">Saisissez l’ISBN de votre livre. L’outil contrôle sa cohérence et dessine le code-barres à placer en quatrième de couverture. Rien n’est envoyé.</p>
+<div class="outil">
+  <form class="panneau" id="formulaire">
+    <h2>Votre ISBN</h2>
+    <div class="champ"><label for="isbn">ISBN</label><input class="ba-input" id="isbn" inputmode="text" autocomplete="off" spellcheck="false" placeholder="978-2-…" aria-describedby="aide-isbn"><p class="aide" id="aide-isbn">Avec ou sans tirets. Les anciens ISBN à 10 chiffres sont convertis.</p></div>
+  </form>
+  <section class="panneau" aria-labelledby="titre-controle">
+    <h2 id="titre-controle">Contrôle</h2>
+    <div aria-live="polite"><p id="etat"></p><p id="message"></p></div>
+    <div class="code-barres" id="code" hidden></div>
+    <p class="boutons" id="actions" hidden><button class="ba-btn primary" type="button" id="telecharger">Télécharger le code-barres (SVG)</button><button class="ba-btn" type="button" id="copier">Copier l’ISBN</button></p>
+    <p class="aide" id="annonce" role="status"></p>
+  </section>
+</div>
+<div class="texte">
+  <h2>Ce que l’outil vérifie, et ce qu’il ne vérifie pas</h2>
+  <p>Le dernier chiffre d’un ISBN est une clé calculée à partir des douze premiers. L’outil refait ce calcul : il repère ainsi un chiffre faux ou deux chiffres inversés. Il ne sait pas si l’ISBN vous a bien été attribué, ni à quel livre il correspond : seule l’agence qui l’a délivré le sait.</p>
+  <h2>Obtenir un ISBN en France</h2>
+  <ul>
+    <li>L’AFNIL attribue les ISBN aux éditeurs et aux auteurs auto-édités établis en France.</li>
+    <li>Chaque édition a le sien : le livre imprimé et le livre numérique portent deux ISBN différents.</li>
+    <li>Un livre vendu en librairie doit en porter un ; sur certaines plateformes de vente en ligne, il reste facultatif pour le numérique.</li>
+  </ul>
+  <h2>Placer le code-barres</h2>
+  <p>Le code-barres EAN-13 reprend les treize chiffres de l’ISBN. Placez-le en bas de la quatrième de couverture, en noir sur fond blanc, sans le réduire sous 80 % de sa taille. Plusieurs imprimeurs et plateformes le posent eux-mêmes : vérifiez-le avant de l’ajouter.</p>
+</div>

@@ -17,7 +17,7 @@
 | Comparatif des trois modèles | Prêt, à lancer après accord sur le budget |
 | Charte graphique (`charte/`) | Appliquée à tous les écrans, en clair uniquement |
 | Application (`/app/`) : plan, éditeur, sources, bible, vérification, historique, compte | Codée en JavaScript sans framework ni compilation (`appli/`) et testée dans Chromium |
-| Site public (`/`) : accueil commun aux deux cibles (livres professionnels, romans), cinq outils gratuits, générés par Python | Codé et testé dans Chromium ; mentions légales en attente de `site/config.json` |
+| Site public (`/`) : accueil commun aux deux cibles (livres professionnels, romans), dix outils gratuits, générés par Python | Codé et testé dans Chromium ; mentions légales en attente de `site/config.json` |
 | Import PDF, Word et texte ; export Word avec notes de bas de page | Codé |
 | Export EPUB, couverture, traduction | À faire |
 | Paiement Stripe | À faire : crédits ouverts à la main en attendant |

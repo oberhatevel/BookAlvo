@@ -1,0 +1,43 @@
+---
+titre: Calculateur de dos et de couverture à plat
+description: Calculez la largeur du dos de votre livre et les dimensions de sa couverture à plat, fonds perdus compris, en millimètres et en pixels à 300 points par pouce.
+type: outil
+nom: Dos et couverture à plat
+resume: Largeur du dos et dimensions exactes du fichier de couverture à remettre à l'imprimeur, fonds perdus compris.
+ordre: 6
+script: outils/couverture.js
+---
+<h1>Calculateur de dos et de couverture à plat</h1>
+<p class="chapo">Indiquez le format, le nombre de pages et le papier. Vous obtenez la largeur du dos et la taille du fichier de couverture : quatrième, dos et première d’un seul tenant.</p>
+<div class="outil">
+  <form class="panneau" id="formulaire">
+    <h2>Votre livre</h2>
+    <div class="champs">
+      <div class="champ"><label for="format">Format fini</label><select class="ba-input" id="format"></select></div>
+      <div class="champ"><label for="pages">Nombre de pages</label><input class="ba-input" id="pages" inputmode="numeric" value="220" autocomplete="off" aria-describedby="aide-pages"><p class="aide" id="aide-pages">Toutes les pages, blanches comprises.</p></div>
+      <div class="champ"><label for="papier">Papier</label><select class="ba-input" id="papier"></select></div>
+      <div class="champ"><label for="fond">Fonds perdus</label><select class="ba-input" id="fond"><option value="3" selected>3 mm (usage courant)</option><option value="3.2">3,2 mm (Amazon KDP)</option><option value="5">5 mm</option><option value="0">Aucun</option></select></div>
+    </div>
+  </form>
+  <section class="panneau" aria-labelledby="titre-cotes" aria-live="polite">
+    <h2 id="titre-cotes">Cotes de la couverture</h2>
+    <p class="chiffre" id="resultat-dos"></p>
+    <dl class="mesures">
+      <div><dt>Fichier à plat</dt><dd id="resultat-plat"></dd></div>
+      <div><dt>À 300 points par pouce</dt><dd id="resultat-pixels"></dd></div>
+    </dl>
+    <div class="schema" id="schema"></div>
+    <p class="aide" id="resultat-titre"></p>
+  </section>
+</div>
+<div class="texte">
+  <h2>Comment lire le résultat</h2>
+  <p>La couverture d’un livre broché s’imprime d’une seule pièce : la quatrième à gauche, le dos au milieu, la première à droite. La largeur du fichier vaut donc deux fois la largeur du livre, plus le dos, plus les fonds perdus de chaque côté.</p>
+  <p>Le dos est le nombre de pages multiplié par l’épaisseur d’une page. Les valeurs proposées pour le blanc, le crème et la couleur sont celles que publie Amazon KDP ; celle du bouffant correspond à un papier de 80 g et de main 1,8.</p>
+  <h2>Avant d’envoyer le fichier</h2>
+  <ul>
+    <li>Demandez à votre imprimeur sa propre valeur de dos : c’est elle qui fait foi, car deux papiers de même grammage n’ont pas la même épaisseur.</li>
+    <li>Gardez les textes et le code-barres à 5 mm au moins des bords et des plis.</li>
+    <li>Refaites le calcul dès que le nombre de pages change : quelques pages suffisent à décaler le dos.</li>
+  </ul>
+</div>

@@ -1,0 +1,46 @@
+---
+titre: Fiche de personnage de roman à remplir, avec l'ennéagramme
+description: Fiche de personnage de roman à remplir : identité, physique, qualités, défauts, goûts et ennéagramme, avec ses réactions sous stress. À copier ou imprimer.
+type: outil
+nom: Fiche de personnage
+resume: Une fiche à remplir pour chaque personnage, avec son type d'ennéagramme : ce qu'il devient sous stress, ce qu'il révèle quand il va bien.
+ordre: 10
+script: outils/personnage.js
+---
+<h1>Fiche de personnage de roman</h1>
+<p class="chapo">Remplissez ce que vous savez déjà de votre personnage : la fiche se complète au fil de l’écriture. Elle reste dans votre navigateur, sur cet appareil.</p>
+<div class="outil">
+  <form class="panneau" id="formulaire">
+    <h2>Votre personnage</h2>
+    <div class="champs">
+      <div class="champ"><label for="prenom">Prénom</label><input class="ba-input" id="prenom" autocomplete="off"></div>
+      <div class="champ"><label for="nom">Nom</label><input class="ba-input" id="nom" autocomplete="off"></div>
+      <div class="champ"><label for="age">Âge</label><input class="ba-input" id="age" autocomplete="off"></div>
+      <div class="champ"><label for="lieu">Lieu d’habitation</label><input class="ba-input" id="lieu" autocomplete="off"></div>
+      <div class="champ large"><label for="physique">Description physique</label><textarea class="ba-input court" id="physique" rows="3"></textarea></div>
+      <div class="champ large"><label for="qualites">Qualités</label><textarea class="ba-input court" id="qualites" rows="2"></textarea></div>
+      <div class="champ large"><label for="defauts">Défauts</label><textarea class="ba-input court" id="defauts" rows="2"></textarea></div>
+      <div class="champ large"><label for="gouts">Ce qu’il ou elle aime faire</label><textarea class="ba-input court" id="gouts" rows="2"></textarea></div>
+      <div class="champ large"><label for="enneagramme">Personnalité (ennéagramme)</label><select class="ba-input" id="enneagramme"><option value="">Non définie</option></select></div>
+    </div>
+    <p class="boutons"><button class="ba-btn" type="button" id="vider">Nouvelle fiche</button></p>
+  </form>
+  <section class="panneau" aria-labelledby="titre-fiche">
+    <h2 id="titre-fiche">Fiche</h2>
+    <p class="aide" id="avancement"></p>
+    <div class="fiche" id="fiche"></div>
+    <p class="boutons"><button class="ba-btn primary" type="button" id="copier">Copier la fiche</button><button class="ba-btn" type="button" id="telecharger">Télécharger en .txt</button><button class="ba-btn" type="button" id="imprimer">Imprimer</button></p>
+    <p class="aide" id="annonce" role="status"></p>
+  </section>
+</div>
+<div class="texte">
+  <h2>Pourquoi l’ennéagramme sert au romancier</h2>
+  <p>L’ennéagramme décrit neuf types de personnalité. Son intérêt pour un récit tient à ce qu’il dit du mouvement : chaque type dérive vers un autre sous stress, et en révèle un troisième quand il va bien. Vous savez ainsi comment votre personnage se comporte au pire moment de l’intrigue, et ce que sa réussite fait apparaître.</p>
+  <p>C’est une grille d’écriture, pas un outil de psychologie validé : prenez-y des idées de réactions, sans y enfermer vos personnages.</p>
+  <h2>Remplir une fiche utile</h2>
+  <ul>
+    <li>Notez ce qui se voit dans une scène : un geste, une façon de parler, une habitude.</li>
+    <li>Donnez à chaque qualité son revers : la loyauté qui devient aveuglement, la prudence qui paralyse.</li>
+    <li>Ne remplissez pas tout d’emblée : revenez à la fiche quand le texte vous apprend quelque chose.</li>
+  </ul>
+</div>
