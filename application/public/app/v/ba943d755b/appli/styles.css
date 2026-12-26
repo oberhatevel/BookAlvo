@@ -383,6 +383,7 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
 .livre:has(.atelier.concentration) > .barre { display: none; }
 .atelier.concentration :is(.outils, .ba-meta, .ba-title) { display: none; }
 .atelier.concentration .commandes > :not(.pour-concentration) { display: none; }
+.commandes > [hidden] { display: none !important; }
 .atelier.concentration .commandes { justify-content: flex-end; margin-bottom: 8px; }
 .atelier.concentration .pour-concentration { border-color: transparent; color: var(--ba-muted); font-weight: 400; }
 .atelier.concentration .feuille > * { max-width: 54rem; }
@@ -546,3 +547,12 @@ body:not(.en-concentration) .lecture-roue { display: none; }
 .publication { border: 1px solid var(--ba-line); border-radius: var(--ba-radius); padding: 0 16px; }
 .publication > summary { min-height: var(--ba-target); display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 .publication[open] { padding-bottom: 12px; }
+
+/* Lecture à voix haute : barre flottante en bas de l'écran. */
+.barre-voix { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 6; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+  width: max-content; max-width: calc(100vw - 16px); padding: 8px; background: var(--ba-surface); color: var(--ba-ink); border: 1px solid var(--ba-edge); border-radius: var(--ba-radius); box-shadow: 0 12px 32px rgb(0 0 0 / .25); }
+.barre-voix[hidden] { display: none; }
+.barre-voix .icone { width: var(--ba-target); min-height: var(--ba-target); padding: 0; justify-content: center; font-size: 1rem; line-height: 1; }
+.barre-voix select { min-height: var(--ba-target); width: auto; max-width: 11rem; flex: 0 1 auto; }
+.barre-voix .aide { flex-basis: 100%; margin: 0; text-align: center; font-size: .875rem; color: var(--ba-muted); }
+.atelier.concentration .commandes > .pour-voix:not([hidden]) { display: inline-flex; position: fixed; top: 116px; right: 16px; z-index: 5; width: var(--ba-target); padding: 0; justify-content: center; border-radius: 50%; border-color: var(--ba-line); background: var(--ba-surface); color: var(--ba-ink); font-size: 1.25rem; line-height: 1; }

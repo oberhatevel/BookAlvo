@@ -17,6 +17,7 @@ import { ouvrirRoue, pictoAlvo } from "./roue.js";
 import { conseilsPourRedaction, panneauIntensite } from "./intensite.js";
 import { envoyerImage, reduire } from "../livre/images.js";
 import { panneauBlocNotes } from "./bloc-notes.js";
+import { lecteurVoix } from "./voix.js";
 
 const INTENTIONS = { plus_clair: "Plus clair", plus_court: "Plus court", plus_vivant: "Plus vivant", plus_soutenu: "Plus soutenu" };
 const PANNEAUX = /** @type {const} */ ({ verifier: "Vérifier", rediger: "Rédiger", historique: "Historique", notes: "Bloc-notes", intensite: "Intensité" });
@@ -38,7 +39,12 @@ export function ecrire(livre) {
       e.preventDefault();
       return courant.basculerIntensite();
     }
+    if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === "KeyL" && sansDialogue() && courant) {
+      e.preventDefault();
+      return courant.basculerVoix();
+    }
     if (e.key !== "Escape" || !sansDialogue() || !courant) return;
+    if (courant.fermerVoix()) return;
     if (intensiteOuverte) return courant.basculerIntensite();
     courant.fermerVolets();
     if (concentration) courant.concentrer(false);
@@ -167,6 +173,13 @@ export function ecrire(livre) {
       else ouvrirIntensite();
     }
 
+    // Lecture à voix haute : depuis le paragraphe du curseur, ou la sélection seule.
+    const voix = lecteurVoix({
+      passages: () => livre.moteur.passagesDuChapitre(livre.id, chapitreId).filter((p) => p.forme?.style !== "image" && p.texte.trim()).map((p) => ({ id: p.id, texte: p.texte })),
+      depart: () => ({ passageId: selection.texte.trim() ? selection.passageId : passageId, selection: selection.texte }),
+      surligner: (id) => editeur.lire(id),
+    });
+
     /** @param {boolean} actif */
     function concentrer(actif) {
       // L'animation de lecture n'existe qu'en concentration : en la quittant, elle s'arrête.
@@ -179,6 +192,9 @@ export function ecrire(livre) {
       if (concentration) pourConcentration.setAttribute("aria-label", "Quitter la concentration");
       else pourConcentration.removeAttribute("aria-label");
       pourConcentration.title = concentration ? "Quitter la concentration (Échap)" : "";
+      voix.declencheur.textContent = concentration ? "♪" : "Écouter";
+      if (concentration) voix.declencheur.setAttribute("aria-label", "Écouter");
+      else voix.declencheur.removeAttribute("aria-label");
       pourIntensite.textContent = concentration ? "∿" : "Intensité";
       if (concentration) pourIntensite.setAttribute("aria-label", "Intensité");
       else pourIntensite.removeAttribute("aria-label");
@@ -599,11 +615,12 @@ export function ecrire(livre) {
       gauche.aside,
       h("section", { class: "feuille" },
         h("div", { class: "commandes" },
-          pourPlan, pourContexte, pourConcentration, pourIntensite, pourActions,
+          pourPlan, pourContexte, pourConcentration, pourIntensite, voix.declencheur, pourActions,
           h("button", { class: "discret", onclick: () => void livre.toutControler().then(() => naviguer(`/livre/${livre.id}/verifier`), signaler) }, "Relire"),
         ),
         meta, titre, planChapitre, editeur.outils, editeur.montage,
       ),
+      voix.barre,
       droite.aside,
     );
     enTete();
@@ -632,7 +649,15 @@ export function ecrire(livre) {
         fenetre?.panneau.actualiser();
       },
       basculerIntensite,
+      basculerVoix: () => voix.basculer(),
+      /** Ferme la barre de lecture si elle est ouverte. */
+      fermerVoix() {
+        if (!voix.ouverte) return false;
+        voix.fermerBarre();
+        return true;
+      },
       fermer() {
+        voix.fermer();
         fermerIntensite();
         fermerPanneau?.();
         editeur.fermer();
