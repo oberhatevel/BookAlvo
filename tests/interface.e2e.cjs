@@ -780,9 +780,44 @@ mkdirSync(DOSSIER, { recursive: true });
     await flottante.getByRole("button", { name: "Arrêter l'animation" }).click();
     assert.equal(await pointRoue.getAttribute("style"), repos);
     assert.equal(await editeur.locator(".en-lecture").count(), 0);
+    // Réglages de l'écriture sans distraction : mode, couleurs, police, taille et largeur, gardés sur l'appareil.
+    const reglages = page.getByRole("dialog", { name: "Réglages de l'écriture" });
+    const texteEcrit = page.locator(".manuscrit");
+    const style = (propriete) => texteEcrit.evaluate((e, p) => getComputedStyle(e)[p], propriete);
+    const regler = (nom, valeur) => reglages.getByLabel(nom).evaluate((e, v) => { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); }, valeur);
+    assert.equal(await style("fontSize"), "24px");
+    const fondAvant = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await page.getByRole("button", { name: "Réglages de l'écriture" }).click();
+    await reglages.getByRole("radio", { name: "Sombre" }).check({ force: true });
+    assert.equal(await reglages.getByRole("radio", { name: "Sombre" }).evaluate((e) => e === document.activeElement), true, "le focus reste sur le choix");
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "sombre");
+    await capture("6f-reglages-sombre");
+    await reglages.getByRole("radio", { name: "Clair" }).check({ force: true });
+    await reglages.getByRole("radio", { name: "Sépia" }).check({ force: true });
+    assert.notEqual(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), fondAvant);
+    await reglages.getByRole("radio", { name: "Machine à écrire" }).check({ force: true });
+    assert.match(await style("fontFamily"), /mono/i);
+    await regler("Taille du texte", "2");
+    assert.equal(await style("fontSize"), "32px");
+    await regler("Largeur des lignes", "40");
+    assert.equal(await texteEcrit.evaluate((e) => getComputedStyle(e.closest(".feuille > *") ?? e).maxWidth), "640px");
+    await capture("6f-reglages");
+    // Échap ferme le panneau sans quitter la concentration ; les réglages survivent au rechargement du panneau.
+    await page.keyboard.press("Escape");
+    await reglages.waitFor({ state: "hidden" });
+    assert.equal(await page.getByRole("button", { name: "Quitter la concentration" }).isVisible(), true);
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("bookalvo.concentration"))).police, "mono");
+    await page.getByRole("button", { name: "Réglages de l'écriture" }).click();
+    await reglages.getByRole("button", { name: "Rétablir les réglages d'origine" }).click();
+    assert.equal(await style("fontSize"), "24px");
+    assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), fondAvant);
+    await reglages.getByRole("button", { name: "Fermer les réglages" }).click();
     // Quitter la concentration arrête l'animation et retire son bouton.
     await flottante.getByRole("button", { name: "Animer la lecture du chapitre" }).click();
     await page.getByRole("button", { name: "Quitter la concentration" }).click();
+    // Hors concentration, le bouton de réglages n'existe pas et la page reprend ses couleurs.
+    assert.equal(await page.getByRole("button", { name: "Réglages de l'écriture" }).isVisible(), false);
+    assert.equal(await page.evaluate(() => document.body.dataset.teinte), undefined);
     assert.equal(await editeur.locator(".en-lecture").count(), 0);
     assert.equal(await flottante.getByRole("button", { name: /animation|Animer/ }).count(), 0);
     await bouton("Se concentrer").click();

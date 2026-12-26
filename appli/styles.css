@@ -573,3 +573,32 @@ body:not(.en-concentration) .lecture-roue { display: none; }
 .choix-court legend { float: left; margin: 0 4px 0 0; padding: 0; font-weight: 600; min-width: 5rem; }
 .option-courte { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; min-height: var(--ba-target); cursor: pointer; }
 .option-courte:has(input:disabled) { opacity: 0.6; cursor: default; }
+/* Réglages de l'écriture sans distraction. Les teintes sont des variantes de papier : seules exceptions aux couleurs de la charte. */
+.pour-reglages { display: none; }
+.atelier.concentration .commandes > .pour-reglages { display: inline-flex; position: fixed; top: 168px; right: 16px; z-index: 5; width: var(--ba-target); padding: 0; justify-content: center; font-size: 1.25rem; line-height: 1; border-radius: 50%; border-color: var(--ba-line); background: var(--ba-surface); color: var(--ba-ink); }
+.atelier.concentration .feuille > * { max-width: var(--ecrit-largeur, 54rem); }
+.atelier.concentration .manuscrit { font-size: var(--ecrit-taille, 1.5rem); }
+.atelier.concentration .manuscrit [data-style="titre"] { font-size: calc(var(--ecrit-taille, 1.5rem) * 1.33); }
+.atelier.concentration[data-police="sans"] .manuscrit { font-family: var(--ba-ui); }
+.atelier.concentration[data-police="mono"] .manuscrit { font-family: ui-monospace, "Cascadia Mono", "Liberation Mono", Menlo, Consolas, monospace; }
+.atelier.concentration[data-police="serif"] .manuscrit { font-family: var(--ba-serif); }
+body.en-concentration[data-teinte="sepia"] { --ba-paper: #F3EAD3; --ba-surface: #FBF5E6; --ba-ink: #3A2E1C; --ba-muted: #6B5A40; --ba-line: #DDCFAE; }
+body.en-concentration[data-teinte="contraste"] { --ba-paper: #FFFFFF; --ba-surface: #FFFFFF; --ba-ink: #000000; --ba-muted: #333333; --ba-line: #767676; }
+:root[data-theme="sombre"] body.en-concentration[data-teinte="sepia"] { --ba-paper: #1C1812; --ba-surface: #26211A; --ba-ink: #E8DCC2; --ba-muted: #B5A688; --ba-line: #453C2D; }
+:root[data-theme="sombre"] body.en-concentration[data-teinte="contraste"] { --ba-paper: #000000; --ba-surface: #000000; --ba-ink: #FFFFFF; --ba-muted: #D0D0D0; --ba-line: #8A8A8A; }
+.reglages-ecriture { position: fixed; top: 64px; right: 72px; z-index: 8; width: min(22rem, calc(100vw - 88px)); max-height: calc(100dvh - 80px); overflow: auto; display: grid; gap: 14px; padding: 16px; border: 1px solid var(--ba-line); border-radius: 16px; background: var(--ba-surface); color: var(--ba-ink); box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); font: 1rem/1.5 var(--ba-ui); }
+.reglages-ecriture[hidden] { display: none; }
+.reglages-ecriture header { display: flex; justify-content: space-between; align-items: center; }
+.reglages-ecriture fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+.reglages-ecriture legend { padding: 0; font-weight: 600; margin-bottom: 6px; }
+.reglages-ecriture .segments { display: flex; flex-wrap: wrap; gap: 6px; }
+.reglages-ecriture .segment { position: relative; flex: 1 1 auto; }
+.reglages-ecriture .segment input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.reglages-ecriture .segment span { display: flex; align-items: center; justify-content: center; min-height: var(--ba-target); padding: 4px 12px; border: 1px solid var(--ba-edge); border-radius: 10px; text-align: center; }
+.reglages-ecriture .segment input:checked + span { border-color: var(--ba-action); background: var(--ba-soft); font-weight: 600; }
+.reglages-ecriture .segment input:focus-visible + span { outline: 3px solid var(--ba-info); outline-offset: 2px; }
+.reglages-ecriture .de-police-serif span { font-family: var(--ba-serif); }
+.reglages-ecriture .de-police-mono span { font-family: ui-monospace, "Cascadia Mono", "Liberation Mono", Menlo, Consolas, monospace; }
+.reglages-ecriture .curseur { display: grid; gap: 4px; font-weight: 600; }
+.reglages-ecriture .curseur output { font-weight: 400; color: var(--ba-muted); }
+.reglages-ecriture .curseur input { width: 100%; min-height: var(--ba-target); accent-color: var(--ba-action); }
