@@ -8,7 +8,8 @@ import { h, ouvrirDialogue, remplir, signaler } from "../noyau/dom.js";
 /** @typedef {{ mode: "absent" | "direct" | "serveur", adresse: string | null, caracteresMax: number }} Service */
 
 const CLE = "bookalvo.correcteur";
-const accordDonne = () => {
+const CLE_CONTINU = "bookalvo.correcteur.continu";
+export const accordDonne = () => {
   try {
     return localStorage.getItem(CLE) === "accepte";
   } catch {
@@ -16,8 +17,17 @@ const accordDonne = () => {
   }
 };
 
+/** Souligner les fautes pendant l'écriture : oui par défaut, une fois l'envoi à LanguageTool accepté. */
+export const continuVoulu = () => {
+  try {
+    return accordDonne() && localStorage.getItem(CLE_CONTINU) !== "non";
+  } catch {
+    return false;
+  }
+};
+
 /** @param {Service} service @param {string} texte @param {string} langue */
-async function interroger(service, texte, langue) {
+export async function interroger(service, texte, langue) {
   if (service.mode === "serveur") return (await api("POST", "correcteur", { texte, langue })).matches;
   for (let essai = 0; ; essai++) {
     /** @type {Response} */
@@ -61,7 +71,8 @@ export function ouvrirCorrecteur(livre, { titre, passages, textesDuLivre, montre
       h("ul", { class: "points" },
         h("li", null, service?.mode === "serveur" ? "L'envoi passe par BookAlvo, sans votre nom ni votre adresse." : "L'envoi part de votre navigateur, sans votre nom ni votre compte ; le service voit votre adresse IP."),
         h("li", null, "LanguageTool est exploité par une société allemande. Nous ne garantissons ni le lieu du traitement ni sa durée de conservation."),
-        h("li", null, "Rien n'est modifié sans votre accord : chaque correction se décide une à une.")),
+        h("li", null, "Rien n'est modifié sans votre accord : chaque correction se décide une à une."),
+        h("li", null, "Les fautes seront ensuite soulignées pendant l'écriture : les paragraphes modifiés sont alors envoyés au fil de l'eau. Ce réglage se coupe en bas de cette fenêtre.")),
       etat,
       h("p", { class: "boutons" },
         h("button", { type: "button", onclick: () => { try { localStorage.setItem(CLE, "accepte"); } catch { /* accord non gardé */ } void verifier(); } }, "Vérifier ce chapitre"),
@@ -147,6 +158,9 @@ export function ouvrirCorrecteur(livre, { titre, passages, textesDuLivre, montre
           h("summary", null, `Dictionnaire du livre : ${dictionnaire().length} mot${dictionnaire().length > 1 ? "s" : ""}`),
           h("ul", null, dictionnaire().map((mot) => h("li", null, mot, " ",
             h("button", { type: "button", class: "icone discret", "aria-label": `Retirer « ${mot} » du dictionnaire`, onclick: () => void garderDictionnaire(dictionnaire().filter((m) => m !== mot)) }, "✕"))))),
+        h("label", { class: "option-continu" },
+          h("input", { type: "checkbox", checked: continuVoulu(), onchange: (/** @type {Event} */ e) => { try { localStorage.setItem(CLE_CONTINU, /** @type {HTMLInputElement} */ (e.target).checked ? "oui" : "non"); } catch { /* réglage non gardé */ } } }),
+          h("span", null, "Souligner les fautes pendant l'écriture", h("small", null, "Les paragraphes modifiés sont envoyés à LanguageTool au fil de l'écriture."))),
         h("p", { class: "boutons" },
           h("button", { type: "button", class: "discret", onclick: () => void verifier() }, "Vérifier à nouveau"),
           h("button", { type: "button", class: "discret", onclick: () => fermer() }, "Fermer")));

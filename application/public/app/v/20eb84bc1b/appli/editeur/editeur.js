@@ -5,7 +5,7 @@ import { Editor } from "../bibliotheques/tiptap.js";
 import { etatEnonce } from "../livre/etat.js";
 import { h, signaler } from "../noyau/dom.js";
 import { actualiser as transmettrePassage, reconcilier } from "./reconcilier.js";
-import { cleLecture, cleMarques, cleSections, contexte, depuisEditeur, extensions, versEditeur } from "./schema.js";
+import { cleFautes, cleLecture, cleMarques, cleSections, contexte, depuisEditeur, extensions, versEditeur } from "./schema.js";
 
 const INTERNE = "bookalvo";
 /** Mises en forme que l'auteur peut poser sur une sélection. */
@@ -176,6 +176,27 @@ export function creerEditeur({ livre, chapitreId, selectionner, sections }) {
       if (cle === cleAffichee) return;
       cleAffichee = cle;
       editor.view.dispatch(editor.state.tr.setMeta(cleMarques, marques).setMeta("addToHistory", false));
+    },
+    /** Souligne les fautes relevées ; le correcteur du navigateur se tait alors, pour ne pas souligner deux fois. @param {import("../livre/correcteur.js").Signalement[] | null} fautes */
+    fautes(fautes) {
+      if (editor.isDestroyed) return;
+      editor.view.dom.setAttribute("spellcheck", fautes ? "false" : "true");
+      editor.view.dispatch(editor.state.tr.setMeta(cleFautes, fautes ?? []).setMeta("addToHistory", false));
+    },
+    /** La faute soulignée à cet endroit de l'écran, avec de quoi la remplacer. @param {number} x @param {number} y */
+    fauteA(x, y) {
+      const position = editor.view.posAtCoords({ left: x, top: y })?.pos;
+      const trait = position === undefined ? undefined : cleFautes.getState(editor.state)?.find(position, position)[0];
+      if (!trait) return null;
+      return {
+        faute: /** @type {import("../livre/correcteur.js").Signalement} */ (trait.spec.faute),
+        /** @param {string} texte */
+        remplacer(texte) {
+          // Le trait a pu bouger avec la frappe : sa position est relue au moment de corriger.
+          const actuel = cleFautes.getState(editor.state)?.find().find((d) => d.spec.faute === trait.spec.faute);
+          if (actuel && texte) editor.chain().focus().insertContentAt({ from: actuel.from, to: actuel.to }, texte).run();
+        },
+      };
     },
     /** Surligne un paragraphe et le fait venir à l'écran, sans déplacer le curseur ; null retire le surlignage. @param {string | null} id */
     lire(id) {
