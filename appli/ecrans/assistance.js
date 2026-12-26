@@ -39,7 +39,7 @@ export const nature = (g, texte) => h("p", { class: "nature" }, statut("neutre",
  * @param {Demande} demande
  * @param {() => void} [alaFermeture]
  */
-export function lancerIa(livre, { type, etapes, reprise }, alaFermeture) {
+export function lancerIa(livre, { type, etapes, reprise, aussitot }, alaFermeture) {
   /** @type {Estimation | undefined} */
   let estimation;
   /** @type {Conditions | undefined} */
@@ -65,6 +65,12 @@ export function lancerIa(livre, { type, etapes, reprise }, alaFermeture) {
     livre.signalerIa();
     if (fin.statut === "echouee" && !fin.etapes.some((e) => e.statut === "reussie")) throw new Error(expliquerEchec(fin));
     if (fin.statut === "annulee") fermer();
+    // L'accord donné au lancement vaut pour l'ajout : le texte rejoint le livre dès qu'il est prêt, même fenêtre fermée.
+    if (aussitot && fin.statut === "terminee" && fin.etapes.every((e) => e.statut === "reussie")) {
+      dire(await aussitot(fin));
+      if (!ferme) fermer();
+      return;
+    }
     rendre();
   };
   const echouer = (/** @type {unknown} */ e) => {
@@ -109,6 +115,7 @@ export function lancerIa(livre, { type, etapes, reprise }, alaFermeture) {
       etat === "estimation" && h("p", { role: "status" }, "Calcul du coût…"),
       etat === "pret" && e && choix && [
         h("p", null, effet),
+        aussitot && h("p", { class: "info" }, "Le texte sera ajouté à sa section dès qu'il sera prêt, sans autre validation. Il reste modifiable, et l'ajout s'annule comme une frappe."),
         e.simulation && h("p", { class: "info" }, "Mode simulation : aucun appel payant, textes fictifs."),
         e.avertissements.map((a) => h("p", { class: "attention" }, a)),
         h("dl", { class: "cout" },

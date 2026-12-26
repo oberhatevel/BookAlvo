@@ -76,7 +76,7 @@ mkdirSync(DOSSIER, { recursive: true });
     await bouton("Créer le livre").click();
     const dialogue = page.getByRole("dialog");
     /** Coût affiché, conditions acceptées une seule fois, puis résultat. */
-    const lancer = async (premiere = false) => {
+    const lancer = async (premiere = false, direct = false) => {
       await dialogue.getByText("Coût probable").waitFor();
       await dialogue.getByText("Mode simulation").waitFor();
       if (premiere) {
@@ -85,7 +85,8 @@ mkdirSync(DOSSIER, { recursive: true });
         await dialogue.getByLabel(/J'ai lu ces informations/).check();
       }
       await bouton("Lancer la demande").click();
-      await dialogue.getByText("Rien ne change dans votre livre").waitFor();
+      // Une rédaction lancée depuis le plan rejoint le livre sans écran de résultat.
+      if (!direct) await dialogue.getByText("Rien ne change dans votre livre").waitFor();
     };
     await bouton("Proposer un plan avec l'IA").click();
     await lancer(true);
@@ -668,19 +669,28 @@ mkdirSync(DOSSIER, { recursive: true });
     // La section 2 est rédigée la première, puis la section 1 : le texte se range dans l'ordre des sections.
     await page.getByRole("radio", { name: /Option A/ }).nth(1).check();
     await page.getByText("Choix retenu : Option A.").waitFor();
+    // Lancée depuis le plan, la rédaction s'ajoute à sa section dès qu'elle est prête : l'accord du lancement suffit.
     await bouton("Rédiger la section 2").click();
-    await lancer();
-    await bouton("Ajouter dans cette section").click();
-    await page.getByText("Texte ajouté à sa place, dans la couleur de sa section.").waitFor();
+    await dialogue.getByText("Le texte sera ajouté à sa section dès qu'il sera prêt").waitFor();
+    await lancer(false, true);
+    await page.getByText(/^Texte ajouté à sa place, dans la couleur de sa section\./).waitFor();
+    await dialogue.waitFor({ state: "hidden" });
     await bouton("Rédiger la section 1").click();
-    await lancer();
-    await dialogue.getByText(/\[Simulation\] \[Simulation\] Ouverture : Option B/).waitFor();
-    await bouton("Ajouter dans cette section").click();
+    await lancer(false, true);
     await editeur.locator("p.couleur-1").waitFor();
     const ordre = await editeur.locator("p").evaluateAll((l) => l.map((p) => (/couleur-(\d)/.exec(p.className) ?? [])[1] ?? "-").join(""));
     assert.match(ordre, /^-*12$/, `ordre des sections dans le texte : ${ordre}`);
     // Rédigées, les sections se replient et n'offrent plus de bouton « Rédiger ».
     assert.equal(await page.getByRole("button", { name: /^Rédiger la section/ }).count(), 0);
+    // Compteur en bas à droite : la section du curseur, le chapitre et le livre, en mots et en pages.
+    await editeur.locator("p.couleur-1").first().click();
+    await page.locator(".compteur-mots").getByText("Section 1").waitFor();
+    assert.match(await page.locator(".compteur-mots").innerText(), /Section 1 \d+ mots? · moins d'1 page\s+Chapitre \d+ mots · moins d'1 page\s+Livre \d+ mots · moins d'1 page/);
+    const boiteCompteur = await page.locator(".compteur-mots").boundingBox();
+    assert.ok(boiteCompteur && boiteCompteur.x + boiteCompteur.width > 1400 && boiteCompteur.y > 840, "le compteur est en bas à droite");
+    // Le volet des chapitres reste en place quand le texte défile.
+    assert.equal(await page.locator(".colonne.gauche").evaluate((e) => getComputedStyle(e).position), "sticky");
+    await capture("6c-compteur");
     assert.equal(await page.locator(".sections-detaillees details[open]").count(), 0);
     // À gauche, les mêmes sections, aux mêmes couleurs.
     assert.deepEqual(await page.locator(".sections-du-chapitre .lien-section").evaluateAll((l) => l.map((b) => /couleur-\d/.exec(b.className)[0])), ["couleur-1", "couleur-2"]);
@@ -811,7 +821,37 @@ mkdirSync(DOSSIER, { recursive: true });
     await reglages.getByRole("button", { name: "Rétablir les réglages d'origine" }).click();
     assert.equal(await style("fontSize"), "24px");
     assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), fondAvant);
+    // La couleur des sections, masquée en concentration, revient sur option.
+    const fondSection = () => editeur.locator(".de-section").first().evaluate((e) => getComputedStyle(e).backgroundColor);
+    const aDesSections = (await editeur.locator(".de-section").count()) > 0;
+    if (aDesSections) assert.equal(await fondSection(), "rgba(0, 0, 0, 0)");
+    await reglages.getByLabel("Afficher la couleur des sections").check();
+    if (aDesSections) assert.notEqual(await fondSection(), "rgba(0, 0, 0, 0)");
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("bookalvo.concentration"))).sections, true);
+    await capture("6d-concentration-sections");
+    await reglages.getByLabel("Afficher la couleur des sections").uncheck();
     await reglages.getByRole("button", { name: "Fermer les réglages" }).click();
+    // L'icône des chapitres ouvre le volet des chapitres et sections ; Échap le referme sans quitter la concentration.
+    const voletChapitres = page.getByRole("complementary", { name: "Chapitres" });
+    await page.getByRole("button", { name: "Chapitres et sections" }).click();
+    await voletChapitres.getByRole("link", { name: /^1\. / }).waitFor();
+    await capture("6e-concentration-chapitres");
+    await page.keyboard.press("Escape");
+    await voletChapitres.waitFor({ state: "hidden" });
+    assert.equal(await page.getByRole("button", { name: "Quitter la concentration" }).isVisible(), true);
+    // Raccourcis clavier : volet des chapitres, aide, concentration.
+    await editeur.click();
+    await page.keyboard.press("Alt+m");
+    await voletChapitres.getByRole("link", { name: /^1\. / }).waitFor();
+    await page.keyboard.press("Alt+m");
+    await voletChapitres.waitFor({ state: "hidden" });
+    await page.keyboard.press("Alt+h");
+    await dialogue.getByText("Chapitre suivant").waitFor();
+    await dialogue.getByRole("button", { name: "Fermer" }).last().click();
+    await page.keyboard.press("Alt+c");
+    await bouton("Se concentrer").waitFor();
+    await page.keyboard.press("Alt+c");
+    await page.getByRole("button", { name: "Quitter la concentration" }).waitFor();
     // Quitter la concentration arrête l'animation et retire son bouton.
     await flottante.getByRole("button", { name: "Animer la lecture du chapitre" }).click();
     await page.getByRole("button", { name: "Quitter la concentration" }).click();

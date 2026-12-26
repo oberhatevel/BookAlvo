@@ -136,8 +136,8 @@ p.erreur { color: var(--ba-danger); font-weight: 600; }
 .menu :is(a, button) { display: flex; justify-content: flex-start; width: 100%; min-height: var(--ba-target); padding: 10px 12px; border: 0; border-radius: 4px; background: transparent; color: var(--ba-ink); font-weight: 400; text-align: left; text-decoration: none; align-items: center; }
 .menu :is(a, button):hover { background: var(--ba-paper); }
 .menu [aria-current]:not([aria-current="false"]) { background: var(--ba-soft); color: var(--ba-action); font-weight: 600; }
-.feuille { padding: 24px clamp(16px, 4vw, 64px) 64px; }
-.feuille > * { max-width: 41rem; margin-inline: auto; }
+.feuille { padding: 24px clamp(16px, 3vw, 40px) 64px; }
+.feuille > * { max-width: 52rem; margin-inline: auto; }
 .commandes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
 .commandes :last-child { margin-left: auto; }
 .pour-plan, .pour-contexte { display: none; }
@@ -388,7 +388,7 @@ dialog > header { display: flex; justify-content: space-between; align-items: ce
 .atelier.concentration .pour-concentration { border-color: transparent; color: var(--ba-muted); font-weight: 400; }
 .atelier.concentration .feuille > * { max-width: 54rem; }
 .atelier.concentration .manuscrit { font-size: 1.5rem; line-height: 1.7; }
-.atelier.concentration .manuscrit .de-section { background: none; box-shadow: none; margin-bottom: 1em; padding-block: 0; }
+.atelier.concentration:not([data-sections="oui"]) .manuscrit .de-section { background: none; box-shadow: none; margin-bottom: 1em; padding-block: 0; }
 .atelier.concentration .manuscrit [data-style="titre"] { font-size: 2rem; }
 
 /* Mode sombre, choisi par l'auteur. Mêmes rôles de couleur que la charte, contrastes revérifiés. */
@@ -627,3 +627,20 @@ body.en-concentration[data-teinte="contraste"] { --ba-paper: #FFFFFF; --ba-surfa
 .interactions .echange blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--ba-line); font-family: var(--ba-serif); }
 .interactions .echange .position { color: var(--ba-muted); font-size: .875rem; }
 .interactions .echange .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Sur grand écran, le volet des chapitres reste en place pendant que le texte défile ; il défile sur lui-même s'il est long. */
+@media (min-width: 1200px) {
+  .atelier > .colonne.gauche { position: sticky; top: 0; align-self: start; max-height: 100dvh; overflow-y: auto; overscroll-behavior: contain; }
+}
+.feuille .manuscrit { max-width: none; }
+.compteur-mots { position: fixed; right: 12px; bottom: 8px; z-index: 3; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 14px; max-width: min(46rem, calc(100vw - 24px)); margin: 0; padding: 4px 10px; border: 1px solid var(--ba-line); border-radius: 999px; background: var(--ba-surface); color: var(--ba-muted); font: 400 .75rem/1.4 var(--ba-ui); pointer-events: none; }
+.compteur-mots strong { font-weight: 600; color: var(--ba-ink); }
+@media (max-width: 719px) { .compteur-mots { border-radius: 12px; font-size: .6875rem; } }
+.atelier.concentration .commandes > .pour-plan { display: inline-flex; position: fixed; top: 272px; right: 16px; z-index: 5; width: var(--ba-target); padding: 0; justify-content: center; font-size: 1.25rem; line-height: 1; border-radius: 50%; border-color: var(--ba-line); background: var(--ba-surface); color: var(--ba-ink); }
+.atelier.concentration > .colonne.gauche.ouvert { display: grid; position: fixed; inset: 0 auto 0 0; width: min(320px, 88vw); max-height: none; overflow: auto; z-index: 7; background: var(--ba-surface); border-right: 1px solid var(--ba-line); }
+.atelier.concentration .voile.gauche { display: block; z-index: 6; }
+.atelier.concentration .colonne.gauche.ouvert .fermer { display: inline-flex; }
+.reglages-ecriture .option-reglage { display: flex; gap: 12px; align-items: center; min-height: var(--ba-target); cursor: pointer; }
+.reglages-ecriture .option-reglage input { width: 20px; height: 20px; accent-color: var(--ba-action); }
+.raccourcis { display: grid; gap: 6px; }
+.raccourcis > div { display: grid; grid-template-columns: minmax(9rem, auto) 1fr; gap: 12px; align-items: baseline; }
+.raccourcis kbd { font: 600 .8125rem/1.4 var(--ba-ui); padding: 2px 8px; border: 1px solid var(--ba-line); border-radius: 6px; background: var(--ba-paper); white-space: nowrap; }

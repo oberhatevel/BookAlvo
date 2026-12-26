@@ -38,6 +38,16 @@ export function ecrire(livre) {
 
   // La fenêtre « Intensité » reste ouverte d'un chapitre à l'autre.
   let intensiteOuverte = false;
+  const aideRaccourcis = () => ouvrirDialogue({ titre: "Raccourcis clavier" }, (fermer) => [
+    h("dl", { class: "raccourcis" }, [
+      ["Alt + C", "Entrer en mode sans distraction, ou en sortir"], ["Alt + M", "Chapitres et sections"], ["Alt + S", "Chapitre suivant"], ["Alt + P", "Chapitre précédent"],
+      ["Alt + A", "Menu d'actions sur le texte"], ["Alt + O", "Orthographe et grammaire"], ["Alt + I", "Intensité du texte"], ["Alt + L", "Lecture à voix haute"],
+      ["Alt + R", "Réglages de l'écriture (sans distraction)"], ["Alt + H", "Cette aide"], ["Échap", "Fermer le volet, la fenêtre ou le mode sans distraction"],
+      ["Ctrl + B, I, U", "Gras, italique, souligné"], ["Ctrl + Z, Ctrl + Maj + Z", "Annuler, rétablir"],
+    ].map(([touches, effet]) => h("div", null, h("dt", null, h("kbd", null, touches)), h("dd", null, effet)))),
+    h("p", { class: "note" }, "Sur Mac, Alt est la touche Option et Ctrl la touche Commande."),
+    h("p", { class: "actions" }, h("button", { class: "discret", onclick: () => fermer() }, "Fermer")),
+  ]);
   const touche = (/** @type {KeyboardEvent} */ e) => {
     if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === "KeyI" && sansDialogue() && courant) {
       e.preventDefault();
@@ -47,11 +57,40 @@ export function ecrire(livre) {
       e.preventDefault();
       return courant.basculerVoix();
     }
+    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && sansDialogue() && courant) {
+      const rang = livre.chapitres.findIndex((c) => c.id === courant?.chapitreId);
+      const versChapitre = (/** @type {number} */ pas) => {
+        const cible = livre.chapitres[rang + pas];
+        if (cible) naviguer(`/livre/${livre.id}/ecrire/${cible.id}`);
+        else dire(pas > 0 ? "C'est le dernier chapitre." : "C'est le premier chapitre.");
+      };
+      /** @type {Record<string, (() => void) | undefined>} */
+      const raccourcis = {
+        KeyC: () => courant?.concentrer(!concentration),
+        KeyO: () => courant?.orthographe(),
+        KeyM: () => courant?.chapitres(),
+        KeyA: () => courant?.actions(),
+        KeyR: () => courant?.reglages(),
+        KeyS: () => versChapitre(1),
+        KeyP: () => versChapitre(-1),
+        PageDown: () => versChapitre(1),
+        PageUp: () => versChapitre(-1),
+        KeyH: () => aideRaccourcis(),
+      };
+      const action = raccourcis[e.code];
+      if (action) {
+        e.preventDefault();
+        return action();
+      }
+    }
     if (e.key !== "Escape" || !sansDialogue() || !courant) return;
     if (courant.fermerReglages()) return;
     if (courant.fermerVoix()) return;
-    if (intensiteOuverte) return courant.basculerIntensite();
+    // Un volet ouvert se referme d'abord, seul : Échap ne ferme pas tout d'un coup.
+    const voletOuvert = !!element.querySelector(".colonne.ouvert");
     courant.fermerVolets();
+    if (voletOuvert) return;
+    if (intensiteOuverte) return courant.basculerIntensite();
     if (concentration) courant.concentrer(false);
   };
   addEventListener("keydown", touche);
@@ -112,7 +151,7 @@ export function ecrire(livre) {
 
     // --- Feuille ---
     const nomContexte = livre.fiction ? "Bible et contrôle" : "Preuves et contrôle";
-    const pourPlan = h("button", { class: "discret pour-plan", "aria-expanded": "false" }, "Chapitres");
+    const pourPlan = h("button", { class: "discret pour-plan", "aria-expanded": "false", title: "Chapitres et sections (Alt+M)" }, "Chapitres");
     const pourContexte = h("button", { class: "discret pour-contexte", "aria-expanded": "false" }, nomContexte);
     const pourConcentration = h("button", { class: "discret pour-concentration", onclick: () => concentrer(!concentration) });
     const meta = h("p", { class: "ba-meta" });
@@ -201,6 +240,7 @@ export function ecrire(livre) {
     function concentrer(actif) {
       if (!actif) reglages.quitter();
       else document.body.dataset["teinte"] = element.dataset["teinte"] ?? "papier";
+      gauche.basculer(false);
       // L'animation de lecture n'existe qu'en concentration : en la quittant, elle s'arrête.
       if (!actif) for (const b of document.querySelectorAll(".arret-roue:not([hidden])")) /** @type {HTMLButtonElement} */ (b).click();
       concentration = actif;
@@ -214,6 +254,9 @@ export function ecrire(livre) {
       voix.declencheur.textContent = concentration ? "♪" : "Écouter";
       if (concentration) voix.declencheur.setAttribute("aria-label", "Écouter");
       else voix.declencheur.removeAttribute("aria-label");
+      pourPlan.textContent = concentration ? "☰" : "Chapitres";
+      if (concentration) pourPlan.setAttribute("aria-label", "Chapitres et sections");
+      else pourPlan.removeAttribute("aria-label");
       pourOrthographe.textContent = concentration ? "abc" : "Orthographe";
       if (concentration) pourOrthographe.setAttribute("aria-label", "Orthographe");
       else pourOrthographe.removeAttribute("aria-label");
@@ -237,6 +280,7 @@ export function ecrire(livre) {
             if (courant?.chapitreId !== chapitreId) return;
             editeur.actualiser(passageId);
             dessinerCites();
+            dessinerCompteur();
             ouvrirPanneau();
           });
         } else if (boutonSelection) boutonSelection.disabled = !s.texte.trim();
@@ -296,6 +340,23 @@ export function ecrire(livre) {
 
     // --- Plan du chapitre ---
     const planChapitre = h("details", { class: "plan-chapitre", open: true });
+    // Compteur discret, en bas à droite : la section du curseur, le chapitre, le livre. Une page vaut 250 mots, par convention d'édition.
+    const compteur = h("p", { class: "compteur-mots", role: "status", "aria-label": "Mots et pages", title: "Pages estimées à 250 mots par page" });
+    const compter = (/** @type {string} */ texte) => texte.match(/[\p{L}\p{N}]\S*/gu)?.length ?? 0;
+    function dessinerCompteur() {
+      const ligne = (/** @type {string} */ nom, /** @type {number} */ mots) => {
+        const pages = mots / 250;
+        return h("span", null, h("strong", null, nom), ` ${pluriel(mots, "mot")} · ${pages < 1 ? "moins d'1 page" : pluriel(Math.round(pages), "page")}`);
+      };
+      const section = passageId ? sectionsDuChapitre(livre, chapitreId).find((s) => s.passageIds.includes(/** @type {string} */ (passageId))) : undefined;
+      const motsSection = section?.passageIds.reduce((n, id) => n + compter(livre.moteur.trouverPassage(id)?.texte ?? ""), 0);
+      const motsChapitre = livre.mots(chapitreId);
+      const motsLivre = livre.chapitres.reduce((n, c) => n + livre.mots(c.id), 0);
+      const cle = `${section?.numero}|${motsSection}|${motsChapitre}|${motsLivre}`;
+      if (compteur.dataset["cle"] === cle) return;
+      compteur.dataset["cle"] = cle;
+      remplir(compteur, section && motsSection !== undefined && ligne(`Section ${section.numero}`, motsSection), ligne("Chapitre", motsChapitre), ligne("Livre", motsLivre));
+    }
     // Les personnages cités dans le paragraphe du curseur : un bouton par fiche.
     const cites = h("div", { class: "personnages-cites", role: "group", "aria-label": "Personnages cités dans ce paragraphe" });
     function dessinerCites() {
@@ -419,6 +480,8 @@ export function ecrire(livre) {
         },
         { libelle: "Copier dans le bloc-notes", inactif: !choisi, aide: sansChoix, action: () => mettreDeCote(false) },
         { libelle: "Déplacer dans le bloc-notes", inactif: !choisi, aide: sansChoix, action: () => mettreDeCote(true) },
+        "separateur",
+        { libelle: "Raccourcis clavier", aide: "Alt + H", action: () => aideRaccourcis() },
       ]);
     }
     const pourActions = h("button", {
@@ -659,11 +722,13 @@ export function ecrire(livre) {
         meta, titre, planChapitre, cites, editeur.outils, editeur.montage,
       ),
       voix.barre,
+      compteur,
       reglages.panneau,
       droite.aside,
     );
     enTete();
     dessinerCites();
+    dessinerCompteur();
     dessinerPlan();
     ouvrirPanneau();
     editeur.actualiser(passageId);
@@ -686,6 +751,7 @@ export function ecrire(livre) {
           dessinerPlan();
           editeur.actualiser(passageId);
           dessinerCites();
+          dessinerCompteur();
           fautes.planifier();
         }
         actualiserPanneau?.(contenu);
@@ -693,6 +759,14 @@ export function ecrire(livre) {
       },
       basculerIntensite,
       basculerVoix: () => voix.basculer(),
+      orthographe: () => pourOrthographe.click(),
+      /** Ouvre ou referme le volet des chapitres et sections. */
+      chapitres: () => gauche.basculer(!gauche.aside.classList.contains("ouvert")),
+      actions() {
+        const cadre = editeur.montage.getBoundingClientRect();
+        menuActions(cadre.left + 24, Math.max(cadre.top, 80), true);
+      },
+      reglages: () => { if (concentration) reglages.declencheur.click(); else dire("Les réglages de l'écriture s'ouvrent en mode sans distraction (Alt + C)."); },
       /** Ferme la barre de lecture si elle est ouverte. */
       /** Ferme le panneau de réglages s'il est ouvert. */
       fermerReglages() {

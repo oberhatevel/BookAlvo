@@ -282,6 +282,8 @@ export interface Demande {
   type: TypeGeneration;
   etapes?: unknown[];
   reprise?: Generation;
+  /** Appelé dès que la demande a réussi, pour appliquer le résultat sans autre validation ; rend le message à dire. */
+  aussitot?: (g: Generation) => Promise<string>;
 }
 
 export interface VersionPassage {

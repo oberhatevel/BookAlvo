@@ -4,7 +4,7 @@ import { h } from "../noyau/dom.js";
 import { changerTheme, theme } from "../noyau/theme.js";
 
 const CLE = "bookalvo.concentration";
-const DEFAUT = { teinte: "papier", police: "serif", taille: 1.5, largeur: 54 };
+const DEFAUT = { teinte: "papier", police: "serif", taille: 1.5, largeur: 54, sections: false };
 const TEINTES = { papier: "Papier", sepia: "Sépia", contraste: "Contraste" };
 const POLICES = { serif: "Avec empattements", sans: "Sans empattements", mono: "Machine à écrire" };
 
@@ -17,6 +17,7 @@ function lire() {
       police: r.police in POLICES ? r.police : DEFAUT.police,
       taille: Math.min(2.4, Math.max(1, Number(r.taille) || DEFAUT.taille)),
       largeur: Math.min(90, Math.max(30, Number(r.largeur) || DEFAUT.largeur)),
+      sections: r.sections === true,
     };
   } catch {
     return { ...DEFAUT };
@@ -33,6 +34,7 @@ export function reglagesConcentration(atelier) {
   function appliquer() {
     atelier.dataset["teinte"] = regle.teinte;
     atelier.dataset["police"] = regle.police;
+    atelier.dataset["sections"] = regle.sections ? "oui" : "non";
     atelier.style.setProperty("--ecrit-taille", `${regle.taille}rem`);
     atelier.style.setProperty("--ecrit-largeur", `${regle.largeur}rem`);
     // La teinte couvre toute la page, pas seulement la feuille.
@@ -74,6 +76,9 @@ export function reglagesConcentration(atelier) {
       boutons("Police", "police", POLICES, () => regle.police, (v) => { regle.police = v; }),
       curseur("Taille du texte", 1, 2.4, 0.1, () => regle.taille, (v) => { regle.taille = v; }, (v) => `${Math.round(v * 16)} px`),
       curseur("Largeur des lignes", 30, 90, 2, () => regle.largeur, (v) => { regle.largeur = v; }, (v) => `environ ${Math.round((v * 16) / (regle.taille * 16 * 0.47))} caractères`),
+      h("label", { class: "option-reglage" },
+        h("input", { type: "checkbox", checked: regle.sections, onchange: (/** @type {Event} */ e) => { regle.sections = /** @type {HTMLInputElement} */ (e.target).checked; garder(); } }),
+        h("span", null, "Afficher la couleur des sections")),
       h("p", { class: "boutons" }, h("button", { type: "button", class: "discret", onclick: () => { regle = { ...DEFAUT }; rendre(); } }, "Rétablir les réglages d'origine")));
   }
 

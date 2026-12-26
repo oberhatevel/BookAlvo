@@ -208,6 +208,13 @@ export function blocPlanDetaille(livre, chapitreId, montrer) {
               livre.vider();
               lancerIa(livre, {
                 type: livre.projet.planValideLe ? "chapitre" : "extrait",
+                // Lancée depuis le plan, la rédaction rejoint sa section dès qu'elle est prête.
+                aussitot: async (g) => {
+                  const resultats = g.etapes.map((e) => /** @type {import("../types.d.ts").Resultats["redaction"] | undefined} */ (e.resultat));
+                  const manques = resultats.flatMap((r) => r?.manques ?? []).length;
+                  const rangee = await ajouterASection(livre, chapitreId, s.id, resultats.flatMap((r) => r?.paragraphes ?? []).map(({ texte }) => ({ texte })));
+                  return `${rangee ? "Texte ajouté à sa place, dans la couleur de sa section." : "Texte ajouté à la fin du chapitre."}${manques ? ` ${pluriel(manques, "information manquante", "informations manquantes")} : voir « Assistance IA ».` : ""} Vérifiez les affirmations.`;
+                },
                 etapes: [{ chapitreId, sectionId: s.id, conseils: conseilsPourRedaction(livre, chapitreId), section: `${s.titre} : ${retenue.titre}. ${retenue.resume}`.slice(0, 2000), referenceIds: s.fiches.map((f) => f.id).filter((id) => confirmees.has(id)) }],
               });
             },
