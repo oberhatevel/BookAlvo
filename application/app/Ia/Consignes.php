@@ -73,6 +73,9 @@ class Consignes
                     .($c['idee'] !== '' ? "\nIdée ou mot à intégrer : {$c['idee']}" : ''))],
             'intensite' => [$livre, $this->balise('chapitre', $c['chapitre']['titre']).$this->paragraphes($c['passages'])],
             'resume' => [$livre, $this->balise('chapitre', $c['chapitre']['titre']).$this->paragraphes($c['passages'])],
+            'interactions' => [$livre, $this->balise('personnages', implode("\n", array_map(
+                fn ($p, $i) => ($i + 1).'. '.trim(($p['prenom'] ?? '').' '.($p['nom'] ?? '')), array_values($c['personnages']), array_keys(array_values($c['personnages']))))).
+                $this->balise('chapitre', $c['chapitre']['titre']).$this->paragraphes($c['passages'])],
             'titres' => [$livre, $this->plan($c).($c['indications'] !== '' ? $this->balise('demande', $c['indications']) : '')],
             'couverture' => [$livre, $c['indications'] !== '' ? $this->balise('demande', $c['indications']) : 'Aucune demande particulière.'],
             'verification' => [$livre, $references.$this->paragraphes([$c['passage']]).$this->balise('affirmation', $c['affirmation'])],
@@ -111,7 +114,7 @@ class Consignes
      */
     private function personnages(array $c): string
     {
-        $rubriques = ['age' => 'Âge', 'lieu' => 'Habite', 'physique' => 'Physique', 'qualites' => 'Qualités', 'defauts' => 'Défauts', 'loisirs' => 'Aime'];
+        $rubriques = ['age' => 'Âge', 'lieu' => 'Habite', 'physique' => 'Physique', 'qualites' => 'Qualités', 'defauts' => 'Défauts', 'loisirs' => 'Aime', 'description' => 'À savoir'];
         $fiches = [];
         foreach (array_slice($c['personnages'] ?? [], 0, config('ia.volumes.personnages')) as $p) {
             $nom = trim(($p['prenom'] ?? '').' '.($p['nom'] ?? ''));

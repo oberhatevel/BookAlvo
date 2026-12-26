@@ -66,7 +66,7 @@ export function ecranLivre({ id, racine }) {
   };
   // Retour sur l'onglet : si le livre a changé sur un autre appareil et que rien n'attend ici, il est rechargé.
   let verifieLe = Date.now();
-  const CHAMPS = /** @type {const} */ (["titre", "brief", "blocNotes", "personnages", "plansDetailles", "intensites", "couverture", "edition", "planValideLe"]);
+  const CHAMPS = /** @type {const} */ (["titre", "brief", "blocNotes", "personnages", "plansDetailles", "intensites", "interactions", "dictionnaire", "couverture", "edition", "planValideLe"]);
   const revenir = () => {
     const l = livre;
     if (document.hidden || !l || l.enAttente || Date.now() - verifieLe < 15_000) return;

@@ -27,6 +27,8 @@ class Schemas
                 'paragraphe' => $numero, 'preuve' => $texte, 'faits' => $faits,
             ]))],
             'resume' => ['resume' => $texte],
+            'interactions' => ['echanges' => self::liste(self::objet(['a' => $numero, 'b' => $numero, 'paragraphe' => $numero, 'resume' => $texte])),
+                'relations' => self::liste(self::objet(['a' => $numero, 'b' => $numero, 'resume' => $texte]))],
             'intensite' => ['paragraphes' => self::liste(self::objet([
                 'paragraphe' => $numero, 'action' => $numero, 'emotion' => $numero, 'rythme' => $numero, 'soutenu' => $numero, 'complexite' => $numero, 'description' => $numero, 'naturel' => $numero,
             ]))],

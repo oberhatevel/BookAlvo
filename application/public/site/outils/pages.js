@@ -1,5 +1,5 @@
-import { FORMATS, PAPIERS, estimerLivre, motsParPage, nombre } from "./calculs.js?v=6545e3d240";
-import { bloc, choix, creer, lireNombre, saisie } from "./dom.js?v=6545e3d240";
+import { FORMATS, PAPIERS, estimerLivre, motsParPage, nombre } from "./calculs.js?v=3c3fa2c587";
+import { bloc, choix, creer, lireNombre, saisie } from "./dom.js?v=3c3fa2c587";
 
 const format = choix("format");
 const papier = choix("papier");

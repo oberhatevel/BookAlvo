@@ -70,6 +70,10 @@ class ProjetController extends Controller
             'couverture.description' => 'required_with:couverture.svg|string|max:500', 'couverture.creeLe' => 'required_with:couverture|date',
             'couverture.imageId' => ['sometimes', 'uuid', Rule::exists('images', 'id')->where('projet_id', $projet)],
             'couverture.svg' => ['sometimes', 'string', fn ($a, $v, $echec) => is_string($v) && ! Illustration::sure($v) && $echec("Cette illustration n'est pas acceptée.")],
+            'interactions' => ['sometimes', 'array', 'max:300', fn ($a, $v, $echec) => strlen(json_encode($v)) > 600_000 && $echec('Le relevé des interactions est trop volumineux.')],
+            'interactions.*.analyseLe' => 'required|date', 'interactions.*.echanges' => 'present|list|max:500', 'interactions.*.relations' => 'present|list|max:200',
+            'interactions.*.echanges.*.a' => 'required|uuid', 'interactions.*.echanges.*.b' => 'required|uuid', 'interactions.*.echanges.*.passageId' => 'required|uuid', 'interactions.*.echanges.*.resume' => 'required|string|max:1000',
+            'interactions.*.relations.*.a' => 'required|uuid', 'interactions.*.relations.*.b' => 'required|uuid', 'interactions.*.relations.*.resume' => 'required|string|max:2000',
             'dictionnaire' => 'sometimes|list|max:2000', 'dictionnaire.*' => 'required|string|min:1|max:60|distinct',
             'intensites.*.analyseLe' => 'required|date', 'intensites.*.mesures' => 'present|list|max:5000',
             'intensites.*.mesures.*.passageId' => 'required|uuid', 'intensites.*.mesures.*.empreinte' => 'required|string|max:32',
@@ -78,7 +82,8 @@ class ProjetController extends Controller
             'plansDetailles' => ['sometimes', 'array', 'max:300', fn ($a, $v, $echec) => strlen(json_encode($v)) > 400_000 && $echec('Les plans détaillés sont trop volumineux.')],
             // Fiches de personnages : toutes les rubriques sont facultatives, elles se complètent au fil de l'écriture.
             'personnages' => 'sometimes|list|max:200',
-            'personnages.*' => 'array:id,prenom,nom,age,lieu,qualites,defauts,physique,loisirs,notes,enneagramme,majLe',
+            'personnages.*' => 'array:id,prenom,nom,age,lieu,qualites,defauts,physique,loisirs,description,notes,enneagramme,majLe',
+            'personnages.*.description' => 'sometimes|nullable|string|max:2000',
             'personnages.*.id' => 'required|uuid|distinct',
             ...array_fill_keys(array_map(fn ($c) => "personnages.*.{$c}", ['prenom', 'nom', 'age', 'lieu']), 'present|nullable|string|max:200'),
             ...array_fill_keys(array_map(fn ($c) => "personnages.*.{$c}", ['qualites', 'defauts', 'physique', 'loisirs', 'notes']), 'present|nullable|string|max:2000'),
@@ -107,6 +112,9 @@ class ProjetController extends Controller
                 // L'image de couverture remplacée ne sert plus à rien.
                 DB::table('images')->where(['projet_id' => $projet, 'role' => 'couverture'])
                     ->where('id', '!=', $donnees['couverture']['imageId'] ?? '')->delete();
+            }
+            if (array_key_exists('interactions', $donnees)) {
+                $donnees['interactions'] = $donnees['interactions'] ?: null;
             }
             if (array_key_exists('dictionnaire', $donnees)) {
                 $donnees['dictionnaire'] = $donnees['dictionnaire'] ?: null;

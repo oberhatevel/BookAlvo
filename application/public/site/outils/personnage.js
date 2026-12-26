@@ -1,6 +1,6 @@
-import { ENNEAGRAMME } from "../moteur/enneagramme.js?v=6545e3d240";
-import { ficheEnTexte } from "./calculs.js?v=6545e3d240";
-import { annoncer, bloc, choix, copier, creer, element, telecharger } from "./dom.js?v=6545e3d240";
+import { ENNEAGRAMME } from "../moteur/enneagramme.js?v=3c3fa2c587";
+import { ficheEnTexte } from "./calculs.js?v=3c3fa2c587";
+import { annoncer, bloc, choix, copier, creer, element, telecharger } from "./dom.js?v=3c3fa2c587";
 
 /** @type {[string, string][]} */
 const RUBRIQUES = [["prenom", "Prénom"], ["nom", "Nom"], ["age", "Âge"], ["lieu", "Lieu d'habitation"], ["physique", "Description physique"],

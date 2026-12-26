@@ -2,7 +2,8 @@
 /** @import { Personnage } from "../types.d.ts" */
 /** @import { Livre } from "../livre/livre.js" */
 import { ENNEAGRAMME } from "../livre/enneagramme.js";
-import { champ, dire, formulaire, h, ouvrirDialogue, remplir, signaler } from "../noyau/dom.js";
+import { champ, dire, formulaire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js";
+import { renommer as renommerTexte } from "../livre/interactions.js";
 
 /** Rubriques d'une fiche, dans l'ordre d'affichage. */
 const RUBRIQUES = /** @type {const} */ ({
@@ -48,7 +49,7 @@ function editer(livre, edite) {
         /** @type {Personnage} */
         const fiche = {
           id: edite?.id ?? crypto.randomUUID(), prenom: lire("prenom"), nom: lire("nom"), age: lire("age"), lieu: lire("lieu"), physique: lire("physique"),
-          qualites: lire("qualites"), defauts: lire("defauts"), loisirs: lire("loisirs"), notes: lire("notes"), enneagramme: Number(d["enneagramme"]) || null, majLe: new Date().toISOString(),
+          qualites: lire("qualites"), defauts: lire("defauts"), loisirs: lire("loisirs"), description: lire("description"), notes: lire("notes"), enneagramme: Number(d["enneagramme"]) || null, majLe: new Date().toISOString(),
         };
         const autres = livre.projet.personnages.filter((p) => p.id !== fiche.id);
         await enregistrer(livre, edite ? livre.projet.personnages.map((p) => (p.id === fiche.id ? fiche : p)) : [...autres, fiche]);
@@ -65,10 +66,70 @@ function editer(livre, edite) {
         const r = RUBRIQUES[c];
         return champ({ libelle: r.libelle, nom: c, aide: r.aide, ...(r.lignes ? { lignes: r.lignes, max: 2000 } : { max: 200 }), valeur: edite?.[c] ?? "" });
       }),
+      champ({ libelle: "Description complémentaire", nom: "description", lignes: 3, max: 2000, valeur: edite?.description ?? "", aide: "Son histoire, son rôle dans le récit, sa manière de parler… Transmise à l'IA quand elle rédige." }),
       h("div", { class: "champ" }, h("label", { for: "enneagramme" }, "Personnalité (ennéagramme)"), type),
       detail,
+      // Sans IA : des traits courants de ce type, posés dans les seules rubriques vides. L'auteur les retouche à sa guise.
+      h("p", null, h("button", { type: "button", class: "discret", onclick: (/** @type {Event} */ ev) => {
+        const t = ENNEAGRAMME[Number(type.value)];
+        const fiche = /** @type {HTMLElement} */ (ev.currentTarget).closest("form");
+        if (!t || !fiche) return dire("Choisissez d'abord un type de personnalité.");
+        const faits = /** @type {const} */ (["qualites", "defauts", "loisirs"]).filter((c) => {
+          const zone = /** @type {HTMLTextAreaElement | null} */ (fiche.querySelector(`[name="${c}"]`));
+          if (!zone || zone.value.trim()) return false;
+          zone.value = t[c];
+          return true;
+        });
+        dire(faits.length ? `${pluriel(faits.length, "rubrique complétée", "rubriques complétées")} d'après le type ${type.value}. Adaptez-les à votre personnage, puis enregistrez.` : "Qualités, défauts et goûts sont déjà remplis : rien n'a été changé.");
+      } }, "Compléter d'après ce type"),
+        h("small", null, " Remplit les qualités, les défauts et les goûts restés vides. Sans IA.")),
       champ({ libelle: "Notes de travail", nom: "notes", lignes: 2, max: 2000, valeur: edite?.notes ?? "", aide: "Pour vous seul : ces notes ne sont pas transmises à l'IA." }),
     ));
+}
+
+/** Remplace un prénom ou un nom dans tout le texte du livre, et dans la fiche. @param {Livre} livre @param {Personnage} p */
+function renommer(livre, p) {
+  const paragraphes = () => livre.chapitres.flatMap((c) => livre.moteur.passagesDuChapitre(livre.id, c.id));
+  const compte = h("p", { class: "note", role: "status" });
+  /** @param {string} ancien */
+  const compter = (ancien) => {
+    const n = ancien.trim() ? paragraphes().reduce((t, x) => t + renommerTexte(x.texte, ancien.trim(), "").n, 0) : 0;
+    compte.textContent = ancien.trim() ? `« ${ancien.trim()} » figure ${pluriel(n, "fois", "fois")} dans le texte du livre.` : "";
+  };
+  ouvrirDialogue({ titre: `Renommer ${nomComplet(p)} dans le livre` }, (fermer) => {
+    const formule = formulaire({
+      libelle: "Remplacer partout",
+      annuler: fermer,
+      envoyer: async (d) => {
+        const [ancien, nouveau] = [(d["ancien"] ?? "").trim(), (d["nouveau"] ?? "").trim()];
+        if (!ancien || !nouveau || ancien === nouveau) throw new Error("Indiquez le nom actuel et un nouveau nom différent.");
+        livre.vider();
+        let [fois, touches] = [0, 0];
+        for (const x of paragraphes()) {
+          const r = renommerTexte(x.texte, ancien, nouveau, x.forme?.marques);
+          if (!r.n) continue;
+          // L'ancienne version du paragraphe reste dans son historique ; gras, italique et notes suivent le texte.
+          livre.moteur.modifierPassage(x.id, { texte: r.texte });
+          livre.moteur.mettreEnForme(x.id, x.forme && { ...x.forme, ...(r.marques && { marques: r.marques }) });
+          fois += r.n;
+          touches++;
+        }
+        if (fois) livre.texteModifie();
+        const change = (/** @type {string | null} */ v) => (v === ancien ? nouveau : v);
+        await enregistrer(livre, livre.projet.personnages.map((x) => (x.id === p.id ? { ...x, prenom: change(x.prenom), nom: change(x.nom), majLe: new Date().toISOString() } : x)));
+        dire(fois ? `${pluriel(fois, "remplacement")} dans ${pluriel(touches, "paragraphe")}. Les versions précédentes restent dans l'historique.` : "Fiche renommée. Ce nom ne figurait pas dans le texte.");
+        fermer();
+      },
+    },
+      champ({ libelle: "Nom à remplacer", nom: "ancien", requis: true, max: 200, valeur: p.prenom ?? p.nom ?? "", aide: "Mot entier, majuscule comprise : « Max » ne touche pas « Maxime »." }),
+      champ({ libelle: "Nouveau nom", nom: "nouveau", requis: true, max: 200 }),
+      compte,
+      h("p", { class: "note" }, "Le texte de tous les chapitres est modifié, ainsi que cette fiche. Le plan, la bible et le bloc-notes ne le sont pas. Les affirmations déjà contrôlées dans les paragraphes modifiés seront à réexaminer. Relisez les élisions : « d'Arthur » devient « d'Léa »."),
+    );
+    formule.querySelector("input")?.addEventListener("input", (e) => compter(/** @type {HTMLInputElement} */ (e.target).value));
+    compter(p.prenom ?? p.nom ?? "");
+    return formule;
+  });
 }
 
 /** La section affichée en tête de la bible. @param {Livre} livre */
@@ -87,6 +148,7 @@ export function sectionPersonnages(livre) {
         h("h3", null, nomComplet(p)),
         h("p", null, [p.age, p.lieu].filter(Boolean).join(" · ") || h("em", null, "Âge et lieu à préciser")),
         /** @type {(keyof typeof RUBRIQUES)[]} */ (["physique", "qualites", "defauts", "loisirs"]).map((c) => p[c] && h("p", null, h("strong", null, `${RUBRIQUES[c].libelle} : `), p[c])),
+        p.description && h("p", null, p.description),
         t && h("details", null,
           h("summary", null, `Ennéagramme : ${p.enneagramme}. ${t.nom}`),
           h("p", null, h("strong", null, "Sous stress : "), t.stress),
@@ -96,6 +158,7 @@ export function sectionPersonnages(livre) {
           h("small", null, fait === TOTAL ? "Fiche complète" : `${fait} rubriques sur ${TOTAL}`)),
         h("div", { class: "actions" },
           h("button", { class: "lien", onclick: () => editer(livre, p) }, fait === TOTAL ? "Modifier" : "Compléter"),
+          h("button", { class: "lien", onclick: () => renommer(livre, p) }, "Renommer dans le livre"),
           h("button", { class: "lien danger", onclick: () => { if (confirm(`Supprimer la fiche de ${nomComplet(p)} ?`)) void enregistrer(livre, liste.filter((x) => x.id !== p.id)).catch(signaler); } }, "Supprimer")),
       );
     })),

@@ -1,6 +1,6 @@
-import { codeBarres, isbnLisible } from "../moteur/isbn.js?v=6545e3d240";
-import { examinerIsbn } from "./calculs.js?v=6545e3d240";
-import { annoncer, bloc, copier, element, saisie, statut, telecharger } from "./dom.js?v=6545e3d240";
+import { codeBarres, isbnLisible } from "../moteur/isbn.js?v=3c3fa2c587";
+import { examinerIsbn } from "./calculs.js?v=3c3fa2c587";
+import { annoncer, bloc, copier, element, saisie, statut, telecharger } from "./dom.js?v=3c3fa2c587";
 
 const champ = saisie("isbn");
 let svg = "";

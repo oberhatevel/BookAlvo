@@ -1,6 +1,6 @@
-import { estimerNaturel, naturel } from "../moteur/intensite.js?v=6545e3d240";
-import { paragraphes } from "./calculs.js?v=6545e3d240";
-import { bloc, creer, element, zone } from "./dom.js?v=6545e3d240";
+import { estimerNaturel, naturel } from "../moteur/intensite.js?v=3c3fa2c587";
+import { paragraphes } from "./calculs.js?v=3c3fa2c587";
+import { bloc, creer, element, zone } from "./dom.js?v=3c3fa2c587";
 
 const texte = zone("texte");
 

@@ -1,6 +1,6 @@
-import { MESURES, conseils, estimer, moyenne, pointMedian, regularite } from "../moteur/intensite.js?v=6545e3d240";
-import { paragraphes, styleDe } from "./calculs.js?v=6545e3d240";
-import { bloc, creer, element, zone } from "./dom.js?v=6545e3d240";
+import { MESURES, conseils, estimer, moyenne, pointMedian, regularite } from "../moteur/intensite.js?v=3c3fa2c587";
+import { paragraphes, styleDe } from "./calculs.js?v=3c3fa2c587";
+import { bloc, creer, element, zone } from "./dom.js?v=3c3fa2c587";
 
 const EXEMPLE = `La porte claqua. Léa bondit hors du lit, attrapa sa veste et courut vers l'escalier. En bas, quelqu'un criait son nom.
 

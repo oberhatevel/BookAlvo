@@ -116,7 +116,7 @@ class GenerationController extends Controller
             'couverture', 'titres' => ['etapes' => 'required|list|size:1', 'etapes.*.indications' => 'sometimes|nullable|string|max:300'],
             'citations' => ['etapes.*.sourceId' => 'required|uuid'],
             'verification' => ['etapes.*.enonceId' => 'required|uuid'],
-            'resume', 'revision', 'sections', 'intensite' => ['etapes.*.chapitreId' => 'required|uuid'],
+            'resume', 'revision', 'sections', 'intensite', 'interactions' => ['etapes.*.chapitreId' => 'required|uuid'],
             'extrait', 'chapitre' => ['etapes.*.chapitreId' => 'required|uuid', 'etapes.*.section' => 'required|string|max:2000',
                 'etapes.*.conseils' => 'sometimes|list|max:5', 'etapes.*.conseils.*' => 'string|max:500',
                 'etapes.*.referenceIds' => 'sometimes|list|max:200', 'etapes.*.referenceIds.*' => 'uuid',

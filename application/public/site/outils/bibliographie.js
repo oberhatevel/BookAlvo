@@ -1,6 +1,6 @@
-/** @import { Ouvrage } from "./calculs.js?v=6545e3d240" */
-import { cleDeTri, formater, morceaux } from "./calculs.js?v=6545e3d240";
-import { annoncer, bloc, choix, copier, creer, element, saisie, zone } from "./dom.js?v=6545e3d240";
+/** @import { Ouvrage } from "./calculs.js?v=3c3fa2c587" */
+import { cleDeTri, formater, morceaux } from "./calculs.js?v=3c3fa2c587";
+import { annoncer, bloc, choix, copier, creer, element, saisie, zone } from "./dom.js?v=3c3fa2c587";
 
 const formulaire = element("formulaire", HTMLFormElement);
 const type = choix("type");

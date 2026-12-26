@@ -140,6 +140,8 @@ return [
         'citations' => ['profil' => 'economique', 'effort' => 'low', 'nature' => 'extraction', 'sortie_max' => 12_000, 'sortie_probable' => 3_000, 'differe' => true],
         'bible' => ['profil' => 'economique', 'effort' => 'low', 'nature' => 'extraction', 'sortie_max' => 12_000, 'sortie_probable' => 3_000, 'differe' => true],
         'intensite' => ['profil' => 'economique', 'effort' => 'low', 'nature' => 'interpretation', 'sortie_max' => 12_000, 'sortie_probable' => 2_500, 'differe' => false],
+        // Interactions entre personnages d'un chapitre : relevé et résumé de chaque relation.
+        'interactions' => ['profil' => 'courant', 'effort' => 'medium', 'nature' => 'interpretation', 'sortie_max' => 6_000, 'sortie_probable' => 1_500, 'differe' => false],
         'resume' => ['profil' => 'economique', 'effort' => 'low', 'nature' => 'interpretation', 'sortie_max' => 3_000, 'sortie_probable' => 700, 'differe' => true],
         // Analyse
         'sections' => ['profil' => 'courant', 'effort' => 'medium', 'nature' => 'redaction', 'sortie_max' => 8_000, 'sortie_probable' => 2_500, 'differe' => false],
