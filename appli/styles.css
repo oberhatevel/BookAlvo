@@ -621,3 +621,9 @@ body.en-concentration[data-teinte="contraste"] { --ba-paper: #FFFFFF; --ba-surfa
 .correcteur .option-continu { display: flex; gap: 12px; align-items: flex-start; min-height: var(--ba-target); padding: 8px 0; cursor: pointer; }
 .correcteur .option-continu input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--ba-action); }
 .correcteur .option-continu small { display: block; }
+.personnages-cites { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: var(--ba-target); margin-bottom: 8px; }
+.personnages-cites[hidden], .atelier.concentration .personnages-cites { display: none; }
+.interactions .echange { display: grid; gap: 8px; margin-top: 8px; }
+.interactions .echange blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--ba-line); font-family: var(--ba-serif); }
+.interactions .echange .position { color: var(--ba-muted); font-size: .875rem; }
+.interactions .echange .actions { display: flex; flex-wrap: wrap; gap: 8px; }

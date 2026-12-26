@@ -8,6 +8,7 @@ import { lireSource } from "../livre/importer.js";
 import { champ, date, dire, fichier, formulaire, h, nombre, ouvrirDialogue, pluriel, remplir, tenter, zone } from "../noyau/dom.js";
 import { lancerIa } from "./assistance.js";
 import { champsFait, lireFait } from "./champs-fait.js";
+import { sectionInteractions } from "./interactions.js";
 import { sectionPersonnages } from "./personnages.js";
 
 /** @param {Livre} livre @returns {Vue} */
@@ -71,6 +72,7 @@ function bible(livre) {
         ),
       ),
       sectionPersonnages(livre),
+      sectionInteractions(livre),
       h("h2", null, "Faits établis"),
       h("p", { class: "note" }, "Ce que le récit établit et que vos chapitres doivent respecter. Ces éléments servent aux contrôles de cohérence."),
       proposees.length > 0 && h("section", null,

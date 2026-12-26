@@ -16,9 +16,10 @@ import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattac
 import { ouvrirRoue, pictoAlvo } from "./roue.js";
 import { conseilsPourRedaction, panneauIntensite } from "./intensite.js";
 import { envoyerImage, reduire } from "../livre/images.js";
-import { panneauBlocNotes } from "./bloc-notes.js";
+import { montrerPersonnage, panneauBlocNotes } from "./bloc-notes.js";
 import { ouvrirCorrecteur } from "./correcteur.js";
 import { soulignement } from "./soulignement.js";
+import { reperage } from "../livre/interactions.js";
 import { reglagesConcentration } from "./reglages.js";
 import { lecteurVoix } from "./voix.js";
 
@@ -235,6 +236,7 @@ export function ecrire(livre) {
           queueMicrotask(() => {
             if (courant?.chapitreId !== chapitreId) return;
             editeur.actualiser(passageId);
+            dessinerCites();
             ouvrirPanneau();
           });
         } else if (boutonSelection) boutonSelection.disabled = !s.texte.trim();
@@ -294,6 +296,20 @@ export function ecrire(livre) {
 
     // --- Plan du chapitre ---
     const planChapitre = h("details", { class: "plan-chapitre", open: true });
+    // Les personnages cités dans le paragraphe du curseur : un bouton par fiche.
+    const cites = h("div", { class: "personnages-cites", role: "group", "aria-label": "Personnages cités dans ce paragraphe" });
+    function dessinerCites() {
+      const personnages = livre.projet.personnages ?? [];
+      cites.hidden = personnages.length === 0;
+      if (cites.hidden) return;
+      const texte = passageId ? livre.moteur.trouverPassage(passageId)?.texte ?? "" : "";
+      const presents = reperage(personnages)(texte);
+      const cle = presents.map((p) => `${p.id}${p.majLe}`).join("|") || "-";
+      if (cites.dataset["cle"] === cle) return;
+      cites.dataset["cle"] = cle;
+      remplir(cites, h("span", { class: "ba-meta" }, presents.length ? "Cités ici :" : "Aucun personnage cité dans ce paragraphe."),
+        presents.map((p) => h("button", { type: "button", class: "discret", title: "Voir la fiche du personnage", onclick: () => montrerPersonnage(livre, p) }, [p.prenom, p.nom].filter(Boolean).join(" "))));
+    }
     function dessinerPlan() {
       const chapitre = livre.chapitres.find((c) => c.id === chapitreId);
       if (!chapitre) return;
@@ -640,13 +656,14 @@ export function ecrire(livre) {
           pourOrthographe,
           h("button", { class: "discret", onclick: () => void livre.toutControler().then(() => naviguer(`/livre/${livre.id}/verifier`), signaler) }, "Relire"),
         ),
-        meta, titre, planChapitre, editeur.outils, editeur.montage,
+        meta, titre, planChapitre, cites, editeur.outils, editeur.montage,
       ),
       voix.barre,
       reglages.panneau,
       droite.aside,
     );
     enTete();
+    dessinerCites();
     dessinerPlan();
     ouvrirPanneau();
     editeur.actualiser(passageId);
@@ -668,6 +685,7 @@ export function ecrire(livre) {
           enTete();
           dessinerPlan();
           editeur.actualiser(passageId);
+          dessinerCites();
           fautes.planifier();
         }
         actualiserPanneau?.(contenu);
