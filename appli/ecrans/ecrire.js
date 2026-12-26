@@ -18,6 +18,7 @@ import { conseilsPourRedaction, panneauIntensite } from "./intensite.js";
 import { envoyerImage, reduire } from "../livre/images.js";
 import { panneauBlocNotes } from "./bloc-notes.js";
 import { ouvrirCorrecteur } from "./correcteur.js";
+import { soulignement } from "./soulignement.js";
 import { reglagesConcentration } from "./reglages.js";
 import { lecteurVoix } from "./voix.js";
 
@@ -192,7 +193,7 @@ export function ecrire(livre) {
       onclick: () => ouvrirCorrecteur(livre, {
         titre: livre.chapitres.find((c) => c.id === chapitreId)?.titre ?? "Chapitre", passages: () => textesDe(chapitreId),
         textesDuLivre: () => livre.chapitres.flatMap((c) => textesDe(c.id).map((p) => p.texte)),
-        montrer: (id) => editeur.montrer(id), alaFermeture: () => editeur.reprendre(),
+        montrer: (id) => editeur.montrer(id), alaFermeture: () => { editeur.reprendre(); fautes.planifier(0); },
       }) }, "Orthographe");
 
     /** @param {boolean} actif */
@@ -649,6 +650,7 @@ export function ecrire(livre) {
     dessinerPlan();
     ouvrirPanneau();
     editeur.actualiser(passageId);
+    const fautes = soulignement(livre, editeur, { passages: () => textesDe(chapitreId), textesDuLivre: () => livre.chapitres.flatMap((c) => textesDe(c.id).map((p) => p.texte)) });
 
     return {
       chapitreId,
@@ -666,6 +668,7 @@ export function ecrire(livre) {
           enTete();
           dessinerPlan();
           editeur.actualiser(passageId);
+          fautes.planifier();
         }
         actualiserPanneau?.(contenu);
         fenetre?.panneau.actualiser();
@@ -688,6 +691,7 @@ export function ecrire(livre) {
         voix.fermer();
         fermerIntensite();
         fermerPanneau?.();
+        fautes.arreter();
         editeur.fermer();
       },
     };

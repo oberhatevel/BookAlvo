@@ -1003,18 +1003,45 @@ mkdirSync(DOSSIER, { recursive: true });
     await dialogue.getByText("2 signalements, 1 correction appliquée.").waitFor();
     await capture("7a3-correcteur-dictionnaire");
     await dialogue.getByRole("button", { name: "Fermer" }).last().click();
-    await editeur.click();
+    // L'accord donné, les fautes sont soulignées pendant l'écriture ; le correcteur du navigateur se tait.
+    const traits = page.locator(".manuscrit .faute");
+    const nombreDeTraits = (n) => page.waitForFunction((attendu) => document.querySelectorAll(".manuscrit .faute").length === attendu, n, { timeout: 20000 });
+    await nombreDeTraits(2);
+    assert.equal(await editeur.getAttribute("spellcheck"), "false");
     await page.keyboard.press("ControlOrMeta+z");
     await page.waitForFunction((t) => document.querySelector(".manuscrit")?.innerText === t, texteAvant).catch(() => {});
     assert.equal(await editeur.innerText(), texteAvant);
-    // En mode sans distraction, le bouton rond ouvre la même fenêtre.
+    // Après une pause dans la frappe, le paragraphe modifié est revérifié : « Ouverture » est de nouveau souligné.
+    await nombreDeTraits(3);
+    // Un clic sur un mot souligné ouvre ses corrections.
+    await traits.filter({ hasText: "Ouverture" }).click();
+    const menuFaute = page.getByRole("menu", { name: "Correction de « Ouverture »" });
+    await menuFaute.getByText("Mot à vérifier.").waitFor();
+    await capture("7a4-soulignement");
+    await menuFaute.getByRole("menuitem", { name: /^Entame/ }).click();
+    assert.match(await editeur.innerText(), /\] Entame : Option B/);
+    await nombreDeTraits(2);
+    await page.keyboard.press("ControlOrMeta+z");
+    await page.waitForFunction((t) => document.querySelector(".manuscrit")?.innerText === t, texteAvant).catch(() => {});
+    assert.equal(await editeur.innerText(), texteAvant);
+    await nombreDeTraits(3);
+    // « Ignorer » retire le trait jusqu'à la fermeture du livre ; les fautes de grammaire ont leur propre couleur.
+    await traits.filter({ hasText: "Léa" }).click();
+    await page.getByRole("menu", { name: "Correction de « Léa »" }).getByRole("menuitem", { name: /^Ignorer/ }).click();
+    await nombreDeTraits(2);
+    assert.equal(await page.locator(".manuscrit .faute.grammaire").count(), 2);
+    // En mode sans distraction, le bouton rond ouvre la même fenêtre. Le soulignement s'y coupe.
     await page.getByRole("button", { name: "Se concentrer" }).click();
+    await nombreDeTraits(2);
     await page.getByRole("button", { name: "Orthographe" }).click();
     await dialogue.getByText("3 signalements.").waitFor();
+    await dialogue.getByLabel("Souligner les fautes pendant l'écriture").uncheck();
     await dialogue.getByRole("button", { name: "Fermer" }).last().click();
+    await nombreDeTraits(0);
+    assert.equal(await editeur.getAttribute("spellcheck"), "true");
     await page.getByRole("button", { name: "Quitter la concentration" }).click();
     await contexte.unroute("https://api.languagetool.org/**");
-    console.log("- orthographe et grammaire : accord, dictionnaire du livre, correction proposée puis libre, mode sans distraction");
+    console.log("- orthographe et grammaire : accord, dictionnaire du livre, correction proposée puis libre, soulignement en continu, mode sans distraction");
     await page.getByRole("tab", { name: "Rédiger" }).click();
     // Insérer puis supprimer une section.
     await bouton("Ajouter une section").click();

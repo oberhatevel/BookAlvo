@@ -97,6 +97,45 @@ const Marques = Extension.create({
   },
 });
 
+/** @typedef {import("../livre/correcteur.js").Signalement} Signalement */
+/** @type {PluginKey<DecorationSet>} */
+export const cleFautes = new PluginKey("fautes");
+
+/** Souligne les fautes relevées par le correcteur. Rien n'est écrit dans le texte ; un mot retouché perd son trait. */
+const Fautes = Extension.create({
+  name: "fautes",
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: cleFautes,
+        state: {
+          init: () => DecorationSet.empty,
+          apply(tr, /** @type {DecorationSet} */ precedentes) {
+            /** @type {Signalement[] | undefined} */
+            const fautes = tr.getMeta(cleFautes);
+            if (!fautes) {
+              if (!tr.docChanged) return precedentes;
+              const suivies = precedentes.map(tr.mapping, tr.doc);
+              const perimees = suivies.find().filter((d) => tr.doc.textBetween(d.from, d.to) !== d.spec.faute.avant);
+              return perimees.length ? suivies.remove(perimees) : suivies;
+            }
+            /** @type {Decoration[]} */
+            const decorations = [];
+            tr.doc.forEach((noeud, position) => {
+              for (const f of fautes) {
+                if (f.passageId !== noeud.attrs["id"] || f.fin > noeud.content.size || noeud.textBetween(f.debut, f.fin) !== f.avant) continue;
+                decorations.push(Decoration.inline(position + 1 + f.debut, position + 1 + f.fin, { class: f.orthographe ? "faute" : "faute grammaire" }, { faute: f }));
+              }
+            });
+            return DecorationSet.create(tr.doc, decorations);
+          },
+        },
+        props: { decorations: (etat) => cleFautes.getState(etat) },
+      }),
+    ];
+  },
+});
+
 const Barre = Mark.create({ name: "barre", parseHTML: () => [{ tag: "s" }, { tag: "del" }, { tag: "strike" }], renderHTML: () => ["s", 0] });
 const Souligne = Mark.create({
   name: "souligne", parseHTML: () => [{ tag: "u" }], renderHTML: () => ["u", 0],
@@ -200,6 +239,7 @@ export const extensions = [
   UndoRedo,
   Placeholder.configure({ placeholder: "Commencez à écrire, ou collez votre texte." }),
   Marques,
+  Fautes,
   Sections,
   Lecture,
 ];

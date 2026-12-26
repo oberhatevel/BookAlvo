@@ -616,3 +616,8 @@ body.en-concentration[data-teinte="contraste"] { --ba-paper: #FFFFFF; --ba-surfa
 .correcteur .dictionnaire ul { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .correcteur .dictionnaire li { display: inline-flex; align-items: center; gap: 4px; padding-left: 12px; border: 1px solid var(--ba-line); border-radius: 999px; }
 .correcteur .dictionnaire summary { cursor: pointer; min-height: var(--ba-target); display: flex; align-items: center; }
+.manuscrit .faute { text-decoration: underline wavy var(--ba-danger); text-decoration-thickness: 1.5px; text-underline-offset: 3px; text-decoration-skip-ink: none; cursor: pointer; }
+.manuscrit .faute.grammaire { text-decoration-color: var(--ba-info); }
+.correcteur .option-continu { display: flex; gap: 12px; align-items: flex-start; min-height: var(--ba-target); padding: 8px 0; cursor: pointer; }
+.correcteur .option-continu input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--ba-action); }
+.correcteur .option-continu small { display: block; }
