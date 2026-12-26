@@ -95,6 +95,10 @@ class FournisseurSimule implements FournisseurIa
             'couverture' => ['description' => '[Simulation] Un soleil clair au-dessus d\'une ligne d\'horizon.',
                 'svg' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 2400"><defs><linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B3A5C"/><stop offset="1" stop-color="#E9A46A"/></linearGradient></defs><rect width="1600" height="2400" fill="url(#ciel)"/><circle cx="800" cy="1500" r="260" fill="#F6D58B"/><rect y="1760" width="1600" height="640" fill="#12263A"/></svg>'],
             'resume' => ['resume' => '[Simulation] '.mb_substr(implode(' ', $paragraphes), 0, 200)],
+            // Les deux premiers personnages se croisent au premier paragraphe, s'ils existent.
+            'interactions' => substr_count(self::balises($r->variable, 'personnages')[1] ?? '', "\n") >= 1
+                ? ['echanges' => [['a' => 1, 'b' => 2, 'paragraphe' => 1, 'resume' => '[Simulation] Ils se parlent.']], 'relations' => [['a' => 2, 'b' => 1, 'resume' => '[Simulation] Une relation tendue, qui s\'apaise.']]]
+                : ['echanges' => [], 'relations' => []],
             'verification' => ['avis' => array_map(
                 fn ($t, $n) => ['reference' => $n, 'relation' => 'nuance', 'extrait' => $t, 'explication' => '[Simulation] La référence porte sur un autre périmètre.'],
                 array_slice($references, 0, 1), array_slice(array_keys($references), 0, 1),

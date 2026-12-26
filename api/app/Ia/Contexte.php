@@ -140,7 +140,7 @@ class Contexte
         $chapitre = $plan->firstWhere('id', $entree['chapitreId']) ?? $this->introuvable();
         $c = ['plan' => $plan->all(), 'chapitre' => $chapitre];
 
-        if (in_array($type, ['resume', 'revision', 'intensite'], true)) {
+        if (in_array($type, ['resume', 'revision', 'intensite', 'interactions'], true)) {
             $passages = $this->passages($projet, ['chapitreId' => $chapitre['id']]);
             if (! $passages) {
                 throw new ErreurMetier('rien_a_traiter', "Ce chapitre n'a pas encore de texte.");

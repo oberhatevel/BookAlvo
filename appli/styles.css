@@ -650,3 +650,6 @@ body.en-concentration[data-teinte="contraste"] { --ba-paper: #FFFFFF; --ba-surfa
 .titres-proposes .sous-titre { display: block; color: var(--ba-muted); }
 .titres-proposes .note-titre { font-weight: 600; color: var(--ba-action); white-space: nowrap; }
 @media (max-width: 599px) { .titres-proposes li { grid-template-columns: minmax(0, 1fr) auto; } .titres-proposes li > div { grid-column: 1 / -1; } }
+.interactions .relation { display: grid; gap: 6px; margin: 8px 0; }
+.interactions .relation > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 12px; }
+.interactions .relation dt { color: var(--ba-muted); font-size: .875rem; }

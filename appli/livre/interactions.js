@@ -1,9 +1,5 @@
-// Qui est cité où : les personnages d'un paragraphe, et les paragraphes où deux personnages se croisent.
-// Calculé sur le texte, sans IA : un personnage est « cité » quand son prénom ou son nom y figure en toutes lettres.
+// Les personnages cités dans un texte : son prénom ou son nom y figure en toutes lettres. Sert aux boutons de l'écran d'écriture.
 /** @import { Personnage } from "../types.d.ts" */
-
-/** @typedef {{ id: string, chapitreId: string, texte: string }} Paragraphe */
-/** @typedef {{ a: Personnage, b: Personnage, echanges: { passageId: string, chapitreId: string }[] }} Interaction */
 
 /** @param {Personnage} p @returns {RegExp | null} */
 function motif(p) {
@@ -19,23 +15,17 @@ export function reperage(personnages) {
 }
 
 /**
- * Les paires de personnages cités dans un même paragraphe, les plus fréquentes d'abord. Les échanges suivent l'ordre du livre.
- * @param {Personnage[]} personnages @param {Paragraphe[]} paragraphes dans l'ordre du livre
- * @returns {Interaction[]}
+ * Remplace un nom par un autre, en mot entier et casse comprise. Les marques de mise en forme suivent le texte.
+ * @template {{ de: number, a: number }} M
+ * @param {string} texte @param {string} ancien @param {string} nouveau @param {M[]} [marques]
+ * @returns {{ texte: string, n: number, marques: M[] | undefined }}
  */
-export function interactions(personnages, paragraphes) {
-  const cites = reperage(personnages);
-  /** @type {Map<string, Interaction>} */
-  const paires = new Map();
-  for (const { id, chapitreId, texte } of paragraphes) {
-    const presents = cites(texte);
-    for (const [i, a] of presents.entries()) {
-      for (const b of presents.slice(i + 1)) {
-        const cle = `${a.id}|${b.id}`;
-        if (!paires.has(cle)) paires.set(cle, { a, b, echanges: [] });
-        paires.get(cle)?.echanges.push({ passageId: id, chapitreId });
-      }
-    }
-  }
-  return [...paires.values()].sort((x, y) => y.echanges.length - x.echanges.length);
+export function renommer(texte, ancien, nouveau, marques) {
+  const motif = new RegExp(`(?<![\\p{L}\\p{M}])${ancien.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{M}])`, "gu");
+  const places = [...texte.matchAll(motif)].map((m) => m.index);
+  if (!places.length) return { texte, n: 0, marques };
+  const ecart = nouveau.length - ancien.length;
+  // Une borne placée après un remplacement se décale d'autant ; au milieu d'un nom remplacé, elle va à sa fin.
+  const deplacer = (/** @type {number} */ x) => places.reduce((y, debut) => (x >= debut + ancien.length ? y + ecart : x > debut ? debut + nouveau.length + (y - x) : y), x);
+  return { texte: texte.replace(motif, () => nouveau), n: places.length, marques: marques?.map((m) => ({ ...m, de: deplacer(m.de), a: deplacer(m.a) })) };
 }

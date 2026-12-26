@@ -58,7 +58,7 @@ function montrerElement(e, livre) {
   ouvrirDialogue({ titre: e.nom }, (fermer) => [
     h("p", { class: "note" }, e.genre),
     p ? h("dl", { class: "fiche-citee" }, ligne("Âge", p.age), ligne("Lieu d'habitation", p.lieu), ligne("Description physique", p.physique), ligne("Qualités", p.qualites),
-      ligne("Défauts", p.defauts), ligne("Ce qu'il ou elle aime faire", p.loisirs), type && ligne("Ennéagramme", `${p.enneagramme}. ${type.nom}`)) : h("p", null, e.contenu),
+      ligne("Défauts", p.defauts), ligne("Ce qu'il ou elle aime faire", p.loisirs), ligne("À savoir", p.description), type && ligne("Ennéagramme", `${p.enneagramme}. ${type.nom}`)) : h("p", null, e.contenu),
     h("p", { class: "actions" }, lienInterne(`/livre/${livre.id}/references`, { class: "bouton discret", onclick: () => fermer() }, livre.fiction ? "Ouvrir la bible" : "Ouvrir les sources"),
       h("button", { class: "discret", onclick: () => fermer() }, "Fermer")),
   ]);

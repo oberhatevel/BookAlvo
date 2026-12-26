@@ -50,6 +50,8 @@ class ReponseValide
             'bible' => ['elements' => 'present|list|max:200', 'elements.*.type' => 'required|in:fiche,evenement,regle', 'elements.*.contenu' => $court,
                 'elements.*.paragraphe' => $numero, 'elements.*.preuve' => $texte, 'elements.*.faits' => 'present|list'],
             'resume' => ['resume' => $court],
+            'interactions' => ['echanges' => 'present|list|max:500', 'echanges.*.a' => $numero, 'echanges.*.b' => $numero, 'echanges.*.paragraphe' => $numero, 'echanges.*.resume' => 'required|string|max:1000',
+                'relations' => 'present|list|max:200', 'relations.*.a' => $numero, 'relations.*.b' => $numero, 'relations.*.resume' => 'required|string|max:2000'],
             'intensite' => ['paragraphes' => 'present|list|max:5000', 'paragraphes.*.paragraphe' => $numero]
                 + array_fill_keys(['paragraphes.*.action', 'paragraphes.*.emotion', 'paragraphes.*.rythme', 'paragraphes.*.soutenu', 'paragraphes.*.complexite', 'paragraphes.*.description', 'paragraphes.*.naturel'], $numero),
             'roue' => ['texte' => $texte, 'explication' => $court],
@@ -81,6 +83,25 @@ class ReponseValide
         $resultat = match ($this->demande->type) {
             'plan', 'resume' => $r,
             'couverture' => ['svg' => trim($r['svg']), 'description' => self::ligne($r['description'])],
+            // Seuls les personnages et les paragraphes connus sont gardés ; une paire se range toujours dans l'ordre des fiches.
+            'interactions' => (function () use ($r) {
+                $fiches = array_values($this->demande->contexte['personnages'] ?? []);
+                $paire = function (array $e) use ($fiches): ?array {
+                    [$a, $b] = [min($e['a'], $e['b']), max($e['a'], $e['b'])];
+
+                    return $a !== $b && isset($fiches[$a - 1]['id'], $fiches[$b - 1]['id']) ? ['a' => $fiches[$a - 1]['id'], 'b' => $fiches[$b - 1]['id']] : null;
+                };
+
+                return [
+                    'echanges' => $this->garder($r['echanges'], function ($e) use ($paire) {
+                        $passage = $this->demande->contexte['passages'][$e['paragraphe'] - 1] ?? null;
+                        $p = $paire($e);
+
+                        return $passage && $p ? $p + ['passageId' => $passage['id'], 'resume' => self::ligne($e['resume'])] : null;
+                    }),
+                    'relations' => $this->garder($r['relations'], fn ($e) => ($p = $paire($e)) ? $p + ['resume' => trim($e['resume'])] : null),
+                ];
+            })(),
             // Dix au plus, sans doublon, la meilleure note d'abord.
             'titres' => ['recommandation' => trim($r['recommandation']), 'titres' => array_slice(collect($r['titres'])
                 ->map(fn ($t) => ['titre' => trim(self::ligne($t['titre']), ' «»"'), 'sousTitre' => self::ligne($t['sousTitre'] ?? ''),

@@ -1168,22 +1168,50 @@ mkdirSync(DOSSIER, { recursive: true });
     assert.equal(await page.locator(".interactions").count(), 0, "pas de rubrique avec un seul personnage");
     await bouton("Nouveau personnage").click();
     await dialogue.getByLabel("Prénom").fill("Nantes");
+    await dialogue.getByLabel("Description complémentaire").fill("Parle peu, observe beaucoup.");
+    // L'ennéagramme complète les rubriques vides, sans IA et sans toucher à ce qui est écrit.
+    await dialogue.getByLabel("Qualités").fill("Têtue");
+    await dialogue.getByLabel("Personnalité (ennéagramme)").selectOption("5");
+    await bouton("Compléter d'après ce type").click();
+    assert.equal(await dialogue.getByLabel("Qualités").inputValue(), "Têtue");
+    assert.match(await dialogue.getByLabel("Défauts").inputValue(), /^Distant/);
+    assert.match(await dialogue.getByLabel("Ce qu'il ou elle aime faire").inputValue(), /^Lire/);
     await bouton("Enregistrer la fiche").click();
+    await page.getByText("Parle peu, observe beaucoup.").waitFor();
+    // Renommer dans tout le livre, puis revenir au nom d'origine : le texte suit dans les deux sens.
+    const renommer = async (de, vers) => {
+      await page.locator(".fiches li", { hasText: de }).getByRole("button", { name: "Renommer dans le livre" }).click();
+      await dialogue.getByText(new RegExp(`« ${de} » figure [1-9]\\d* fois`)).waitFor();
+      await dialogue.getByLabel("Nouveau nom").fill(vers);
+      await bouton("Remplacer partout").click();
+      await page.getByText(/remplacements? dans \d+ paragraphe/).first().waitFor();
+      await page.getByRole("heading", { name: vers }).first().waitFor();
+    };
+    // Les interactions sont relevées par l'IA, à la demande ; rien n'est gardé sans accord.
     const interactions = page.locator(".interactions");
+    await interactions.getByText(/L'IA relit vos chapitres/).waitFor();
+    await bouton("Relever avec l'IA", interactions).click();
+    await lancer();
+    await dialogue.getByText(/interactions? relevées? dans/).waitFor();
+    await bouton("Garder ce relevé").click();
     await interactions.getByRole("heading", { name: /Léa Morel.*Nantes/ }).waitFor();
-    await interactions.getByText(/^1 paragraphe en commun, dans 1 chapitre/).waitFor();
-    await interactions.getByText(/^Dernier échange sur 1 · chapitre 1/).waitFor();
-    assert.equal(await interactions.getByRole("button", { name: /Échange précédent/ }).isDisabled(), true);
+    await interactions.getByText("[Simulation] Une relation tendue, qui s'apaise.").first().waitFor();
+    await interactions.getByText(/^Dernier échange sur \d+ · chapitre/).waitFor();
+    await interactions.getByText("[Simulation] Ils se parlent.").first().waitFor();
     await capture("7d-interactions");
     await interactions.getByRole("link", { name: "Ouvrir ce paragraphe" }).click();
-    await citesIci.getByRole("button", { name: "Nantes" }).waitFor();
-    await citesIci.getByRole("button", { name: "Léa Morel" }).waitFor();
+    await page.waitForURL(/\/ecrire\/[0-9a-f-]+#[0-9a-f-]+$/);
+    await editeur.waitFor();
     await capture("7e-cites");
     await page.locator(".onglets").getByRole("link", { name: /Contrôle/ }).click();
     await bouton("Tout revérifier").click();
     await page.getByRole("button", { name: /^Tout \(/ }).click();
     await page.getByText("Motif : Léa ment.").waitFor();
     await capture("7-verifier");
+    // Le renommage change le texte : il vient en dernier, car les affirmations des paragraphes touchés sont alors à réexaminer.
+    await page.locator(".onglets").getByRole("link", { name: "Bible" }).click();
+    await renommer("Nantes", "Rennes");
+    await renommer("Rennes", "Nantes");
     await page.getByRole("link", { name: "BookAlvo" }).click();
     await page.getByText("Les marées d'Orne").waitFor();
     await capture("8-bibliotheque");

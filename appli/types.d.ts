@@ -27,6 +27,8 @@ export interface Personnage {
   qualites: string | null;
   defauts: string | null;
   loisirs: string | null;
+  /** Description libre : histoire, rôle, manière de parler. Transmise à l'IA quand elle rédige. */
+  description?: string | null;
   /** Notes de travail de l'auteur, jamais transmises à l'IA. */
   notes: string | null;
   /** Type de l'ennéagramme, de 1 à 9. */
@@ -100,6 +102,8 @@ export interface ResumeProjet {
   plansDetailles: Record<string, PlanDetaille>;
   /** Mesures d'intensité affinées par l'IA, par chapitre. */
   intensites: Record<string, { analyseLe: string; mesures: MesureIa[] }>;
+  /** Interactions entre personnages relevées par l'IA et gardées par l'auteur, par chapitre. */
+  interactions: Record<string, ReleveInteractions & { analyseLe: string }>;
   /** Mots déclarés corrects pour ce livre. */
   dictionnaire: string[];
   /** Déclarations de l'auteur pour publier : reprises dans la page de mentions et sur la couverture à plat. */
@@ -112,7 +116,7 @@ export interface ResumeProjet {
 }
 
 export type TypeGeneration =
-  | "plan" | "sections" | "roue" | "couverture" | "titres" | "intensite" | "faits" | "citations" | "bible" | "resume" | "verification" | "coherence"
+  | "plan" | "sections" | "roue" | "couverture" | "titres" | "interactions" | "intensite" | "faits" | "citations" | "bible" | "resume" | "verification" | "coherence"
   | "correction" | "reformulation" | "extrait" | "chapitre" | "revision";
 
 export interface Generation {
@@ -305,9 +309,16 @@ export interface Resultats {
   resume: { resume: string };
   couverture: { svg: string; description: string };
   titres: { titres: { titre: string; sousTitre: string; note: number; raison: string }[]; recommandation: string };
+  interactions: ReleveInteractions;
   verification: { enonceId: string; avis: { referenceId: string; relation: "soutient" | "nuance" | "contredit"; extrait: string; explication: string }[] };
   coherence: { ecarts: { extraits: { passageId: string; extrait: string }[]; referenceIds: string[]; explication: string; certitude: "probable" | "possible" }[] };
   paragraphes: { paragraphes: { passageId: string; avant: string; texte: string; explication: string; chiffresAjoutes: string[] }[] };
   redaction: { paragraphes: { texte: string; referenceIds: string[]; chiffresAjoutes: string[] }[]; manques: string[] };
   revision: { synthese: string; remarques: { passageId: string; avant: string; extrait: string; categorie: string; conseil: string; proposition: string | null; chiffresAjoutes: string[] }[] };
+}
+
+/** Ce que l'IA relève dans un chapitre : les échanges, paragraphe par paragraphe, et l'état de chaque relation. `a` et `b` sont des identifiants de fiches. */
+export interface ReleveInteractions {
+  echanges: { a: string; b: string; passageId: string; resume: string }[];
+  relations: { a: string; b: string; resume: string }[];
 }

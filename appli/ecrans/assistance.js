@@ -10,6 +10,7 @@ import { resultatIa } from "./resultat-ia.js";
 /** @type {Record<TypeGeneration, { titre: string, effet: string }>} */
 export const FONCTIONS = {
   sections: { titre: "Plan détaillé du chapitre", effet: "L'IA propose des sections, avec plusieurs options pour chacune. Vous choisirez ensuite." },
+  interactions: { titre: "Interactions entre personnages", effet: "L'IA relit les chapitres choisis, relève qui interagit avec qui et résume chaque relation. Rien n'est gardé sans votre accord." },
   titres: { titre: "Propositions de titres", effet: "L'IA propose dix titres classés, avec ses raisons et une recommandation. Le titre de votre livre ne change que si vous en choisissez un." },
   couverture: { titre: "Illustration de couverture", effet: "L'IA dessine une illustration. Le titre et le nom d'auteur sont composés par-dessus par BookAlvo." },
   roue: { titre: "Roue Alvo", effet: "L'IA réécrit votre sélection selon le réglage de la roue. Rien ne change sans votre accord." },

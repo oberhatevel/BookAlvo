@@ -27,6 +27,7 @@ export function resultatIa(livre, g, fermer) {
       case "roue": return roue(livre, g, lire("roue")[0], fermer);
       case "couverture": return couverture(livre, g, lire("couverture")[0], fermer);
       case "titres": return titres(livre, lire("titres")[0], fermer);
+      case "interactions": return interactions(livre, g, fermer);
       case "sections": return sections(livre, g, lire("sections").flatMap((r) => r.sections), fermer);
       case "faits": return faits(livre, lire("faits").flatMap((r) => r.enonces), fermer);
       case "citations": return citations(livre, lire("citations"), fermer);
@@ -227,6 +228,37 @@ function resume(livre, g, texte, fermer) {
       id && livre.chapitres.some((c) => c.id === id) && h("button", { onclick: () => { livre.modifierChapitre(id, { resume: texte }); dire("Résumé enregistré avec le chapitre."); fermer(); } }, "Enregistrer ce résumé"),
       h("button", { class: "discret", onclick: fermer }, "Ignorer"),
     ),
+  ];
+}
+
+/** Relevé des interactions, chapitre par chapitre : gardé d'un bloc, à la place du relevé précédent de ces chapitres. @param {Livre} livre @param {Generation} g @param {() => void} fermer */
+function interactions(livre, g, fermer) {
+  const nom = (/** @type {string} */ id) => {
+    const p = livre.projet.personnages.find((x) => x.id === id);
+    return p ? [p.prenom, p.nom].filter(Boolean).join(" ") : "Personnage retiré";
+  };
+  const releves = g.etapes.flatMap((e) => (e.statut === "reussie" && e.resultat && typeof e.entree.chapitreId === "string"
+    ? [{ chapitreId: e.entree.chapitreId, releve: /** @type {Resultats["interactions"]} */ (/** @type {unknown} */ (e.resultat)) }] : []));
+  const echanges = releves.reduce((n, r) => n + r.releve.echanges.length, 0);
+  return [
+    h("p", null, `${pluriel(echanges, "interaction relevée", "interactions relevées")} dans ${pluriel(releves.length, "chapitre")}.`),
+    h("ul", { class: "fiches" }, releves.filter((r) => r.releve.relations.length > 0).map(({ chapitreId, releve }) => {
+      const chapitre = livre.chapitres.find((c) => c.id === chapitreId);
+      return h("li", null,
+        h("h3", null, chapitre ? `Chapitre ${livre.chapitres.indexOf(chapitre) + 1} « ${chapitre.titre} »` : "Chapitre retiré"),
+        releve.relations.map((r) => h("p", null, h("strong", null, `${nom(r.a)} ↔ ${nom(r.b)} : `), r.resume)));
+    })),
+    h("p", { class: "note" }, "L'IA peut se tromper sur qui parle à qui. Le relevé remplace celui de ces chapitres dans la bible ; il ne change rien à votre texte."),
+    h("div", { class: "actions" },
+      h("button", {
+        disabled: releves.length === 0,
+        onclick: () => {
+          const analyseLe = new Date().toISOString();
+          const garde = Object.fromEntries(releves.filter((r) => livre.chapitres.some((c) => c.id === r.chapitreId)).map((r) => [r.chapitreId, { analyseLe, ...r.releve }]));
+          void livre.modifierProjet({ interactions: { ...livre.projet.interactions, ...garde } }).then(() => { dire("Interactions gardées dans la bible."); fermer(); }, signaler);
+        },
+      }, "Garder ce relevé"),
+      h("button", { class: "discret", onclick: fermer }, "Ne pas garder")),
   ];
 }
 
