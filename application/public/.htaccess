@@ -2,6 +2,11 @@
 DirectoryIndex index.html index.php
 Options -Indexes
 
+# Les voix embarquées (/voix) : le navigateur compile plus vite un fichier annoncé avec son type.
+<IfModule mod_mime.c>
+    AddType application/wasm .wasm
+</IfModule>
+
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options "nosniff"
     Header always set X-Frame-Options "DENY"
