@@ -18,6 +18,20 @@ mkdirSync(DOSSIER, { recursive: true });
 (async () => {
   const navigateur = await chromium.launch();
   const contexte = await navigateur.newContext({ viewport: { width: 1440, height: 900 }, locale: "fr-FR" });
+  // Voix simulée : chaque phrase « dite » est notée, et se termine après un court délai.
+  await contexte.addInitScript(() => {
+    const dits = [];
+    let minuterie;
+    Object.defineProperty(window, "__dits", { value: dits });
+    window.SpeechSynthesisUtterance = class { constructor(texte) { this.text = texte; this.rate = 1; } };
+    Object.defineProperty(window, "speechSynthesis", { configurable: true, value: {
+      getVoices: () => [{ voiceURI: "en", name: "English", lang: "en-US", localService: true }, { voiceURI: "fr-ligne", name: "Aline", lang: "fr-FR", localService: false },
+        { voiceURI: "fr-locale", name: "Thomas", lang: "fr-FR", localService: true }],
+      speak(u) { dits.push({ texte: u.text, vitesse: u.rate, voix: u.voice?.voiceURI }); minuterie = setTimeout(() => u.onend?.({}), 250); },
+      cancel() { clearTimeout(minuterie); },
+      addEventListener() {}, removeEventListener() {},
+    } });
+  });
   const page = await contexte.newPage();
   page.setDefaultTimeout(8000);
   const erreurs = [];
@@ -777,7 +791,43 @@ mkdirSync(DOSSIER, { recursive: true });
     await flottante.waitFor();
     await page.keyboard.press("Alt+i");
     await flottante.waitFor({ state: "detached" });
+    // Lecture à voix haute, encore en concentration : bouton rond, barre en bas, paragraphe surligné.
+    const phrasesDites = () => page.evaluate(() => window.__dits.slice());
+    const barreVoix = page.getByRole("group", { name: "Lecture à voix haute" });
+    await page.getByRole("button", { name: "Écouter" }).click();
+    await barreVoix.waitFor();
+    await page.locator(".manuscrit .en-lecture").waitFor();
+    assert.equal((await phrasesDites())[0].voix, "fr-locale", "la voix de l'appareil passe avant la voix en ligne");
+    assert.deepEqual(await barreVoix.getByLabel("Voix").locator("option").allInnerTexts(), ["Thomas", "Aline (en ligne)"]);
+    await barreVoix.getByRole("button", { name: "Mettre la lecture en pause" }).click();
+    const ditsEnPause = (await phrasesDites()).length;
+    await page.waitForTimeout(500);
+    assert.equal((await phrasesDites()).length, ditsEnPause, "rien n'est dit pendant la pause");
+    assert.equal(await page.locator(".manuscrit .en-lecture").count(), 1, "la pause garde le surlignage");
+    await barreVoix.getByLabel("Vitesse").selectOption({ label: "Rapide" });
+    await barreVoix.getByRole("button", { name: "Reprendre la lecture" }).click();
+    const ditsRepris = await phrasesDites();
+    assert.equal(ditsRepris.length, ditsEnPause + 1);
+    assert.equal(ditsRepris[ditsRepris.length - 1].vitesse, 1.2);
+    assert.equal(ditsRepris[ditsRepris.length - 1].texte, ditsRepris[ditsEnPause - 1].texte, "la phrase interrompue est redite");
+    await capture("7a1-voix");
+    await barreVoix.getByRole("button", { name: "Arrêter la lecture" }).click();
+    assert.equal(await page.locator(".manuscrit .en-lecture").count(), 0);
+    await page.keyboard.press("Escape");
+    await barreVoix.waitFor({ state: "hidden" });
     await page.getByRole("button", { name: "Quitter la concentration" }).click();
+    // Hors concentration : Alt+L lance et met en pause ; la lecture s'arrête d'elle-même à la fin du chapitre.
+    await page.keyboard.press("Alt+l");
+    await barreVoix.waitFor();
+    await barreVoix.getByRole("button", { name: "Mettre la lecture en pause" }).waitFor();
+    await page.keyboard.press("Alt+l");
+    await barreVoix.getByRole("button", { name: "Reprendre la lecture" }).waitFor();
+    await page.keyboard.press("Alt+l");
+    await barreVoix.getByRole("button", { name: "Lire à voix haute" }).waitFor({ timeout: 30000 });
+    assert.equal(await page.locator(".manuscrit .en-lecture").count(), 0);
+    await barreVoix.getByRole("button", { name: "Fermer la lecture à voix haute" }).click();
+    await barreVoix.waitFor({ state: "hidden" });
+    assert.equal(await page.getByRole("button", { name: "Écouter" }).getAttribute("aria-pressed"), "false");
     await page.getByRole("tab", { name: "Rédiger" }).click();
     // Insérer puis supprimer une section.
     await bouton("Ajouter une section").click();
