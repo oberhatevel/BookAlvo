@@ -9,3 +9,5 @@ api/public/*
 !api/public/.htaccess
 !api/public/favicon.ico
 __pycache__/
+# Moteur et voix du prototype de lecture : récupérés par essais/voix-piper/recuperer.sh
+essais/voix-piper/voix/
