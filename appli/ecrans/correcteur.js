@@ -17,10 +17,10 @@ export const accordDonne = () => {
   }
 };
 
-/** Souligner les fautes pendant l'écriture : oui par défaut, une fois l'envoi à LanguageTool accepté. */
+/** Souligner les fautes pendant l'écriture : seulement si l'auteur l'a demandé, l'envoi à LanguageTool étant accepté. */
 export const continuVoulu = () => {
   try {
-    return accordDonne() && localStorage.getItem(CLE_CONTINU) !== "non";
+    return accordDonne() && localStorage.getItem(CLE_CONTINU) === "oui";
   } catch {
     return false;
   }
@@ -72,7 +72,7 @@ export function ouvrirCorrecteur(livre, { titre, passages, textesDuLivre, montre
         h("li", null, service?.mode === "serveur" ? "L'envoi passe par BookAlvo, sans votre nom ni votre adresse." : "L'envoi part de votre navigateur, sans votre nom ni votre compte ; le service voit votre adresse IP."),
         h("li", null, "LanguageTool est exploité par une société allemande. Nous ne garantissons ni le lieu du traitement ni sa durée de conservation."),
         h("li", null, "Rien n'est modifié sans votre accord : chaque correction se décide une à une."),
-        h("li", null, "Les fautes seront ensuite soulignées pendant l'écriture : les paragraphes modifiés sont alors envoyés au fil de l'eau. Ce réglage se coupe en bas de cette fenêtre.")),
+        h("li", null, "Seul ce chapitre est envoyé, à votre demande. Le soulignement des fautes pendant l'écriture est une option à part, proposée après la vérification.")),
       etat,
       h("p", { class: "boutons" },
         h("button", { type: "button", onclick: () => { try { localStorage.setItem(CLE, "accepte"); } catch { /* accord non gardé */ } void verifier(); } }, "Vérifier ce chapitre"),

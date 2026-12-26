@@ -1002,17 +1002,24 @@ mkdirSync(DOSSIER, { recursive: true });
     await dialogue.getByRole("button", { name: "Retirer « Léa » du dictionnaire" }).click();
     await dialogue.getByText("2 signalements, 1 correction appliquée.").waitFor();
     await capture("7a3-correcteur-dictionnaire");
+    // Le soulignement pendant l'écriture est une option, décochée par défaut : rien n'est souligné sans elle.
+    const optionContinu = dialogue.getByLabel("Souligner les fautes pendant l'écriture");
+    assert.equal(await optionContinu.isChecked(), false);
+    assert.equal(await editeur.getAttribute("spellcheck"), "true");
+    await optionContinu.check();
     await dialogue.getByRole("button", { name: "Fermer" }).last().click();
-    // L'accord donné, les fautes sont soulignées pendant l'écriture ; le correcteur du navigateur se tait.
+    // L'option cochée, les fautes sont soulignées ; le correcteur du navigateur se tait.
     const traits = page.locator(".manuscrit .faute");
     const nombreDeTraits = (n) => page.waitForFunction((attendu) => document.querySelectorAll(".manuscrit .faute").length === attendu, n, { timeout: 20000 });
-    await nombreDeTraits(2);
+    // Le service simulé signale la première occurrence de chaque mot : « Léa », « traitée » et l'« Ouverture » restante.
+    const premiereOuverture = () => page.waitForFunction(() => [...document.querySelectorAll(".manuscrit .faute")].some((e) => e.textContent === "Ouverture" && e.previousSibling?.textContent?.endsWith("] ")), null, { timeout: 20000 });
+    await nombreDeTraits(3);
     assert.equal(await editeur.getAttribute("spellcheck"), "false");
     await page.keyboard.press("ControlOrMeta+z");
     await page.waitForFunction((t) => document.querySelector(".manuscrit")?.innerText === t, texteAvant).catch(() => {});
     assert.equal(await editeur.innerText(), texteAvant);
-    // Après une pause dans la frappe, le paragraphe modifié est revérifié : « Ouverture » est de nouveau souligné.
-    await nombreDeTraits(3);
+    // Après une pause dans la frappe, le paragraphe modifié est revérifié : la première « Ouverture » est de nouveau soulignée.
+    await premiereOuverture();
     // Un clic sur un mot souligné ouvre ses corrections.
     await traits.filter({ hasText: "Ouverture" }).click();
     const menuFaute = page.getByRole("menu", { name: "Correction de « Ouverture »" });
@@ -1024,6 +1031,7 @@ mkdirSync(DOSSIER, { recursive: true });
     await page.keyboard.press("ControlOrMeta+z");
     await page.waitForFunction((t) => document.querySelector(".manuscrit")?.innerText === t, texteAvant).catch(() => {});
     assert.equal(await editeur.innerText(), texteAvant);
+    await premiereOuverture();
     await nombreDeTraits(3);
     // « Ignorer » retire le trait jusqu'à la fermeture du livre ; les fautes de grammaire ont leur propre couleur.
     await traits.filter({ hasText: "Léa" }).click();
