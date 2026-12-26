@@ -50,11 +50,12 @@ function reglages() {
  *   surligner: (passageId: string | null) => void,
  *   langue?: string,
  *   titre?: () => string,
+ *   livre?: () => { projetId: string, chapitreId: string },
  * }} options
  *   `passages` : les paragraphes du chapitre, dans l'ordre, relus à chaque paragraphe (le texte peut changer pendant l'écoute).
  *   `depart` : le paragraphe du curseur et le texte sélectionné au moment du clic.
  */
-export function lecteurVoix({ passages, depart, surligner, langue = "fr", titre = () => "chapitre" }) {
+export function lecteurVoix({ passages, depart, surligner, langue = "fr", titre = () => "chapitre", livre }) {
   const synthese = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window ? window.speechSynthesis : null;
   // Voix naturelle embarquée : connue après une courte vérification ; hors service pour la session si elle échoue une fois.
   let embarquee = false;
@@ -84,7 +85,7 @@ export function lecteurVoix({ passages, depart, surligner, langue = "fr", titre 
   const choixVitesse = h("select", { "aria-label": "Vitesse", onchange: () => regler() },
     Object.entries(VITESSES).map(([v, nom]) => h("option", { value: v, selected: v === regle.vitesse }, nom)));
   const sansVoix = h("p", { class: "aide", hidden: true });
-  const audio = h("button", { type: "button", class: "discret", hidden: true, onclick: () => { pause(); ouvrirAudio({ titre: titre(), passages: passages() }); } }, "Fichier audio…");
+  const audio = h("button", { type: "button", class: "discret", hidden: !livre, onclick: () => { pause(); ouvrirAudio({ titre: titre(), passages: passages(), ...livre?.() }); } }, "Fichier audio…");
   // Premier usage de la voix naturelle : le téléchargement est lourd, l'auteur le décide.
   const invite = h("div", { class: "invite-voix", hidden: true },
     h("p", null, h("strong", null, "Voix naturelle BookAlvo."), " Environ 90 Mo à télécharger une seule fois ; ensuite, la voix est calculée sur cet appareil et aucun texte n'est envoyé. ",
@@ -97,7 +98,7 @@ export function lecteurVoix({ passages, depart, surligner, langue = "fr", titre 
     h("button", { type: "button", class: "icone discret", "aria-label": "Fermer la lecture à voix haute", onclick: () => fermer() }, "✕"), sansVoix, invite);
   void voixEmbarquees().then((presentes) => {
     embarquee = presentes;
-    audio.hidden = !presentes;
+    audio.hidden = !presentes && !livre;
     declencheur.hidden = !synthese && !presentes;
     if (!barre.hidden) listerVoix();
   });

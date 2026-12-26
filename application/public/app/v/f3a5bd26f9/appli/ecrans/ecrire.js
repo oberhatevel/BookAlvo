@@ -179,6 +179,7 @@ export function ecrire(livre) {
       depart: () => ({ passageId: selection.texte.trim() ? selection.passageId : passageId, selection: selection.texte }),
       surligner: (id) => editeur.lire(id),
       titre: () => livre.chapitres.find((c) => c.id === chapitreId)?.titre ?? "chapitre",
+      livre: () => ({ projetId: livre.id, chapitreId }),
     });
 
     /** @param {boolean} actif */

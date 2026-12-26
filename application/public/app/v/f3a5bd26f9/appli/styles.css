@@ -563,3 +563,9 @@ body:not(.en-concentration) .lecture-roue { display: none; }
 .audio-chapitre { display: grid; gap: 12px; }
 .audio-chapitre progress { width: 100%; height: 12px; accent-color: var(--ba-action); }
 .audio-chapitre audio { width: 100%; }
+.choix-audio { display: grid; gap: 12px; }
+.choix-audio[hidden] { display: none; }
+.option-audio { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; min-height: var(--ba-target); padding: 12px; border: 1px solid var(--ba-line); border-radius: 12px; cursor: pointer; }
+.option-audio:has(input:checked) { border-color: var(--ba-action); background: var(--ba-soft); }
+.option-audio:has(input:disabled) { cursor: default; opacity: 0.75; }
+.option-audio input { margin-top: 4px; }
