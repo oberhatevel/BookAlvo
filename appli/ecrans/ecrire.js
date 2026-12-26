@@ -17,6 +17,7 @@ import { ouvrirRoue, pictoAlvo } from "./roue.js";
 import { conseilsPourRedaction, panneauIntensite } from "./intensite.js";
 import { envoyerImage, reduire } from "../livre/images.js";
 import { panneauBlocNotes } from "./bloc-notes.js";
+import { ouvrirCorrecteur } from "./correcteur.js";
 import { reglagesConcentration } from "./reglages.js";
 import { lecteurVoix } from "./voix.js";
 
@@ -626,6 +627,7 @@ export function ecrire(livre) {
       h("section", { class: "feuille" },
         h("div", { class: "commandes" },
           pourPlan, pourContexte, pourConcentration, pourIntensite, voix.declencheur, reglages.declencheur, pourActions,
+          h("button", { class: "discret", title: "Orthographe et grammaire du chapitre", onclick: () => ouvrirCorrecteur(livre, { titre: livre.chapitres.find((c) => c.id === chapitreId)?.titre ?? "Chapitre", passages: () => textesDe(chapitreId), montrer: (id) => editeur.montrer(id), alaFermeture: () => editeur.reprendre() }) }, "Orthographe"),
           h("button", { class: "discret", onclick: () => void livre.toutControler().then(() => naviguer(`/livre/${livre.id}/verifier`), signaler) }, "Relire"),
         ),
         meta, titre, planChapitre, editeur.outils, editeur.montage,
