@@ -66,6 +66,8 @@ npm install && npm run appli
 
 **Voix embarquées.** `outils/voix.sh` récupère dans `api/public/voix` (environ 200 Mo, hors Git) les voix calculées dans le navigateur : Piper pour la lecture à voix haute quand la voix Google du navigateur manque, Kokoro pour le fichier audio d'un chapitre. Aucun texte n'est envoyé. La phonétisation repose sur espeak-ng (GPL-3.0) : sa licence et ses sources sont indiquées dans `/voix/LICENCES.txt`, servi avec les fichiers. Sans ces fichiers, l'application se rabat sur les voix de l'appareil.
 
+**Voix en ligne.** Pour un livre payé, le fichier audio d'un chapitre peut aussi être produit par la voix de Mistral (`config/ia.php`, clé `voix`) : rapide, facturée au caractère, avec un budget audio propre au livre (8 € par défaut) et comptée dans le plafond mensuel du site. Le texte du chapitre est alors envoyé à Mistral, ce que les conditions de traitement annoncent. Chaque passage est un appel court, réservé puis soldé dans `appels_ia` (fonction `voix`) ; une production interrompue reprend sans refaire les passages obtenus.
+
 Les bibliothèques (Tiptap, docx, Mammoth, PDF.js) sont des fichiers prêts à servir dans `appli/bibliotheques/`. `npm run bibliotheques` les reconstruit, seulement pour changer de version.
 
 Les parcours dans un vrai navigateur nécessitent Playwright et `BOOKALVO_IA=simule` :

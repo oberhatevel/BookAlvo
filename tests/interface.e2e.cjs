@@ -865,6 +865,31 @@ mkdirSync(DOSSIER, { recursive: true });
       await capture("7a1-audio");
       await dialogue.getByRole("button", { name: "Fermer" }).last().click();
       console.log("- voix embarquées : Piper en direct après accord, fichier audio Kokoro");
+      // Voix en ligne (simulée ici, sans appel payant) : proposée pour un livre payé, avec son coût et le budget audio.
+      if (BASE.includes("127.0.0.1")) {
+        // Le livre d'essai reçoit un crédit, directement en base : la voix en ligne est réservée aux livres payés.
+        const livreId = /livre\/([0-9a-f-]{36})/.exec(page.url())?.[1];
+        const sortie = require("node:child_process").execFileSync("php", ["artisan", "tinker", "--execute",
+          `$p = App\\Models\\Projet::findOrFail('${livreId}'); $c = app(App\\Livre\\Credits::class); $c->ouvrir(App\\Models\\User::findOrFail($p->user_id), 'e2e-${livreId}', 1, 14900);`
+          + ` Illuminate\\Support\\Facades\\DB::transaction(fn () => $c->reserver($p)); echo 'credit-pose';`],
+          { cwd: require("node:path").join(__dirname, "../api"), encoding: "utf8" });
+        assert.match(sortie, /credit-pose/, sortie.slice(0, 400));
+      }
+      await barreVoix.getByRole("button", { name: "Fichier audio…" }).click();
+      const enLigne = dialogue.getByRole("radio", { name: /^Voix Simulation, en ligne/ });
+      await dialogue.getByText(/Voix Simulation, en ligne|proposée pour les livres payés/).first().waitFor();
+      if (await enLigne.count()) {
+        await enLigne.check();
+        await dialogue.getByText(/Environ 0,0\d €, compté dans le budget audio/).waitFor();
+        assert.deepEqual(await dialogue.locator(".choix-audio select option").allInnerTexts(), ["Marie", "Camille"]);
+        await capture("7a2-audio-en-ligne");
+        await dialogue.getByRole("button", { name: "Générer le fichier audio" }).click();
+        await dialogue.getByText("Fichier prêt").waitFor({ timeout: 60000 });
+        const [enregistre] = await Promise.all([page.waitForEvent("download"), dialogue.getByRole("link", { name: "Télécharger le fichier (WAV)" }).click()]);
+        assert.ok(require("node:fs").statSync(await enregistre.path()).size > 20000);
+        console.log("- fichier audio par la voix en ligne (simulée)");
+      } else console.log("- voix en ligne : non proposée, le livre d'essai n'est pas payé");
+      await dialogue.getByRole("button", { name: /^(Fermer|Annuler)$/ }).last().click();
     } else {
       await barreVoix.getByText("Voix de cet appareil.").waitFor();
       assert.equal(await page.evaluate(() => window.__dits[window.__dits.length - 1].voix), "fr-locale");

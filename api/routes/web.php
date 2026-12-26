@@ -4,6 +4,7 @@ use App\Http\Controllers\CompteController;
 use App\Http\Controllers\GenerationController;
 use App\Http\Controllers\ImageController;
 use App\Http\Controllers\ProjetController;
+use App\Http\Controllers\VoixController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -73,6 +74,8 @@ Route::prefix('api')->group(function () {
             Route::get('images/{image}', [ImageController::class, 'lire']);
             Route::delete('images/{image}', [ImageController::class, 'supprimer']);
 
+            Route::get('voix', [VoixController::class, 'etat']);
+            Route::post('voix', [VoixController::class, 'dire'])->middleware('throttle:120,1');
             Route::get('generations', [GenerationController::class, 'lister']);
             Route::post('generations', [GenerationController::class, 'demarrer']);
             Route::post('generations/estimation', [GenerationController::class, 'estimer']);

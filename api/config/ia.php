@@ -158,6 +158,25 @@ return [
         'revision' => ['profil' => 'avance', 'effort' => 'high', 'nature' => 'interpretation', 'sortie_max' => 16_000, 'sortie_probable' => 7_000, 'differe' => true],
     ],
 
+    /*
+     * Voix de synthèse pour le fichier audio d'un chapitre, réservée aux livres payés.
+     * Tarif en dollars par million de caractères, relevé à la main comme les autres.
+     * Son plafond est distinct de celui du livre ; la dépense compte dans le plafond mensuel du site.
+     */
+    'voix' => [
+        // absent | simule (développement seulement) | mistral. Vide : Mistral dès qu'une clé est renseignée.
+        'fournisseur' => env('BOOKALVO_VOIX'),
+        'modele' => env('BOOKALVO_VOIX_MODELE', 'voxtral-mini-tts-3-0'),
+        'format' => env('BOOKALVO_VOIX_FORMAT', 'mp3'),
+        'dollars_par_million' => (float) env('BOOKALVO_VOIX_TARIF', 16.0),
+        'plafond_projet' => (int) env('BOOKALVO_PLAFOND_VOIX', 8_000_000),
+        'caracteres_max' => (int) env('BOOKALVO_VOIX_CARACTERES', 1_200),
+        'voix' => [
+            ['id' => 'voice_592', 'nom' => 'Marie'],
+            ['id' => 'voice_3141', 'nom' => 'Camille'],
+        ],
+    ],
+
     // Volumes transmis, en caractères.
     'volumes' => [
         // Roue Alvo : longueur maximale de la sélection, et du contexte transmis de chaque côté.
@@ -176,12 +195,13 @@ return [
      * N'annoncer aucun hébergement européen sans garantie contractuelle vérifiée.
      */
     'conditions' => [
-        'version' => '2026-12-24',
+        'version' => '2026-12-26',
         'points' => [
             "Les textes nécessaires à la demande (paragraphes, extraits, sources, plan, intention) sont envoyés à notre fournisseur d'IA, Anthropic. Rien n'est envoyé sans une action de votre part.",
             "Le traitement peut avoir lieu hors de l'Union européenne, notamment aux États-Unis. Nous ne garantissons pas un traitement en Europe.",
             "Pour un livre payé, vous pouvez choisir Mistral AI, société française, à la place d'Anthropic : les mêmes textes lui sont alors envoyés. Nous ne garantissons pas non plus un traitement limité à l'Union européenne.",
             "Anthropic indique supprimer les textes reçus et produits sous 30 jours, sauf obligation légale ou contrôle d'un abus, et ne pas entraîner ses modèles avec, sauf accord explicite.",
+            "Le fichier audio d'un chapitre produit par la voix de Mistral envoie le texte de ce chapitre à Mistral AI. La lecture à voix haute et le fichier audio calculés sur votre appareil n'envoient rien.",
             "BookAlvo n'inscrit aucun texte de votre livre dans ses journaux techniques. Les propositions de l'IA sont conservées avec votre livre et supprimées avec lui.",
             "N'envoyez pas de données personnelles sensibles ni de documents que vous n'avez pas le droit d'utiliser.",
             "L'IA peut se tromper. Ses propositions n'ont aucun effet sur votre livre avant votre validation.",
