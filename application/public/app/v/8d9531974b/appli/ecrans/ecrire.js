@@ -20,6 +20,7 @@ import { montrerPersonnage, panneauBlocNotes } from "./bloc-notes.js";
 import { ouvrirCorrecteur } from "./correcteur.js";
 import { soulignement } from "./soulignement.js";
 import { reperage } from "../livre/interactions.js";
+import { chercher } from "../livre/recherche.js";
 import { reglagesConcentration } from "./reglages.js";
 import { lecteurVoix } from "./voix.js";
 
@@ -33,6 +34,8 @@ export function ecrire(livre) {
   /** @type {keyof typeof PANNEAUX} */
   let panneau = "verifier";
   let concentration = false;
+  /** Le terme cherché suit l'auteur d'un chapitre à l'autre. */
+  let terme = "";
   /** @type {ReturnType<typeof atelier> | undefined} */
   let courant;
 
@@ -41,7 +44,7 @@ export function ecrire(livre) {
   const aideRaccourcis = () => ouvrirDialogue({ titre: "Raccourcis clavier" }, (fermer) => [
     h("dl", { class: "raccourcis" }, [
       ["Alt + C", "Entrer en mode sans distraction, ou en sortir"], ["Alt + M", "Chapitres et sections"], ["Alt + S", "Chapitre suivant"], ["Alt + P", "Chapitre précédent"],
-      ["Alt + A", "Menu d'actions sur le texte"], ["Alt + O", "Orthographe et grammaire"], ["Alt + I", "Intensité du texte"], ["Alt + L", "Lecture à voix haute"],
+      ["Alt + F", "Rechercher dans le texte du livre"], ["Alt + A", "Menu d'actions sur le texte"], ["Alt + O", "Orthographe et grammaire"], ["Alt + I", "Intensité du texte"], ["Alt + L", "Lecture à voix haute"],
       ["Alt + R", "Réglages de l'écriture (sans distraction)"], ["Alt + H", "Cette aide"], ["Échap", "Fermer le volet, la fenêtre ou le mode sans distraction"],
       ["Ctrl + B, I, U", "Gras, italique, souligné"], ["Ctrl + Z, Ctrl + Maj + Z", "Annuler, rétablir"],
     ].map(([touches, effet]) => h("div", null, h("dt", null, h("kbd", null, touches)), h("dd", null, effet)))),
@@ -68,6 +71,7 @@ export function ecrire(livre) {
       const raccourcis = {
         KeyC: () => courant?.concentrer(!concentration),
         KeyO: () => courant?.orthographe(),
+        KeyF: () => courant?.rechercher(),
         KeyM: () => courant?.chapitres(),
         KeyA: () => courant?.actions(),
         KeyR: () => courant?.reglages(),
@@ -287,7 +291,52 @@ export function ecrire(livre) {
       },
     });
 
-    const gauche = volet("Chapitres", "gauche", pourPlan, menu);
+    // Recherche dans tout le livre, sans majuscules ni accents ; les occurrences du chapitre ouvert sont surlignées.
+    const champRecherche = h("input", { type: "search", id: "recherche-texte", placeholder: "Un mot, un nom…", autocomplete: "off", maxlength: "100", value: terme });
+    const compteRecherche = h("p", { class: "note", role: "status" });
+    const resultatsRecherche = h("ol", { class: "resultats-recherche" });
+    const lancerRecherche = () => {
+      terme = champRecherche.value.trim();
+      editeur.rechercher(terme);
+      if (!terme) return remplir(compteRecherche), remplir(resultatsRecherche);
+      livre.vider();
+      const paragraphes = livre.chapitres.flatMap((c, i) => livre.moteur.passagesDuChapitre(livre.id, c.id).map((p) => ({ id: p.id, texte: p.texte, chapitreId: c.id, numero: i + 1 })));
+      const { resultats, total } = chercher(paragraphes, terme, 100);
+      remplir(compteRecherche, total === 0 ? `Aucun résultat pour « ${terme} ».`
+        : `${pluriel(total, "résultat")} dans le livre${total > resultats.length ? `, les ${resultats.length} premiers affichés` : ""}.`);
+      /** @type {Map<string, number>} */
+      const rangs = new Map();
+      remplir(resultatsRecherche, resultats.map((r) => {
+        const rang = rangs.get(r.paragraphe.id) ?? 0;
+        rangs.set(r.paragraphe.id, rang + 1);
+        return h("li", null, h("button", {
+          type: "button", class: r.paragraphe.chapitreId === chapitreId ? "ici" : "",
+          onclick: () => {
+            gauche.basculer(false);
+            if (r.paragraphe.chapitreId === chapitreId) editeur.montrerOccurrence(r.paragraphe.id, rang);
+            else naviguer(`/livre/${livre.id}/ecrire/${r.paragraphe.chapitreId}#${r.paragraphe.id}`);
+          },
+        }, h("small", null, `Chapitre ${r.paragraphe.numero}`), h("span", null, r.avant, h("mark", null, r.trouve), r.apres)));
+      }));
+    };
+    /** @type {number | undefined} */
+    let attenteRecherche;
+    champRecherche.addEventListener("input", () => {
+      clearTimeout(attenteRecherche);
+      attenteRecherche = window.setTimeout(lancerRecherche, 200);
+    });
+    // Entrée mène au premier résultat.
+    champRecherche.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      clearTimeout(attenteRecherche);
+      lancerRecherche();
+      resultatsRecherche.querySelector("button")?.click();
+    });
+    const zoneRecherche = h("div", { class: "recherche-texte", role: "search" },
+      h("label", { for: "recherche-texte" }, "Rechercher dans le texte"), champRecherche, compteRecherche, resultatsRecherche);
+    const gauche = volet("Chapitres", "gauche", pourPlan, zoneRecherche, menu);
+    if (terme) requestAnimationFrame(lancerRecherche);
     const droite = volet(nomContexte, "droite", pourContexte, bascule, zonePanneau);
     const fermerVolets = () => {
       gauche.basculer(false);
@@ -736,6 +785,12 @@ export function ecrire(livre) {
 
     return {
       chapitreId,
+      /** Alt+F : le champ de recherche, volet ouvert s'il est replié ou masqué. */
+      rechercher() {
+        const r = champRecherche.getBoundingClientRect();
+        if (r.width === 0 || r.right <= 0 || r.left >= innerWidth) gauche.basculer(true);
+        requestAnimationFrame(() => { champRecherche.focus(); champRecherche.select(); });
+      },
       fermerVolets,
       concentrer,
       /** @param {string} cible */

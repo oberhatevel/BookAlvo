@@ -653,3 +653,15 @@ body.en-concentration[data-teinte="contraste"] { --ba-paper: #FFFFFF; --ba-surfa
 .interactions .relation { display: grid; gap: 6px; margin: 8px 0; }
 .interactions .relation > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 12px; }
 .interactions .relation dt { color: var(--ba-muted); font-size: .875rem; }
+/* Recherche dans le texte : champ en tête du volet des chapitres, occurrences surlignées dans le manuscrit. */
+.recherche-texte { display: grid; gap: 6px; padding: 0 0 12px; margin-bottom: 12px; border-bottom: 1px solid var(--ba-line); }
+.recherche-texte label { font-size: .875rem; font-weight: 600; }
+.recherche-texte input { min-height: var(--ba-target); width: 100%; }
+.recherche-texte .note:empty { display: none; }
+.resultats-recherche { display: grid; gap: 4px; max-height: 40vh; overflow-y: auto; overscroll-behavior: contain; }
+.resultats-recherche button { display: grid; gap: 2px; width: 100%; min-height: var(--ba-target); padding: 6px 8px; text-align: left; background: none; border: 1px solid transparent; border-radius: 8px; color: inherit; font: inherit; font-size: .875rem; cursor: pointer; }
+.resultats-recherche button:hover, .resultats-recherche button:focus-visible { border-color: var(--ba-line); background: var(--ba-surface, transparent); }
+.resultats-recherche button.ici small { color: var(--ba-action); }
+.resultats-recherche small { color: var(--ba-muted); }
+.resultats-recherche span { overflow-wrap: anywhere; }
+.resultats-recherche mark, .manuscrit .trouve { background: #FFE58A; color: #151F31; border-radius: 2px; }
