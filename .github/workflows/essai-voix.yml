@@ -1,0 +1,26 @@
+# Essai payant de la voix de Mistral (moins d'un centime). Lancé à la main uniquement.
+name: Essai de voix Mistral
+on:
+  workflow_dispatch:
+    inputs:
+      modele:
+        description: Modèle de voix
+        default: voxtral-mini-tts-latest
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dire deux passages
+        env:
+          CLE_MISTRAL: ${{ secrets.CLE_MISTRAL }}
+          MODELE_VOIX: ${{ inputs.modele }}
+        run: python3 outils/essais/voix_mistral.py "$RUNNER_TEMP/voix"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voix-mistral
+          path: ${{ runner.temp }}/voix
+          retention-days: 3
