@@ -1234,6 +1234,33 @@ mkdirSync(DOSSIER, { recursive: true });
     await page.locator(".onglets").getByRole("link", { name: "Bible" }).click();
     await renommer("Nantes", "Rennes");
     await renommer("Rennes", "Nantes");
+    // Changement partout par l'IA : appliqué sans confirmation, puis rapport avec retour arrière par modification.
+    await page.locator(".onglets").getByRole("link", { name: "Assistance IA" }).click();
+    await bouton("Voir le coût : Faire un changement partout").click();
+    await dialogue.getByLabel("Changement à faire partout").fill("Remplacer « Nantes » par « Rennes »");
+    await bouton("Voir le coût", dialogue).click();
+    await dialogue.getByText(/appliquées dès qu'elles seront prêtes/).waitFor();
+    await lancer(false, true);
+    await page.getByText(/modifications? appliquées?\. Le rapport/).first().waitFor();
+    await page.getByRole("listitem").filter({ hasText: "Changement dans tout le livre" }).first().getByRole("button", { name: "Voir le résultat" }).click();
+    await dialogue.getByText(/modifications? : [1-9]\d* en place, 0 non appliquée/).waitFor();
+    assert.match(await dialogue.locator(".avant-apres").first().innerText(), /Nantes[\s\S]*Rennes/);
+    assert.ok(await dialogue.getByText(/Fiche du personnage/).count() >= 1, "la fiche suit le changement");
+    await capture("7f-changement");
+    await dialogue.getByRole("button", { name: /^Annuler la modification/ }).first().click();
+    await dialogue.getByText("Non appliquée").first().waitFor();
+    await dialogue.getByRole("button", { name: /^Appliquer la modification/ }).first().click();
+    await dialogue.getByText(/modifications? : [1-9]\d* en place, 0 non appliquée/).waitFor();
+    // Tout annuler ramène le livre à son état d'avant.
+    page.once("dialog", (d) => d.accept());
+    await bouton("Tout annuler", dialogue).click();
+    await dialogue.getByText(/modifications? : 0 en place/).waitFor();
+    await page.keyboard.press("Escape");
+    // Révision de tout le livre : une par chapitre écrit.
+    await bouton("Voir le coût : Réviser tout le livre").click();
+    await lancer();
+    await dialogue.getByText(/Le chapitre tient son objectif|chapitres? révisés?/).first().waitFor();
+    await page.keyboard.press("Escape");
     await page.getByRole("link", { name: "BookAlvo" }).click();
     await page.getByText("Les marées d'Orne").waitFor();
     await capture("8-bibliotheque");

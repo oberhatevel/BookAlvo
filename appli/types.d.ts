@@ -116,7 +116,7 @@ export interface ResumeProjet {
 }
 
 export type TypeGeneration =
-  | "plan" | "sections" | "roue" | "couverture" | "titres" | "interactions" | "intensite" | "faits" | "citations" | "bible" | "resume" | "verification" | "coherence"
+  | "plan" | "sections" | "roue" | "couverture" | "titres" | "interactions" | "changement" | "intensite" | "faits" | "citations" | "bible" | "resume" | "verification" | "coherence"
   | "correction" | "reformulation" | "extrait" | "chapitre" | "revision";
 
 export interface Generation {
@@ -129,7 +129,7 @@ export interface Generation {
   etapes: {
     position: number;
     statut: "a_faire" | "en_cours" | "reussie" | "echouee";
-    entree: { chapitreId?: string; passageIds?: string[]; section?: string; sectionId?: string; conseils?: string[]; indications?: string } & Partial<ReglageRoue> & { debut?: number; fin?: number };
+    entree: { chapitreId?: string; passageIds?: string[]; section?: string; sectionId?: string; conseils?: string[]; indications?: string; consigne?: string; elements?: { cle: string; libelle: string; texte: string; max: number }[] } & Partial<ReglageRoue> & { debut?: number; fin?: number };
     /** Déjà contrôlé par le serveur : citations retrouvées, numéros connus. */
     resultat: Record<string, unknown> | null;
     tentatives: number;
@@ -288,6 +288,8 @@ export interface Demande {
   reprise?: Generation;
   /** Appelé dès que la demande a réussi, pour appliquer le résultat sans autre validation ; rend le message à dire. */
   aussitot?: (g: Generation) => Promise<string>;
+  /** Ce que l'écran de coût annonce quand `aussitot` s'appliquera. */
+  annonce?: string;
 }
 
 export interface VersionPassage {
@@ -310,6 +312,7 @@ export interface Resultats {
   couverture: { svg: string; description: string };
   titres: { titres: { titre: string; sousTitre: string; note: number; raison: string }[]; recommandation: string };
   interactions: ReleveInteractions;
+  changement: { modifications: { cle: string; libelle: string | null; avant: string; apres: string; raison: string }[] };
   verification: { enonceId: string; avis: { referenceId: string; relation: "soutient" | "nuance" | "contredit"; extrait: string; explication: string }[] };
   coherence: { ecarts: { extraits: { passageId: string; extrait: string }[]; referenceIds: string[]; explication: string; certitude: "probable" | "possible" }[] };
   paragraphes: { paragraphes: { passageId: string; avant: string; texte: string; explication: string; chiffresAjoutes: string[] }[] };

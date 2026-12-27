@@ -149,6 +149,8 @@ return [
         'verification' => ['profil' => 'courant', 'effort' => 'medium', 'nature' => 'interpretation', 'sortie_max' => 5_000, 'sortie_probable' => 1_200, 'differe' => true],
         'coherence' => ['profil' => 'courant', 'effort' => 'medium', 'nature' => 'interpretation', 'sortie_max' => 16_000, 'sortie_probable' => 6_000, 'differe' => true],
         'correction' => ['profil' => 'courant', 'effort' => 'low', 'nature' => 'redaction', 'sortie_max' => 10_000, 'sortie_probable' => 2_500, 'differe' => true],
+        // Changement reporté partout dans le livre : une étape par chapitre, puis le dossier du livre. Appliqué dès le résultat, avec un rapport.
+        'changement' => ['profil' => 'courant', 'effort' => 'medium', 'nature' => 'redaction', 'sortie_max' => 16_000, 'sortie_probable' => 1_500, 'differe' => false],
         // Dix titres classés, avec une recommandation : rien ne change sans le choix de l'auteur.
         'titres' => ['profil' => 'courant', 'effort' => 'medium', 'nature' => 'redaction', 'sortie_max' => 4_000, 'sortie_probable' => 1_500, 'differe' => false],
         // Illustration de couverture, en dessin vectoriel : le titre est composé par l'application.

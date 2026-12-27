@@ -114,6 +114,11 @@ class GenerationController extends Controller
                 'etapes.*.x' => 'required|numeric|between:-1,1', 'etapes.*.y' => 'required|numeric|between:-1,1',
                 'etapes.*.idee' => 'sometimes|nullable|string|max:300', 'etapes.*.avant' => 'required|boolean', 'etapes.*.apres' => 'required|boolean'],
             'couverture', 'titres' => ['etapes' => 'required|list|size:1', 'etapes.*.indications' => 'sometimes|nullable|string|max:300'],
+            // Une étape par chapitre, ou un lot d'éléments du dossier du livre, envoyés par le navigateur avec leur clé.
+            'changement' => ['etapes.*.consigne' => 'required|string|min:3|max:600', 'etapes.*.chapitreId' => 'required_without:etapes.*.elements|uuid',
+                'etapes.*.elements' => 'required_without:etapes.*.chapitreId|list|min:1|max:200', 'etapes.*.elements.*' => 'array:cle,libelle,texte,max',
+                'etapes.*.elements.*.cle' => 'required|string|max:160', 'etapes.*.elements.*.libelle' => 'required|string|max:200',
+                'etapes.*.elements.*.texte' => 'required|string|max:20000', 'etapes.*.elements.*.max' => 'required|integer|between:1,50000'],
             'citations' => ['etapes.*.sourceId' => 'required|uuid'],
             'verification' => ['etapes.*.enonceId' => 'required|uuid'],
             'resume', 'revision', 'sections', 'intensite', 'interactions' => ['etapes.*.chapitreId' => 'required|uuid'],
@@ -123,10 +128,10 @@ class GenerationController extends Controller
                 // Section du plan détaillé visée : sert seulement à ranger le texte accepté.
                 'etapes.*.sectionId' => 'sometimes|uuid'],
         };
-        $request->validate(['etapes' => ['required', 'list', 'max:'.(in_array($type, ['extrait', 'roue', 'couverture', 'titres'], true) ? 1 : 50)], 'etapes.*' => 'array'] + $regles);
+        $request->validate(['etapes' => ['required', 'list', 'max:'.(in_array($type, ['extrait', 'roue', 'couverture', 'titres'], true) ? 1 : ($type === 'changement' ? 120 : 50))], 'etapes.*' => 'array'] + $regles);
         // Une étape vide désigne tout le livre : la validation de Laravel l'omettrait.
         $permis = ['passageIds' => 1, 'chapitreId' => 1, 'intention' => 1, 'sourceId' => 1, 'enonceId' => 1, 'section' => 1, 'referenceIds' => 1, 'sectionId' => 1, 'conseils' => 1, 'indications' => 1,
-            'debut' => 1, 'fin' => 1, 'x' => 1, 'y' => 1, 'idee' => 1, 'avant' => 1, 'apres' => 1];
+            'consigne' => 1, 'elements' => 1, 'debut' => 1, 'fin' => 1, 'x' => 1, 'y' => 1, 'idee' => 1, 'avant' => 1, 'apres' => 1];
 
         return [$type, array_map(fn (array $e) => array_intersect_key($e, $permis), $request->input('etapes'))];
     }

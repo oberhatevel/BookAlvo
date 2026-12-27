@@ -50,6 +50,7 @@ class ReponseValide
             'bible' => ['elements' => 'present|list|max:200', 'elements.*.type' => 'required|in:fiche,evenement,regle', 'elements.*.contenu' => $court,
                 'elements.*.paragraphe' => $numero, 'elements.*.preuve' => $texte, 'elements.*.faits' => 'present|list'],
             'resume' => ['resume' => $court],
+            'changement' => ['modifications' => 'present|list|max:400', 'modifications.*.numero' => $numero, 'modifications.*.texte' => 'present|string|max:20000', 'modifications.*.raison' => 'required|string|max:1000'],
             'interactions' => ['echanges' => 'present|list|max:500', 'echanges.*.a' => $numero, 'echanges.*.b' => $numero, 'echanges.*.paragraphe' => $numero, 'echanges.*.resume' => 'required|string|max:1000',
                 'relations' => 'present|list|max:200', 'relations.*.a' => $numero, 'relations.*.b' => $numero, 'relations.*.resume' => 'required|string|max:2000'],
             'intensite' => ['paragraphes' => 'present|list|max:5000', 'paragraphes.*.paragraphe' => $numero]
@@ -101,6 +102,23 @@ class ReponseValide
                     }),
                     'relations' => $this->garder($r['relations'], fn ($e) => ($p = $paire($e)) ? $p + ['resume' => trim($e['resume'])] : null),
                 ];
+            })(),
+            // Chaque modification porte l'ancienne version, pour le rapport et le retour arrière. Un texte inconnu, inchangé, vidé ou trop long est écarté.
+            'changement' => (function () use ($r) {
+                $c = $this->demande->contexte;
+                $vus = [];
+
+                return ['modifications' => $this->garder($r['modifications'], function ($e) use ($c, &$vus) {
+                    $cible = ($c['passages'] ?: $c['elements'])[$e['numero'] - 1] ?? null;
+                    $apres = $c['passages'] ? self::ligne($e['texte']) : trim($e['texte']);
+                    if (! $cible || isset($vus[$e['numero']]) || $apres === '' || $apres === $cible['texte'] || mb_strlen($apres) > ($cible['max'] ?? 20000)) {
+                        return null;
+                    }
+                    $vus[$e['numero']] = true;
+
+                    return ['cle' => $c['passages'] ? 'passage:'.$cible['id'] : $cible['cle'], 'libelle' => $cible['libelle'] ?? null,
+                        'avant' => $cible['texte'], 'apres' => $apres, 'raison' => self::ligne($e['raison'])];
+                })];
             })(),
             // Dix au plus, sans doublon, la meilleure note d'abord.
             'titres' => ['recommandation' => trim($r['recommandation']), 'titres' => array_slice(collect($r['titres'])
