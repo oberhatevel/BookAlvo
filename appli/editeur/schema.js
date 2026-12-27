@@ -207,7 +207,19 @@ const Sections = Extension.create({
       /** @type {number | undefined} */
       let couleur;
       doc.forEach((noeud, position) => {
-        couleur = carte.get(noeud.attrs["id"]) ?? couleur;
+        const propre = carte.get(noeud.attrs["id"]);
+        // Une nouvelle section commence : « *** » la sépare de ce qui précède. Rien n'est écrit dans le texte.
+        if (propre !== undefined && propre !== couleur && position > 0) {
+          decorations.push(Decoration.widget(position, () => {
+            const trait = document.createElement("div");
+            trait.className = "separateur-section";
+            trait.contentEditable = "false";
+            trait.setAttribute("aria-hidden", "true");
+            trait.textContent = "***";
+            return trait;
+          }, { side: -1, key: `separateur-${noeud.attrs["id"]}`, ignoreSelection: true }));
+        }
+        couleur = propre ?? couleur;
         if (couleur !== undefined) decorations.push(Decoration.node(position, position + noeud.nodeSize, { class: `de-section couleur-${couleur}` }));
       });
       return DecorationSet.create(doc, decorations);

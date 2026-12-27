@@ -188,6 +188,9 @@ export interface Chapitre {
   titre: string;
   objectif: string | null;
   resume: string | null;
+  /** Citation placée en tête du chapitre (épigraphe), et son auteur ou sa source. */
+  citation?: string | null;
+  citationAuteur?: string | null;
   etat: "a_rediger" | "brouillon" | "en_revision" | "valide";
 }
 

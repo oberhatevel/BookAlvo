@@ -701,6 +701,26 @@ mkdirSync(DOSSIER, { recursive: true });
     // Le volet des chapitres reste en place quand le texte défile.
     assert.equal(await page.locator(".colonne.gauche").evaluate((e) => getComputedStyle(e).position), "sticky");
     await capture("6c-compteur");
+    // Citation en tête de chapitre, et « *** » devant chaque nouvelle section.
+    await bouton("Ajouter une citation en tête de chapitre").click();
+    await dialogue.getByLabel("Citation", { exact: true }).fill("Le vent se lève.");
+    await dialogue.getByLabel("Auteur ou source").fill("Auteur de démonstration");
+    await bouton("Enregistrer", dialogue).click();
+    await page.locator(".epigraphe blockquote").getByText("Le vent se lève.").waitFor();
+    await page.locator(".epigraphe footer").getByText("Auteur de démonstration").waitFor();
+    const separateurs = await editeur.evaluate((e) => {
+      let [attendus, precedente, rang] = [0, undefined, 0];
+      for (const el of e.children) {
+        if (el.classList.contains("separateur-section")) continue;
+        const couleur = /couleur-(\d+)/.exec(el.className)?.[1];
+        if (couleur !== undefined && couleur !== precedente && rang > 0) attendus++;
+        precedente = couleur ?? precedente;
+        rang++;
+      }
+      return { attendus, affiches: e.querySelectorAll(".separateur-section").length };
+    });
+    assert.equal(separateurs.affiches, separateurs.attendus, "un « *** » par changement de section");
+    console.log(`  séparateurs de section affichés : ${separateurs.affiches}`);
     // Recherche dans le texte : sans majuscules ni accents, résultats dans tout le livre, occurrences surlignées.
     const motCherche = (await editeur.locator("p").first().innerText()).match(/\p{L}{4,}/u)[0];
     await editeur.locator("p").first().click();

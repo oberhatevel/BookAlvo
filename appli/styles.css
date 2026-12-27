@@ -669,3 +669,10 @@ body.en-concentration[data-teinte="contraste"] { --ba-paper: #FFFFFF; --ba-surfa
 .rapport-changement .fiches .actions { align-items: center; }
 .revision-chapitre { border-top: 1px solid var(--ba-line); padding: 8px 0; }
 .revision-chapitre > summary { cursor: pointer; min-height: var(--ba-target); display: flex; align-items: center; font-weight: 600; }
+/* Citation en tête de chapitre, et « *** » entre deux sections : comme dans le livre exporté. */
+.feuille .epigraphe { display: grid; justify-items: end; gap: 4px; margin: 0 auto 16px; }
+.feuille .epigraphe blockquote { margin: 0; max-width: 32rem; text-align: right; font: italic 1.0625rem/1.6 var(--ba-serif); }
+.feuille .epigraphe blockquote p { margin: 0; white-space: pre-line; }
+.feuille .epigraphe footer { font-style: normal; font-size: .9375rem; color: var(--ba-muted); }
+.atelier.concentration .epigraphe button { display: none; }
+.manuscrit .separateur-section { text-align: center; letter-spacing: .5em; margin: 1.2em 0; color: var(--ba-muted); user-select: none; }

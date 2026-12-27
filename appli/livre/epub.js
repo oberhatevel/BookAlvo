@@ -84,6 +84,10 @@ h1 + p, h2 + p, .scene + p, blockquote + p, ul + p { text-indent: 0; }
 p.scene { text-align: center; text-indent: 0; margin: 1.2em 0; }
 blockquote { margin: 1em 1.5em; }
 blockquote p { text-indent: 0; }
+blockquote.epigraphe { margin: 0 0 2.5em 35%; text-align: right; font-style: italic; }
+blockquote.epigraphe p { text-align: right; hyphens: none; -webkit-hyphens: none; }
+blockquote.epigraphe footer { font-style: normal; font-size: .9em; margin-top: .3em; }
+blockquote.epigraphe + p { text-indent: 0; }
 ul { margin: .8em 0; padding-left: 1.4em; }
 mark { background: #fff3a3; }
 .titre-livre { margin-top: 30%; text-align: center; }

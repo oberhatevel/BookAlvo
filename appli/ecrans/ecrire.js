@@ -161,6 +161,7 @@ export function ecrire(livre) {
     const meta = h("p", { class: "ba-meta" });
     const titre = h("h1", { class: "ba-title" });
     const menu = h("ol", { class: "menu" });
+    const epigraphe = h("div", { class: "epigraphe" });
     const zonePanneau = h("div", { style: "display: contents" });
     const bascule = h("div", { class: "bascule", role: "tablist" });
 
@@ -423,6 +424,21 @@ export function ecrire(livre) {
     function dessinerPlan() {
       const chapitre = livre.chapitres.find((c) => c.id === chapitreId);
       if (!chapitre) return;
+      // Citation en tête du chapitre : affichée comme dans le livre, modifiable d'un clic.
+      const modifierCitation = () => ouvrirDialogue({ titre: "Citation en tête du chapitre" }, (fermer) => formulaire({
+        libelle: "Enregistrer",
+        annuler: fermer,
+        envoyer: ({ citation = "", citationAuteur = "" }) => {
+          livre.modifierChapitre(chapitreId, { citation: citation.trim() || null, citationAuteur: citation.trim() ? citationAuteur.trim() || null : null });
+          fermer();
+        },
+      },
+        champ({ libelle: "Citation", nom: "citation", lignes: 3, max: 2000, valeur: chapitre.citation ?? "", aide: "Videz le champ pour la retirer. Elle paraît sous le titre du chapitre dans les exports Word, EPUB et PDF." }),
+        champ({ libelle: "Auteur ou source", nom: "citationAuteur", max: 300, valeur: chapitre.citationAuteur ?? "", aide: "Ex. : Victor Hugo, Les Contemplations. Vérifiez vous-même le texte et le droit de citer." })));
+      remplir(epigraphe, chapitre.citation?.trim()
+        ? [h("blockquote", null, h("p", null, chapitre.citation), chapitre.citationAuteur && h("footer", null, chapitre.citationAuteur)),
+          h("button", { type: "button", class: "lien", onclick: modifierCitation }, "Modifier la citation")]
+        : h("button", { type: "button", class: "lien", onclick: modifierCitation }, "Ajouter une citation en tête de chapitre"));
       const cle = JSON.stringify([chapitre.titre, chapitre.objectif, chapitre.resume, chapitre.etat, !!livre.projet.planValideLe]);
       if (planChapitre.dataset["cle"] === cle) return;
       planChapitre.dataset["cle"] = cle;
@@ -768,7 +784,7 @@ export function ecrire(livre) {
           pourOrthographe,
           h("button", { class: "discret", onclick: () => void livre.toutControler().then(() => naviguer(`/livre/${livre.id}/verifier`), signaler) }, "Relire"),
         ),
-        meta, titre, planChapitre, cites, editeur.outils, editeur.montage,
+        meta, titre, epigraphe, planChapitre, cites, editeur.outils, editeur.montage,
       ),
       voix.barre,
       compteur,

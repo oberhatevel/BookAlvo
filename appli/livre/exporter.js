@@ -1,4 +1,5 @@
 // Exports : texte brut, Word, EPUB et mise en page pour PDF, créés dans le navigateur.
+import { debutsDeSection, SEPARATEUR } from "./sections.js";
 import { lireImage } from "./images.js";
 import { chiffresIsbn, codeBarres, isbnLisible } from "./isbn.js";
 import { STYLE_LIVRE, epub, xml } from "./epub.js";
@@ -116,7 +117,14 @@ export async function exporterWord(livre) {
     new d.Paragraph({ text: livre.projet.titre, heading: d.HeadingLevel.TITLE }),
     ...livre.chapitres.flatMap((c) => [
       new d.Paragraph({ text: c.titre, heading: d.HeadingLevel.HEADING_1, pageBreakBefore: true }),
-      ...livre.moteur.passagesDuChapitre(livre.id, c.id).filter((p) => p.texte.trim() || illustration(p)).flatMap(paragraphe),
+      ...(c.citation?.trim() ? [
+        new d.Paragraph({ alignment: d.AlignmentType.RIGHT, indent: { left: 2880 }, spacing: { after: c.citationAuteur?.trim() ? 0 : 480 }, children: [new d.TextRun({ text: c.citation.trim(), italics: true })] }),
+        ...(c.citationAuteur?.trim() ? [new d.Paragraph({ alignment: d.AlignmentType.RIGHT, indent: { left: 2880 }, spacing: { after: 480 }, text: c.citationAuteur.trim() })] : []),
+      ] : []),
+      ...((debuts) => livre.moteur.passagesDuChapitre(livre.id, c.id).filter((p) => p.texte.trim() || illustration(p)).flatMap((p) => [
+        ...(debuts.has(p.id) ? [new d.Paragraph({ text: SEPARATEUR, alignment: d.AlignmentType.CENTER, spacing: { before: 240, after: 240 } })] : []),
+        ...[paragraphe(p)].flat(),
+      ]))(debutsDuChapitre(livre, c.id)),
     ]),
   ];
   const document = new d.Document({
@@ -128,6 +136,10 @@ export async function exporterWord(livre) {
   });
   telecharger(await d.Packer.toBlob(document), `${nomFichier(livre)}.docx`);
 }
+
+/** Les paragraphes devant lesquels « *** » sépare deux sections, parmi ceux qui paraissent. @param {Livre} livre @param {string} chapitreId */
+const debutsDuChapitre = (livre, chapitreId) => debutsDeSection(livre.projet.plansDetailles?.[chapitreId]?.sections,
+  livre.moteur.passagesDuChapitre(livre.id, chapitreId).filter((p) => p.texte.trim() || illustration(p)).map((p) => p.id));
 
 /**
  * Le livre en XHTML, chapitre par chapitre : mise en forme conservée, sources publiques en notes de fin de chapitre.
@@ -163,8 +175,11 @@ export function chapitresEnXhtml(livre, adresse = (id) => `images/${id}.jpg`) {
     /** @type {string[]} */
     let puces = [];
     const fermerPuces = () => { if (puces.length) blocs.push(`<ul>\n${puces.join("\n")}\n</ul>`); puces = []; };
+    if (c.citation?.trim()) blocs.push(`<blockquote class="epigraphe"><p>${xml(c.citation.trim())}</p>${c.citationAuteur?.trim() ? `<footer>${xml(c.citationAuteur.trim())}</footer>` : ""}</blockquote>`);
+    const debuts = debutsDuChapitre(livre, c.id);
     for (const p of livre.moteur.passagesDuChapitre(livre.id, c.id).filter((x) => x.texte.trim() || illustration(x))) {
       const style = p.forme?.style;
+      if (debuts.has(p.id)) { fermerPuces(); blocs.push(`<p class="scene">${SEPARATEUR}</p>`); }
       const image = illustration(p);
       if (image) {
         fermerPuces();
