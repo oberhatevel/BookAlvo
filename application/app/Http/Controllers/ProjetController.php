@@ -218,6 +218,8 @@ class ProjetController extends Controller
             'chapitres.*.titre' => 'required|string|max:255',
             'chapitres.*.objectif' => 'nullable|string|max:10000',
             'chapitres.*.resume' => 'nullable|string|max:50000',
+            'chapitres.*.citation' => 'sometimes|nullable|string|max:2000',
+            'chapitres.*.citationAuteur' => 'sometimes|nullable|string|max:300',
             'chapitres.*.etat' => 'required|in:a_rediger,brouillon,en_revision,valide',
 
             'sources' => 'sometimes|list|max:50',

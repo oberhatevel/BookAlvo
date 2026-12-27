@@ -26,14 +26,16 @@ export function plan(livre) {
     formulaire({
       libelle: "Enregistrer",
       annuler: fermer,
-      envoyer: ({ titre = "", objectif, etat, resume }) => {
-        if (edite) livre.modifierChapitre(edite.id, { titre: titre.trim(), objectif: objectif?.trim() || null, resume: resume?.trim() || null, etat: /** @type {Chapitre["etat"]} */ (etat) });
+      envoyer: ({ titre = "", objectif, etat, resume, citation, citationAuteur }) => {
+        if (edite) livre.modifierChapitre(edite.id, { titre: titre.trim(), objectif: objectif?.trim() || null, resume: resume?.trim() || null, citation: citation?.trim() || null, citationAuteur: citation?.trim() ? citationAuteur?.trim() || null : null, etat: /** @type {Chapitre["etat"]} */ (etat) });
         else livre.ajouterChapitre(titre.trim(), objectif?.trim() || null);
         fermer();
       },
     },
       champ({ libelle: "Titre", nom: "titre", requis: true, max: 255, valeur: edite?.titre ?? "" }),
       champ({ libelle: "Ce que le chapitre doit accomplir", nom: "objectif", lignes: 4, max: 10000, valeur: edite?.objectif ?? "" }),
+      edite && champ({ libelle: "Citation en tête du chapitre", nom: "citation", lignes: 2, max: 2000, valeur: edite.citation ?? "", aide: "Facultative. Elle paraît sous le titre du chapitre, dans le livre exporté." }),
+      edite && champ({ libelle: "Auteur ou source de la citation", nom: "citationAuteur", max: 300, valeur: edite.citationAuteur ?? "" }),
       edite && champ({ libelle: "Résumé du chapitre", nom: "resume", lignes: 4, max: 5000, valeur: edite.resume ?? "", aide: "Écrit par vous ou proposé par l'IA. Il sert de contexte quand l'IA rédige les chapitres suivants." }),
       edite && h("div", { class: "champ" },
         h("label", { for: "etat-chapitre" }, "Avancement"),
