@@ -3,6 +3,7 @@
 /** @import { Enfant, Ton } from "../noyau/dom.js" */
 /** @import { Generation, Resultats } from "../types.d.ts" */
 /** @import { Livre } from "../livre/livre.js" */
+import { rapportChangement } from "./changement.js";
 import { trouverCitation } from "../../src/index.js";
 import { decrireFait } from "../livre/etat.js";
 import { couvertureComposee } from "../livre/exporter.js";
@@ -38,7 +39,8 @@ export function resultatIa(livre, g, fermer) {
       case "coherence": return ecarts(livre, lire("coherence").flatMap((r) => r.ecarts), fermer);
       case "correction": case "reformulation": return reecritures(livre, lire("paragraphes").flatMap((r) => r.paragraphes), fermer);
       case "extrait": case "chapitre": return redaction(livre, g, lire("redaction"), fermer);
-      case "revision": return revision(livre, lire("revision")[0], fermer);
+      case "revision": return revisions(livre, g, fermer);
+      case "changement": return rapportChangement(livre, g, fermer);
     }
   };
   return [
@@ -375,7 +377,23 @@ function reecritures(livre, liste, fermer) {
 }
 
 /** @type {Record<string, string>} */
-const CATEGORIES = { structure: "Structure", clarte: "Clarté", rythme: "Rythme", style: "Style", repetition: "Répétition", coherence: "Cohérence", preuve: "Preuve" };
+const CATEGORIES = { superflu: "Détail superflu", structure: "Structure", clarte: "Clarté", rythme: "Rythme", style: "Style", repetition: "Répétition", coherence: "Cohérence", preuve: "Preuve" };
+
+/** Une révision par chapitre ; pour tout le livre, chacune sous le titre de son chapitre. @param {Livre} livre @param {Generation} g @param {() => void} fermer */
+function revisions(livre, g, fermer) {
+  const faites = g.etapes.filter((e) => e.statut === "reussie" && e.resultat);
+  if (faites.length <= 1) return revision(livre, /** @type {Resultats["revision"] | undefined} */ (/** @type {unknown} */ (faites[0]?.resultat)), fermer);
+  const superflus = faites.reduce((n, e) => n + /** @type {Resultats["revision"]} */ (/** @type {unknown} */ (e.resultat)).remarques.filter((r) => r.categorie === "superflu").length, 0);
+  return [
+    h("p", null, `${pluriel(faites.length, "chapitre révisé", "chapitres révisés")}${superflus ? `, ${pluriel(superflus, "détail superflu relevé", "détails superflus relevés")}` : ""}.`),
+    faites.map((e) => {
+      const rang = livre.chapitres.findIndex((c) => c.id === e.entree.chapitreId);
+      return h("details", { class: "revision-chapitre", open: faites.length <= 3 },
+        h("summary", null, rang < 0 ? "Chapitre retiré" : `Chapitre ${rang + 1} « ${livre.chapitres[rang]?.titre} »`),
+        revision(livre, /** @type {Resultats["revision"]} */ (/** @type {unknown} */ (e.resultat)), fermer));
+    }),
+  ];
+}
 
 /** @param {Livre} livre @param {Resultats["revision"] | undefined} resultat @param {() => void} fermer */
 function revision(livre, resultat, fermer) {

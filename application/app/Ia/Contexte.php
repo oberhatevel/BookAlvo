@@ -91,6 +91,17 @@ class Contexte
                     'intention' => $entree['intention'] ?? null,
                     'references' => $type === 'bible' ? $this->references($projet) : [],
                 ], $passages[0]['chapitreId'] ?? null);
+            case 'changement':
+                if (isset($entree['chapitreId'])) {
+                    $passages = $this->passages($projet, ['chapitreId' => $entree['chapitreId']]);
+                    if (! $passages) {
+                        throw new ErreurMetier('rien_a_traiter', "Ce chapitre n'a pas encore de texte.");
+                    }
+
+                    return $demande(['consigne' => trim($entree['consigne']), 'passages' => $passages, 'elements' => []], $entree['chapitreId']);
+                }
+
+                return $demande(['consigne' => trim($entree['consigne']), 'passages' => [], 'elements' => array_values($entree['elements'] ?? [])]);
             case 'titres':
                 return $demande(['indications' => trim((string) ($entree['indications'] ?? '')), 'plan' => DB::table('chapitres')->where('projet_id', $projet->id)->orderBy('position')
                     ->get(['id', 'titre', 'objectif', 'resume'])->map(fn ($c) => (array) $c)->all()]);

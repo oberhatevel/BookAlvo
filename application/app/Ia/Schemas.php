@@ -27,6 +27,7 @@ class Schemas
                 'paragraphe' => $numero, 'preuve' => $texte, 'faits' => $faits,
             ]))],
             'resume' => ['resume' => $texte],
+            'changement' => ['modifications' => self::liste(self::objet(['numero' => $numero, 'texte' => $texte, 'raison' => $texte]))],
             'interactions' => ['echanges' => self::liste(self::objet(['a' => $numero, 'b' => $numero, 'paragraphe' => $numero, 'resume' => $texte])),
                 'relations' => self::liste(self::objet(['a' => $numero, 'b' => $numero, 'resume' => $texte]))],
             'intensite' => ['paragraphes' => self::liste(self::objet([
@@ -54,7 +55,7 @@ class Schemas
                 'synthese' => $texte,
                 'remarques' => self::liste(self::objet([
                     'paragraphe' => $numero, 'extrait' => $texte,
-                    'categorie' => self::choix('structure', 'clarte', 'style', 'rythme', 'preuve', 'coherence'),
+                    'categorie' => self::choix('structure', 'clarte', 'style', 'rythme', 'preuve', 'coherence', 'superflu'),
                     'conseil' => $texte, 'proposition' => ['type' => ['string', 'null']],
                 ])),
             ],

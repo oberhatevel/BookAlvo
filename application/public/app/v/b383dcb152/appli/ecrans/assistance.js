@@ -1,6 +1,7 @@
 // Assistance par IA : annonce du coût, lancement après accord, suivi et consommation.
 /** @import { Budget, Conditions, Consommation, Demande, Estimation, Generation, TypeGeneration, Vue } from "../types.d.ts" */
 /** @import { Livre } from "../livre/livre.js" */
+import { ouvrirChangement } from "./changement.js";
 import { api, ErreurApi } from "../api.js";
 import { annuler, demarrer, estimer, expliquerEchec, poursuivre, rechercher } from "../livre/generation.js";
 import { date, dire, euros, h, nombre, ouvrirDialogue, pluriel, signaler, statut, zone } from "../noyau/dom.js";
@@ -8,9 +9,13 @@ import { naviguer } from "../noyau/routeur.js";
 import { resultatIa } from "./resultat-ia.js";
 
 /** @type {Record<TypeGeneration, { titre: string, effet: string }>} */
+/** Dépenses d'IA qui ne passent pas par une demande de cet écran. @type {Record<string, string | undefined>} */
+const AUTRES_FONCTIONS = { voix: "Fichier audio (voix en ligne)", audio: "Fichier audio (voix en ligne)" };
+
 export const FONCTIONS = {
   sections: { titre: "Plan détaillé du chapitre", effet: "L'IA propose des sections, avec plusieurs options pour chacune. Vous choisirez ensuite." },
   interactions: { titre: "Interactions entre personnages", effet: "L'IA relit les chapitres choisis, relève qui interagit avec qui et résume chaque relation. Rien n'est gardé sans votre accord." },
+  changement: { titre: "Changement dans tout le livre", effet: "Un nom, un âge, un lieu, un détail : l'IA reporte le changement dans le texte, le plan, les résumés et la bible, répercussions comprises. Appliqué directement, avec un rapport et un retour arrière par modification." },
   titres: { titre: "Propositions de titres", effet: "L'IA propose dix titres classés, avec ses raisons et une recommandation. Le titre de votre livre ne change que si vous en choisissez un." },
   couverture: { titre: "Illustration de couverture", effet: "L'IA dessine une illustration. Le titre et le nom d'auteur sont composés par-dessus par BookAlvo." },
   roue: { titre: "Roue Alvo", effet: "L'IA réécrit votre sélection selon le réglage de la roue. Rien ne change sans votre accord." },
@@ -26,7 +31,7 @@ export const FONCTIONS = {
   reformulation: { titre: "Proposition de reformulation", effet: "L'IA propose une autre version du paragraphe." },
   extrait: { titre: "Extrait rédigé", effet: "L'IA rédige une section d'essai." },
   chapitre: { titre: "Chapitre rédigé", effet: "L'IA rédige les sections une par une. Le premier chapitre utilise un crédit pour ce livre." },
-  revision: { titre: "Révision éditoriale", effet: "L'IA lit le chapitre comme le ferait un éditeur et formule des conseils." },
+  revision: { titre: "Révision éditoriale", effet: "L'IA lit le chapitre comme le ferait un éditeur, formule des conseils et relève les détails superflus." },
 };
 /** @type {Record<Generation["nature"], string>} */
 const NATURES = { extraction: "Extraction par l'IA", interpretation: "Interprétation de l'IA", redaction: "Rédaction par l'IA" };
@@ -41,7 +46,7 @@ export const nature = (g, texte) => h("p", { class: "nature" }, statut("neutre",
  * @param {Demande} demande
  * @param {() => void} [alaFermeture]
  */
-export function lancerIa(livre, { type, etapes, reprise, aussitot }, alaFermeture) {
+export function lancerIa(livre, { type, etapes, reprise, aussitot, annonce }, alaFermeture) {
   /** @type {Estimation | undefined} */
   let estimation;
   /** @type {Conditions | undefined} */
@@ -117,7 +122,7 @@ export function lancerIa(livre, { type, etapes, reprise, aussitot }, alaFermetur
       etat === "estimation" && h("p", { role: "status" }, "Calcul du coût…"),
       etat === "pret" && e && choix && [
         h("p", null, effet),
-        aussitot && h("p", { class: "info" }, "Le texte sera ajouté à sa section dès qu'il sera prêt, sans autre validation. Il reste modifiable, et l'ajout s'annule comme une frappe."),
+        aussitot && h("p", { class: "info" }, annonce ?? "Le texte sera ajouté à sa section dès qu'il sera prêt, sans autre validation. Il reste modifiable, et l'ajout s'annule comme une frappe."),
         e.simulation && h("p", { class: "info" }, "Mode simulation : aucun appel payant, textes fictifs."),
         e.avertissements.map((a) => h("p", { class: "attention" }, a)),
         h("dl", { class: "cout" },
@@ -284,6 +289,11 @@ export function assistance(livre) {
           demande("faits", "Repérer les affirmations", texte, () => lancer("faits", [{}])),
           demande("coherence", "Chercher les contradictions", texte, () => lancer("coherence")),
           demande("titres", "Proposer dix titres", true, () => lancer("titres", [{}])),
+          demande("changement", "Faire un changement partout", texte, () => ouvrirChangement(livre, recharger)),
+          h("li", null,
+            h("div", null, h("strong", null, "Réviser tout le livre"), h("p", null, "L'IA lit chaque chapitre comme le ferait un éditeur : structure, clarté, rythme, cohérence, et détails superflus à alléger. Rien ne change sans votre accord.")),
+            h("button", { class: "discret", disabled: !texte, "aria-label": "Voir le coût : Réviser tout le livre",
+              onclick: () => lancer("revision", livre.chapitres.filter((c) => livre.mots(c.id) > 0).slice(0, 50).map((c) => ({ chapitreId: c.id }))) }, "Voir le coût")),
           livre.fiction
             ? demande("bible", "Relever les éléments de la bible", texte, () => lancer("bible", [{}]))
             : demande("citations", "Proposer des preuves dans vos sources", actives.length > 0, () => lancer("citations", actives.slice(0, 50).map((s) => ({ sourceId: s.id })))),
@@ -310,7 +320,7 @@ export function assistance(livre) {
         liste && !liste.length && h("p", { class: "note" }, "Aucune demande pour l'instant."),
         h("ul", { class: "demandes" }, liste?.map((d) =>
           h("li", null,
-            h("div", null, h("strong", null, FONCTIONS[d.type].titre), h("p", null, `${date(d.creeLe)} · ${STATUTS[d.statut]}${d.differe ? " · En différé" : ""}`)),
+            h("div", null, h("strong", null, FONCTIONS[d.type]?.titre ?? d.type), h("p", null, `${date(d.creeLe)} · ${STATUTS[d.statut]}${d.differe ? " · En différé" : ""}`)),
             h("div", { class: "actions" },
               d.statut === "en_cours" && h("button", { class: "discret", onclick: () => void annuler(livre.id, d.id).then(charger).catch(signaler) }, "Arrêter"),
               d.statut === "en_cours" && !d.differe && h("button", { class: "discret", onclick: () => ouvrir(d.id) }, "Reprendre"),
@@ -322,7 +332,7 @@ export function assistance(livre) {
         h("h2", null, "Consommation de ce livre"),
         h("p", { class: "note" }, "Coûts réels, essais échoués compris. Un appel sans réponse compte pour son montant maximal, par prudence."),
         h("div", { class: "tableaux" },
-          tableau("Par fonction", conso.parFonction.map((l) => ({ ...l, cle: FONCTIONS[l.cle].titre }))),
+          tableau("Par fonction", conso.parFonction.map((l) => ({ ...l, cle: FONCTIONS[l.cle]?.titre ?? AUTRES_FONCTIONS[l.cle] ?? l.cle }))),
           tableau("Par modèle", conso.parModele),
           tableau("Par chapitre", conso.parChapitre.map((l) => ({ ...l, cle: nomChapitre(l.cle) }))),
         ),

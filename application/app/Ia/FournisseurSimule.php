@@ -94,6 +94,20 @@ class FournisseurSimule implements FournisseurIa
                 'titres' => array_map(fn ($n) => ['titre' => "[Simulation] Titre {$n}", 'sousTitre' => $n % 2 ? "Sous-titre {$n}" : '', 'note' => 11 - $n, 'raison' => "Raison du titre {$n}."], range(1, 10))],
             'couverture' => ['description' => '[Simulation] Un soleil clair au-dessus d\'une ligne d\'horizon.',
                 'svg' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 2400"><defs><linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B3A5C"/><stop offset="1" stop-color="#E9A46A"/></linearGradient></defs><rect width="1600" height="2400" fill="url(#ciel)"/><circle cx="800" cy="1500" r="260" fill="#F6D58B"/><rect y="1760" width="1600" height="640" fill="#12263A"/></svg>'],
+            // « Remplacer « A » par « B » » : remplacement mot pour mot ; toute autre consigne ne change rien.
+            'changement' => (function () use ($r, $paragraphes) {
+                if (! preg_match('~«\\s*(.+?)\\s*»\\s+(?:par|en)\\s+«\\s*(.+?)\\s*»~u', self::balises($r->variable, 'changement')[1] ?? '', $m)) {
+                    return ['modifications' => []];
+                }
+                $modifications = [];
+                foreach ($paragraphes ?: self::balises($r->variable, 'element') as $n => $t) {
+                    if (str_contains($t, $m[1])) {
+                        $modifications[] = ['numero' => $n, 'texte' => str_replace($m[1], $m[2], $t), 'raison' => '[Simulation] Remplacement demandé.'];
+                    }
+                }
+
+                return ['modifications' => $modifications];
+            })(),
             'resume' => ['resume' => '[Simulation] '.mb_substr(implode(' ', $paragraphes), 0, 200)],
             // Les deux premiers personnages se croisent au premier paragraphe, s'ils existent.
             'interactions' => substr_count(self::balises($r->variable, 'personnages')[1] ?? '', "\n") >= 1
