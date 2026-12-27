@@ -44,7 +44,7 @@ export function resultatIa(livre, g, fermer) {
     }
   };
   return [
-    nature(g, "L'IA peut se tromper. Rien ne change dans votre livre sans votre accord."),
+    nature(g, g.type === "changement" ? "L'IA peut se tromper. Ces modifications ont été appliquées à votre demande : chacune peut être annulée ci-dessous." : "L'IA peut se tromper. Rien ne change dans votre livre sans votre accord."),
     reussies.length < g.etapes.length && h("p", { class: "attention" }, `${pluriel(reussies.length, "étape a abouti", "étapes ont abouti")} sur ${g.etapes.length}. Le résultat est incomplet.`),
     ecartes > 0 && h("p", { class: "note" }, `${pluriel(ecartes, "élément écarté", "éléments écartés")} : citation introuvable ou référence inconnue.`),
     contenu(),
