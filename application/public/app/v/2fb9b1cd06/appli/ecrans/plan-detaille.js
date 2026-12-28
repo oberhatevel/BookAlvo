@@ -4,6 +4,7 @@
 /** @import { PlanDetaille, SectionDetaillee } from "../types.d.ts" */
 /** @import { Livre } from "../livre/livre.js" */
 import { champ, dire, formulaire, h, ouvrirDialogue, pluriel, signaler } from "../noyau/dom.js";
+import { deplacerSection as rangerSections } from "../livre/sections.js";
 import { lancerIa } from "./assistance.js";
 import { conseilsPourRedaction } from "./intensite.js";
 
@@ -127,6 +128,22 @@ export async function ajouterASection(livre, chapitreId, sectionId, blocs) {
   return true;
 }
 
+/**
+ * Déplace une section dans le plan, et son texte dans le chapitre.
+ * @param {Livre} livre @param {string} chapitreId @param {string} sectionId @param {number} versRang
+ */
+export async function deplacerSection(livre, chapitreId, sectionId, versRang) {
+  livre.vider();
+  const actuel = planDetaille(livre, chapitreId);
+  const range = actuel && rangerSections(actuel.sections, livre.moteur.passagesDuChapitre(livre.id, chapitreId).map((p) => p.id), sectionId, versRang);
+  if (!actuel || !range) return;
+  range.ordre.forEach((id, position) => livre.moteur.deplacerPassage(id, chapitreId, position));
+  livre.texteModifie();
+  await enregistrer(livre, chapitreId, { ...actuel, sections: range.sections });
+  const titre = actuel.sections.find((s) => s.id === sectionId)?.titre ?? "";
+  dire(`Section « ${titre} » déplacée en position ${range.sections.findIndex((s) => s.id === sectionId) + 1}${range.sections.find((s) => s.id === sectionId)?.passageIds?.length ? ", avec son texte" : ""}.`);
+}
+
 /** @param {Livre} livre @param {string} chapitreId @param {string | null} apresId la section après laquelle insérer ; à la fin sinon */
 export function insererSection(livre, chapitreId, apresId) {
   ouvrirDialogue({ titre: "Nouvelle section" }, (fermer) => formulaire({
@@ -182,6 +199,11 @@ export function blocPlanDetaille(livre, chapitreId, montrer) {
   };
   const confirmees = new Set(livre.moteur.references(livre.id).filter((r) => r.statut === "confirmee").map((r) => r.id));
   const sections = sectionsDuChapitre(livre, chapitreId);
+  const deplacer = (/** @type {string} */ id, /** @type {number} */ rang) => void deplacerSection(livre, chapitreId, id, rang).catch(signaler);
+  // Glisser-déposer : la poignée rend la section saisissable ; on la lâche sur une autre, au-dessus ou au-dessous de son milieu.
+  /** @type {string | undefined} */
+  let saisie;
+  const nettoyer = (/** @type {Element | null | undefined} */ liste) => liste?.querySelectorAll(".depot-avant, .depot-apres").forEach((x) => x.classList.remove("depot-avant", "depot-apres"));
   return h("section", { class: "plan-detaille" },
     h("h2", null, "Plan détaillé du chapitre"),
     !plan && h("p", { class: "note" }, "L'IA propose des sections, avec plusieurs options pour chacune. Vous choisissez, puis vous rédigez section par section."),
@@ -191,8 +213,38 @@ export function blocPlanDetaille(livre, chapitreId, montrer) {
       const changer = (id) => void choisir(livre, chapitreId, s.id, id).catch(signaler);
       const premier = passageIds[0];
       // Une section rédigée se replie : le travail est fait, il reste à le retrouver dans le texte.
-      return h("li", { class: `couleur-${couleur}` }, h("details", { open: !redigee },
-        h("summary", null, pastilleSection(couleur), h("span", null, `${numero}. ${s.titre}`), redigee && h("small", null, "Rédigée")),
+      const rang = numero - 1;
+      const li = h("li", {
+        class: `couleur-${couleur}`,
+        ondragstart: (/** @type {DragEvent} */ e) => {
+          saisie = s.id;
+          e.dataTransfer?.setData("text/plain", s.titre);
+          if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+          li.classList.add("saisie");
+        },
+        ondragend: () => { saisie = undefined; li.draggable = false; li.classList.remove("saisie"); nettoyer(li.parentElement); },
+        ondragover: (/** @type {DragEvent} */ e) => {
+          if (!saisie || saisie === s.id) return;
+          e.preventDefault();
+          const bas = e.clientY > li.getBoundingClientRect().top + li.offsetHeight / 2;
+          nettoyer(li.parentElement);
+          li.classList.add(bas ? "depot-apres" : "depot-avant");
+        },
+        ondrop: (/** @type {DragEvent} */ e) => {
+          e.preventDefault();
+          const depart = sections.findIndex((x) => x.section.id === saisie);
+          if (!saisie || depart < 0 || saisie === s.id) return;
+          const bas = li.classList.contains("depot-apres");
+          nettoyer(li.parentElement);
+          // La section saisie quitte d'abord sa place : les rangs qui la suivent reculent d'un cran.
+          const cible = (bas ? rang + 1 : rang) - (depart < rang ? 1 : 0);
+          deplacer(saisie, cible);
+        },
+      }, h("details", { open: !redigee },
+        h("summary", null,
+          sections.length > 1 && h("span", { class: "poignee", title: "Glisser pour déplacer la section", "aria-hidden": "true",
+            onpointerdown: () => { li.draggable = true; }, onpointerup: () => { li.draggable = false; }, onclick: (/** @type {Event} */ e) => e.preventDefault() }, "⠿"),
+          pastilleSection(couleur), h("span", null, `${numero}. ${s.titre}`), redigee && h("small", null, "Rédigée")),
         h("fieldset", { class: "cases options-section" },
           h("legend", { class: "masque" }, `Options de la section ${numero}`),
           s.options.map((o) => h("label", null,
@@ -219,10 +271,22 @@ export function blocPlanDetaille(livre, chapitreId, montrer) {
               });
             },
           }, `Rédiger la section ${numero}`),
+          // À la main : un paragraphe vide, rangé à la place de la section et dans sa couleur, où le curseur se pose.
+          !redigee && h("button", {
+            class: "discret", "aria-label": `Écrire moi-même la section ${numero}`,
+            onclick: () => void ajouterASection(livre, chapitreId, s.id, [{ texte: "" }]).then(() => {
+              const id = sectionsDuChapitre(livre, chapitreId).find((x) => x.section.id === s.id)?.passageIds.at(-1);
+              if (id) requestAnimationFrame(() => montrer(id));
+              dire("Écrivez : ce paragraphe et ceux que vous ajouterez à sa suite appartiennent à cette section.");
+            }, signaler),
+          }, "Écrire moi-même"),
           premier && h("button", { class: "lien", onclick: () => montrer(premier) }, "Voir dans le texte"),
           h("button", { class: "lien", onclick: () => insererSection(livre, chapitreId, s.id) }, "Insérer une section après"),
+          sections.length > 1 && h("button", { class: "lien", disabled: rang === 0, "aria-label": `Monter la section ${numero}`, onclick: () => deplacer(s.id, rang - 1) }, "Monter"),
+          sections.length > 1 && h("button", { class: "lien", disabled: rang === sections.length - 1, "aria-label": `Descendre la section ${numero}`, onclick: () => deplacer(s.id, rang + 1) }, "Descendre"),
           h("button", { class: "lien danger", onclick: () => supprimerSection(livre, chapitreId, s, redigee) }, "Supprimer la section")),
       ));
+      return li;
     })),
     h("p", { class: "actions" },
       h("button", { class: plan ? "discret" : "", onclick: demander }, plan ? "Proposer un autre plan détaillé" : "Proposer un plan détaillé"),
