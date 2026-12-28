@@ -17,12 +17,37 @@ function telecharger(contenu, nom) {
 
 const nomFichier = (/** @type {Livre} */ livre) => livre.projet.titre.replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 100) || "livre";
 
-/** Copie de secours, sans dépendre du serveur. @param {Livre} livre */
-export function exporterTexte(livre) {
+/**
+ * Le livre en texte brut. Entre deux sections : leur nom si l'auteur le demande, « *** » sinon.
+ * @param {Livre} livre @param {{ sections?: boolean }} [options]
+ */
+export function texteDuLivre(livre, options = {}) {
+  return livre.chapitres.map((c) => {
+    const sections = livre.projet.plansDetailles?.[c.id]?.sections ?? [];
+    /** @type {Map<string, number>} */
+    const de = new Map();
+    sections.forEach((s, i) => (s.passageIds ?? []).forEach((id) => de.set(id, i)));
+    /** @type {number | undefined} */
+    let courante;
+    const blocs = [`# ${c.titre}`];
+    if (c.citation?.trim()) blocs.push(`> ${c.citation.trim().replace(/\n/g, "\n> ")}${c.citationAuteur?.trim() ? `\n> — ${c.citationAuteur.trim()}` : ""}`);
+    livre.moteur.passagesDuChapitre(livre.id, c.id).filter((p) => p.texte.trim()).forEach((p, rang) => {
+      const section = de.get(p.id);
+      if (section !== undefined && section !== courante) {
+        if (options.sections) blocs.push(`## ${section + 1}. ${sections[section]?.titre ?? ""}`.trim());
+        else if (rang > 0) blocs.push(SEPARATEUR);
+        courante = section;
+      }
+      blocs.push(p.texte);
+    });
+    return blocs.join("\n\n");
+  }).join("\n\n\n");
+}
+
+/** Copie de secours, sans dépendre du serveur. @param {Livre} livre @param {{ sections?: boolean }} [options] */
+export function exporterTexte(livre, options = {}) {
   livre.vider();
-  const texte = livre.chapitres
-    .map((c) => [`# ${c.titre}`, ...livre.moteur.passagesDuChapitre(livre.id, c.id).map((p) => p.texte)].join("\n\n"))
-    .join("\n\n\n");
+  const texte = texteDuLivre(livre, options);
   telecharger(new Blob([texte], { type: "text/plain;charset=utf-8" }), `${nomFichier(livre)}.txt`);
 }
 
