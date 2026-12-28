@@ -24,3 +24,36 @@ export function debutsDeSection(sections, ids) {
 }
 
 export const SEPARATEUR = "***";
+
+/**
+ * Déplace une section, avec son texte. Les paragraphes qui suivaient une section sans lui être rattachés la suivent
+ * et lui sont rattachés ; le texte placé avant la première section reste en tête.
+ * @template {{ id: string, passageIds?: string[] }} S
+ * @param {S[]} sections @param {string[]} ids les paragraphes du chapitre, dans l'ordre
+ * @param {string} sectionId @param {number} versRang le rang d'arrivée, de 0 à sections.length - 1
+ * @returns {{ sections: S[], ordre: string[] } | null} null si rien ne bouge
+ */
+export function deplacerSection(sections, ids, sectionId, versRang) {
+  const depart = sections.findIndex((s) => s.id === sectionId);
+  const arrivee = Math.max(0, Math.min(sections.length - 1, versRang));
+  if (depart < 0 || depart === arrivee) return null;
+  /** @type {Map<string, string>} */
+  const de = new Map();
+  for (const s of sections) for (const id of s.passageIds ?? []) de.set(id, s.id);
+  /** @type {Map<string, string[]>} */
+  const groupes = new Map(sections.map((s) => [s.id, []]));
+  /** @type {string[]} */
+  const enTete = [];
+  /** @type {string | undefined} */
+  let courante;
+  for (const id of ids) {
+    courante = de.get(id) ?? courante;
+    (courante === undefined ? enTete : groupes.get(courante) ?? enTete).push(id);
+  }
+  const rangees = [...sections];
+  rangees.splice(arrivee, 0, .../** @type {S[]} */ (rangees.splice(depart, 1)));
+  return {
+    sections: rangees.map((s) => ({ ...s, passageIds: groupes.get(s.id) ?? [] })),
+    ordre: [...enTete, ...rangees.flatMap((s) => groupes.get(s.id) ?? [])],
+  };
+}

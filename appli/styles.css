@@ -676,3 +676,8 @@ body.en-concentration[data-teinte="contraste"] { --ba-paper: #FFFFFF; --ba-surfa
 .feuille .epigraphe footer { font-style: normal; font-size: .9375rem; color: var(--ba-muted); }
 .atelier.concentration .epigraphe button { display: none; }
 .manuscrit .separateur-section { text-align: center; letter-spacing: .5em; margin: 1.2em 0; color: var(--ba-muted); user-select: none; }
+/* Déplacer une section : poignée à saisir, trait à l'endroit du dépôt. */
+.sections-detaillees .poignee { cursor: grab; color: var(--ba-muted); padding: 4px 2px; font-size: 1.125rem; line-height: 1; touch-action: none; }
+.sections-detaillees > li.saisie { opacity: .5; }
+.sections-detaillees > li.depot-avant { box-shadow: 0 -3px 0 var(--ba-action); }
+.sections-detaillees > li.depot-apres { box-shadow: 0 3px 0 var(--ba-action); }

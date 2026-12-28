@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { debutsDeSection } from "../appli/livre/sections.js";
+import { debutsDeSection, deplacerSection } from "../appli/livre/sections.js";
 
 test("« *** » sépare les sections, jamais avant le premier paragraphe ni à l'intérieur d'une section", () => {
   const sections = [{ passageIds: ["a", "b"] }, { passageIds: ["d"] }, {}, { passageIds: ["f"] }];
@@ -8,4 +8,17 @@ test("« *** » sépare les sections, jamais avant le premier paragraphe ni à l
   // Du texte avant la première section en est séparé.
   assert.deepEqual([...debutsDeSection(sections, ["x", "a", "b"])], ["a"]);
   assert.deepEqual([...debutsDeSection(undefined, ["a", "b"])], []);
+});
+
+test("une section se déplace avec son texte, paragraphes non rattachés compris", () => {
+  const sections = [{ id: "s1", passageIds: ["a"] }, { id: "s2", passageIds: ["c"] }, { id: "s3", passageIds: [] }, { id: "s4", passageIds: ["e"] }];
+  const ids = ["x", "a", "b", "c", "d", "e"];
+  const r = deplacerSection(sections, ids, "s4", 0);
+  assert.deepEqual(r?.ordre, ["x", "e", "a", "b", "c", "d"]);
+  assert.deepEqual(r?.sections.map((s) => [s.id, s.passageIds]), [["s4", ["e"]], ["s1", ["a", "b"]], ["s2", ["c", "d"]], ["s3", []]]);
+  assert.deepEqual(deplacerSection(sections, ids, "s1", 1)?.ordre, ["x", "c", "d", "a", "b", "e"]);
+  // Une section sans texte se range aussi ; sur place ou inconnue, rien ne bouge.
+  assert.deepEqual(deplacerSection(sections, ids, "s3", 0)?.ordre, ids);
+  assert.equal(deplacerSection(sections, ids, "s2", 1), null);
+  assert.equal(deplacerSection(sections, ids, "zz", 0), null);
 });

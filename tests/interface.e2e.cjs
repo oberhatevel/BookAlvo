@@ -1281,6 +1281,41 @@ mkdirSync(DOSSIER, { recursive: true });
     await lancer();
     await dialogue.getByText(/Le chapitre tient son objectif|chapitres? révisés?/).first().waitFor();
     await page.keyboard.press("Escape");
+    // Sections : déplacement avec le texte (boutons puis glisser-déposer), et rédaction à la main.
+    etape("sections : déplacer avec le texte, écrire à la main");
+    await page.locator(".onglets").getByRole("link", { name: "Écrire" }).click();
+    await page.locator(".menu").getByRole("link", { name: /Le départ/ }).click();
+    await page.getByRole("tab", { name: "Rédiger" }).click();
+    const titresSections = () => page.locator(".sections-detaillees summary > span:not(.poignee):not(.pastille-section)").allInnerTexts();
+    const texteColore = () => editeur.locator(".de-section").allInnerTexts();
+    const [avantTitres, avantTexte] = [await titresSections(), await texteColore()];
+    assert.equal(avantTitres.length, 2);
+    // Une section rédigée est repliée : on l'ouvre pour atteindre ses boutons.
+    await page.locator(".sections-detaillees > li").nth(0).locator("summary").click();
+    await bouton("Descendre la section 1").click();
+    await page.getByText(/déplacée en position 2, avec son texte/).first().waitFor();
+    assert.match((await titresSections())[0], /Bascule/);
+    assert.deepEqual(await texteColore(), [...avantTexte].reverse(), "le texte suit sa section");
+    // Glisser la seconde section au-dessus de la première remet l'ordre d'origine.
+    const lignes = page.locator(".sections-detaillees > li");
+    const boite = await lignes.nth(0).boundingBox();
+    await lignes.nth(1).locator(".poignee").hover();
+    await page.mouse.down();
+    await page.mouse.move(boite.x + boite.width / 2, boite.y + 6, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForFunction((attendu) => document.querySelector(".sections-detaillees summary > span:not(.poignee):not(.pastille-section)")?.textContent === attendu, avantTitres[0]);
+    assert.deepEqual(await texteColore(), avantTexte);
+    await capture("7g-sections");
+    // Une section ajoutée s'écrit à la main : le curseur se pose dans un paragraphe à sa couleur.
+    await bouton("Ajouter une section").click();
+    await dialogue.getByLabel("Titre de la section").fill("Écrite à la main");
+    await bouton("Ajouter la section").click();
+    await bouton("Écrire moi-même la section 3").click();
+    await page.waitForFunction(() => document.activeElement?.closest(".manuscrit"));
+    await page.keyboard.type("Texte tapé par l'auteur.");
+    await editeur.locator(".de-section", { hasText: "Texte tapé par l'auteur." }).waitFor();
+    assert.equal(await editeur.locator(".separateur-section").count(), 3);
+    await enregistre();
     await page.getByRole("link", { name: "BookAlvo" }).click();
     await page.getByText("Les marées d'Orne").waitFor();
     await capture("8-bibliotheque");
