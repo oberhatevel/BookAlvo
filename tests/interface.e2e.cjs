@@ -1316,6 +1316,18 @@ mkdirSync(DOSSIER, { recursive: true });
     await editeur.locator(".de-section", { hasText: "Texte tapé par l'auteur." }).waitFor();
     assert.equal(await editeur.locator(".separateur-section").count(), 3);
     await enregistre();
+    // Fichier texte : « *** » entre les sections, ou leur nom si l'auteur le demande.
+    const fichierTexte = async (avecNoms) => {
+      await bouton("Exporter").click();
+      if (avecNoms) await dialogue.getByLabel(/Fichier texte : écrire le nom des sections/).check();
+      const [t] = await Promise.all([page.waitForEvent("download"), bouton("Créer un fichier texte").click()]);
+      return require("node:fs").readFileSync(await t.path(), "utf8");
+    };
+    const sansNoms = await fichierTexte(false);
+    assert.match(sansNoms, /^# Le départ\n\n> Le vent se lève\.\n> — Auteur de démonstration\n\n/);
+    assert.equal(sansNoms.split("\n\n***\n\n").length, 4, "trois séparateurs dans le premier chapitre");
+    const avecNoms = await fichierTexte(true);
+    assert.ok(!avecNoms.includes("***") && avecNoms.includes("\n\n## 3. Écrite à la main\n\nTexte tapé par l'auteur."), avecNoms.slice(0, 400));
     await page.getByRole("link", { name: "BookAlvo" }).click();
     await page.getByText("Les marées d'Orne").waitFor();
     await capture("8-bibliotheque");

@@ -396,6 +396,7 @@ function exporter(livre) {
     const cles = /** @type {(keyof typeof e)[]} */ (Object.keys(e));
     if (cles.some((c) => (e[c] ?? null) !== (livre.projet.edition?.[c] ?? (c === "papier" ? 0.0572 : c === "fondPerdu" ? 3 : null)))) await livre.modifierProjet({ edition: e });
   };
+  const nomsDeSections = h("input", { type: "checkbox" });
   ouvrirDialogue({ titre: "Exporter le livre" }, (fermer) => [
     (fermerExport = fermer, null),
     h("p", null, `${livre.projet.titre} · ${pluriel(livre.chapitres.length, "chapitre")} · ${pluriel(mots, "mot")}, dans leur état actuel.`),
@@ -407,8 +408,9 @@ function exporter(livre) {
           fermer();
         }, signaler),
       }, "Créer le document Word"),
-      h("button", { class: "discret", onclick: () => { exporterTexte(livre); fermer(); } }, "Créer un fichier texte"),
+      h("button", { class: "discret", onclick: () => { exporterTexte(livre, { sections: nomsDeSections.checked }); fermer(); } }, "Créer un fichier texte"),
     ),
+    h("label", { class: "interrupteur" }, nomsDeSections, h("span", null, "Fichier texte : écrire le nom des sections", h("small", null, "À la place de « *** », chaque section du plan détaillé est précédée de son numéro et de son titre."))),
     h("h3", null, "Livre numérique et PDF"),
     auteur, couverture, format, publication,
     h("div", { class: "actions" },
