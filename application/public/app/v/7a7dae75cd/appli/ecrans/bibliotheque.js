@@ -1,5 +1,6 @@
 // Liste des livres : créer, reprendre, archiver, supprimer.
 /** @import { Profil, ResumeProjet } from "../types.d.ts" */
+import { installable, installer, surInstallable } from "../noyau/installation.js";
 import { boutonTheme } from "../noyau/theme.js";
 import { api } from "../api.js";
 import { champ, date, formulaire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js";
@@ -20,6 +21,13 @@ export function bibliotheque({ profil }) {
   let projets;
   let archives = false;
   const page = h("main", { class: "page" });
+  // Proposée seulement quand le navigateur accepte l'installation ; elle disparaît une fois faite.
+  const zoneInstallation = h("div", { class: "installation" });
+  const proposer = () => remplir(zoneInstallation, installable() && [
+    h("p", null, h("strong", null, "Installer BookAlvo sur cet appareil"), " : une icône, une fenêtre à part, et l'application s'ouvre même sans connexion."),
+    h("button", { class: "discret", onclick: () => void installer() }, "Installer l'application")]);
+  proposer();
+  const oublier = surInstallable(() => (zoneInstallation.isConnected ? proposer() : oublier()));
   const charger = () => api("GET", "projets").then((/** @type {ResumeProjet[]} */ liste) => { projets = liste; rendre(); }, signaler);
 
   const creer = () => ouvrirDialogue({ titre: "Créer un livre" }, (fermer) =>
@@ -63,6 +71,7 @@ export function bibliotheque({ profil }) {
     const nbArchives = projets?.filter((p) => p.archiveLe).length ?? 0;
     remplir(page,
       h("div", { class: "entete" }, h("h1", null, archives ? "Livres archivés" : "Vos livres"), h("button", { onclick: creer }, "Créer un livre")),
+      zoneInstallation,
       projets && !visibles.length && h("div", { class: "vide" },
         h("p", null, archives ? "Aucun livre archivé." : "Aucun livre pour l'instant. Partez d'une idée, de vos documents ou d'un manuscrit existant.")),
       h("ul", { class: "livres" }, visibles.map((p, i) =>

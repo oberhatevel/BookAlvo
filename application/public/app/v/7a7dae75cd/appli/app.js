@@ -7,6 +7,7 @@ import { bibliotheque } from "./ecrans/bibliotheque.js";
 import { compte } from "./ecrans/compte.js";
 import { ecranLivre } from "./ecrans/livre.js";
 import { h, remplir } from "./noyau/dom.js";
+import { preparerHorsLigne } from "./noyau/installation.js";
 import { chemin, naviguer, surNavigation } from "./noyau/routeur.js";
 
 const racine = document.getElementById("racine") ?? document.body;
@@ -67,5 +68,25 @@ function quitter() {
   naviguer("/");
 }
 
+/** Sans réseau, l'application s'ouvre quand même : elle dit ce qui attend, et repart seule au retour de la connexion. */
+function horsConnexion() {
+  const reessayer = () => {
+    window.removeEventListener("online", reessayer);
+    remplir(racine, h("p", { class: "attente" }, "Ouverture…"));
+    demarrer();
+  };
+  window.addEventListener("online", reessayer);
+  remplir(racine, h("main", { class: "page hors-connexion" },
+    h("h1", null, "Vous êtes hors connexion"),
+    h("p", null, "BookAlvo est ouvert, mais vos livres sont gardés en ligne : ils s'afficheront dès le retour du réseau, sans rien faire."),
+    h("p", null, "Le texte que vous avez tapé pendant une coupure est conservé sur cet appareil. Il sera envoyé à la réouverture du livre."),
+    h("p", { class: "actions" }, h("button", { onclick: reessayer }, "Réessayer"))));
+}
+
+function demarrer() {
+  actualiser().then(afficher, (/** @type {Error} */ e) => (e instanceof ErreurApi && e.statut === 0 ? horsConnexion() : remplir(racine, h("p", { class: "attente" }, e.message))));
+}
+
 surNavigation(afficher);
-actualiser().then(afficher, (/** @type {Error} */ e) => remplir(racine, h("p", { class: "attente" }, e.message)));
+preparerHorsLigne();
+demarrer();

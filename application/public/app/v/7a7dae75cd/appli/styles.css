@@ -681,3 +681,8 @@ body.en-concentration[data-teinte="contraste"] { --ba-paper: #FFFFFF; --ba-surfa
 .sections-detaillees > li.saisie { opacity: .5; }
 .sections-detaillees > li.depot-avant { box-shadow: 0 -3px 0 var(--ba-action); }
 .sections-detaillees > li.depot-apres { box-shadow: 0 3px 0 var(--ba-action); }
+/* Installation de l'application, et écran affiché sans réseau. */
+.installation:empty { display: none; }
+.installation { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; margin-bottom: 16px; border: 1px solid var(--ba-line); border-radius: var(--ba-radius); background: var(--ba-surface); }
+.installation p { margin: 0; flex: 1 1 16rem; }
+.hors-connexion { max-width: 36rem; }
