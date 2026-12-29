@@ -1,0 +1,46 @@
+// Service worker de BookAlvo, écrit par appli/assembler.py : l'application s'ouvre sans réseau après une première visite.
+// Il ne garde que les fichiers de l'application. Les livres, le compte et l'IA passent toujours par le réseau.
+const VERSION = "{{v}}";
+const BASE = "{{base}}";
+const CACHE = `bookalvo-${VERSION}`;
+const FICHIERS = {{fichiers}};
+
+self.addEventListener("install", (evenement) => evenement.waitUntil((async () => {
+  const cache = await caches.open(CACHE);
+  // La page d'entrée gardée doit désigner cette version : pendant une mise en ligne, mieux vaut échouer et réessayer plus tard.
+  const entree = await fetch(BASE, { cache: "reload", credentials: "same-origin" });
+  const page = entree.ok ? await entree.clone().text() : "";
+  if (!page.includes(`v/${VERSION}/`)) throw new Error("La page d'entrée n'est pas encore à cette version.");
+  await cache.put(BASE, entree);
+  await cache.addAll(FICHIERS.map((f) => new Request(BASE + f, { cache: "reload" })));
+  await self.skipWaiting();
+})()));
+
+self.addEventListener("activate", (evenement) => evenement.waitUntil((async () => {
+  for (const nom of await caches.keys()) if (nom.startsWith("bookalvo-") && nom !== CACHE) await caches.delete(nom);
+  await self.clients.claim();
+})()));
+
+self.addEventListener("fetch", (evenement) => {
+  const requete = evenement.request;
+  if (requete.method !== "GET") return;
+  const adresse = new URL(requete.url);
+  if (adresse.origin !== self.location.origin || !adresse.pathname.startsWith(BASE)) return;
+  // Une page : le réseau d'abord, pour recevoir les mises à jour ; sans réponse en cinq secondes, la page gardée.
+  if (requete.mode === "navigate") {
+    evenement.respondWith((async () => {
+      const gardee = await caches.match(BASE, { cacheName: CACHE });
+      if (!gardee) return fetch(requete);
+      try {
+        return await Promise.race([fetch(requete), new Promise((_, refus) => setTimeout(() => refus(new Error("délai")), 5000))]);
+      } catch {
+        return gardee;
+      }
+    })());
+    return;
+  }
+  // Un fichier de l'application : son adresse change avec son contenu, la copie gardée est donc toujours bonne.
+  if (adresse.pathname.startsWith(`${BASE}v/`) || adresse.pathname.startsWith(`${BASE}icones/`)) {
+    evenement.respondWith(caches.match(requete).then((garde) => garde ?? fetch(requete)));
+  }
+});

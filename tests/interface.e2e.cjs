@@ -1392,6 +1392,25 @@ mkdirSync(DOSSIER, { recursive: true });
     assert.equal(await page.evaluate(() => document.activeElement.textContent), "Exporter");
     assert.deepEqual(erreurs, []);
 
+    // Application installable, qui s'ouvre sans réseau : manifeste, icônes, puis rechargement hors connexion.
+    etape("hors connexion : l'application s'ouvre, annonce l'attente, repart au retour du réseau");
+    const manifeste = await page.evaluate(async () => {
+      const m = await (await fetch(document.querySelector("link[rel=manifest]").href)).json();
+      const icones = await Promise.all(m.icons.map(async (i) => (await fetch(new URL(i.src, document.baseURI))).headers.get("content-type")));
+      return { nom: m.name, affichage: m.display, depart: m.start_url, icones };
+    });
+    assert.deepEqual(manifeste, { nom: "BookAlvo", affichage: "standalone", depart: "/app/", icones: ["image/png", "image/png", "image/png"] });
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await contexte.setOffline(true);
+    await page.reload();
+    await page.getByRole("heading", { name: "Vous êtes hors connexion" }).waitFor();
+    assert.ok(await page.evaluate(() => getComputedStyle(document.body).fontFamily.length > 0 && document.styleSheets.length >= 2), "les styles viennent du cache");
+    await capture("13-hors-connexion");
+    await contexte.setOffline(false);
+    await bouton("Réessayer").click().catch(() => {});
+    await page.getByRole("link", { name: "Écrire" }).first().waitFor();
+
     const profil = await page.evaluate(async () => {
       const jeton = decodeURIComponent(/XSRF-TOKEN=([^;]*)/.exec(document.cookie)[1]);
       return (await fetch("/api/moi", { method: "DELETE", headers: { "X-XSRF-TOKEN": jeton, "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ password: "mot-de-passe-de-test" }) })).status;

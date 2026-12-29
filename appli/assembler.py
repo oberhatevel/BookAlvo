@@ -9,7 +9,7 @@ vers la nouvelle version. Sans cela, un navigateur pouvait recevoir un mélange 
 
 Le dossier v/<version>/ reproduit le dépôt (appli/, src/, charte/) : les imports relatifs restent valables.
 """
-import argparse, hashlib, shutil
+import argparse, hashlib, json, shutil
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -45,6 +45,21 @@ def assembler(sortie: Path, base: str) -> None:
         cible.write_bytes(f.read_bytes())
     page = (RACINE / 'appli' / 'index.html').read_text(encoding='utf8').replace('{{base}}', base).replace('{{v}}', v)
     (sortie / 'index.html').write_text(page, encoding='utf8')
+
+    # Hors connexion et installation : icônes à adresse fixe, manifeste, et service worker qui garde cette version.
+    icones = sorted((RACINE / 'appli' / 'icones').glob('*.png'))
+    (sortie / 'icones').mkdir()
+    for f in icones:
+        (sortie / 'icones' / f.name).write_bytes(f.read_bytes())
+    icone = lambda nom, taille, usage: {'src': f'icones/{nom}.png', 'sizes': f'{taille}x{taille}', 'type': 'image/png', 'purpose': usage}
+    (sortie / 'manifest.webmanifest').write_text(json.dumps({
+        'name': 'BookAlvo', 'short_name': 'BookAlvo', 'description': 'Écrire un livre, de l\'idée au manuscrit.', 'lang': 'fr',
+        'id': base, 'start_url': base, 'scope': base, 'display': 'standalone', 'background_color': '#FAF9F5', 'theme_color': '#151F31',
+        'icons': [icone('icone-192', 192, 'any'), icone('icone-512', 512, 'any'), icone('icone-masquable-512', 512, 'maskable')],
+    }, ensure_ascii=False, indent=1) + '\n', encoding='utf8')
+    gardes = [f'v/{v}/{nom}' for nom in sorted(sources)] + [f'icones/{f.name}' for f in icones]
+    service = (RACINE / 'appli' / 'sw.gabarit').read_text(encoding='utf8')
+    (sortie / 'sw.js').write_text(service.replace('{{base}}', base).replace('{{v}}', v).replace('{{fichiers}}', json.dumps(gardes)), encoding='utf8')
     print(f'Application assemblée : {len(sources) + 1} fichiers, version {v}, adresse {base}')
 
 

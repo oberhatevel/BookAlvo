@@ -14,6 +14,8 @@ from pathlib import Path
 
 MANIFESTE = '.manifeste-deploiement'
 ENTREE = 'application/public/app/index.html'
+# Le service worker part après la page d'entrée : il ne s'installe que si elle désigne déjà sa version.
+SERVICE = 'application/public/app/sw.js'
 VERSIONS = '/public/app/v/'
 SURSIS = 'retire-a-la-prochaine-mise-en-ligne'
 # Secret ou variable du dépôt -> ligne de application/.env. Les quatre premiers et SECRET_SITE sont obligatoires.
@@ -203,10 +205,16 @@ def main() -> None:
         bascule = entree.exists()
         if bascule:
             entree.rename(travail / 'entree.html')
-        if [n for n in a_envoyer if n != ENTREE]:
+        service = envoi / SERVICE
+        suit = service.exists()
+        if suit:
+            service.rename(travail / 'sw.js')
+        if [n for n in a_envoyer if n not in (ENTREE, SERVICE)]:
             commandes.append(f'mirror -R --transfer-all --parallel=8 --no-perms {cite(str(envoi))} {cite(dossier)}')
         if bascule:
             commandes.append(f'put {cite(str(travail / "entree.html"))} -o {cite(f"{dossier}/{ENTREE}")}')
+        if suit:
+            commandes.append(f'put {cite(str(travail / "sw.js"))} -o {cite(f"{dossier}/{SERVICE}")}')
         commandes += [f'rm -f {" ".join(cite(f"{dossier}/{nom}") for nom in a_retirer[i:i + 50])}' for i in range(0, len(a_retirer), 50)]
         # Le manifeste part en dernier : une mise en ligne interrompue est reprise à la suivante.
         commandes.append(f'put {cite(str(travail / MANIFESTE))} -o {cite(f"{dossier}/{MANIFESTE}")}')
