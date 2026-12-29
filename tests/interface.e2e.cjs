@@ -1393,7 +1393,7 @@ mkdirSync(DOSSIER, { recursive: true });
     assert.deepEqual(erreurs, []);
 
     // Application installable, qui s'ouvre sans réseau : manifeste, icônes, puis rechargement hors connexion.
-    etape("hors connexion : l'application s'ouvre, annonce l'attente, repart au retour du réseau");
+    etape("hors connexion : livre ouvert et modifié depuis l'appareil, liste gardée, envoi au retour du réseau");
     const manifeste = await page.evaluate(async () => {
       const m = await (await fetch(document.querySelector("link[rel=manifest]").href)).json();
       const icones = await Promise.all(m.icons.map(async (i) => (await fetch(new URL(i.src, document.baseURI))).headers.get("content-type")));
@@ -1402,14 +1402,53 @@ mkdirSync(DOSSIER, { recursive: true });
     assert.deepEqual(manifeste, { nom: "BookAlvo", affichage: "standalone", depart: "/app/", icones: ["image/png", "image/png", "image/png"] });
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    // Sans réseau : le livre s'ouvre depuis la copie de l'appareil, le texte et la bible se modifient.
+    await page.goto(`${BASE}/app/`);
+    await page.getByRole("link", { name: "Les marées d'Orne" }).click();
+    await page.locator(".onglets").getByRole("link", { name: "Bible" }).waitFor();
+    await contexte.setOffline(true);
+    await page.reload();
+    await page.locator(".copie-locale").waitFor();
+    const idLivre = /livre\/([0-9a-f-]+)/.exec(page.url())[1];
+    await page.locator(".onglets").getByRole("link", { name: "Écrire" }).click();
+    await editeur.click();
+    await page.keyboard.press("Control+End");
+    await page.keyboard.type(" Phrase écrite sans réseau.");
+    await page.locator(".onglets").getByRole("link", { name: "Bible" }).click();
+    await bouton("Nouveau personnage").click();
+    await dialogue.getByLabel("Prénom").fill("Horsligne");
+    await bouton("Enregistrer la fiche").click();
+    await page.getByText("Horsligne").first().waitFor();
+    await page.waitForTimeout(900);
+    // Fermer puis rouvrir, toujours sans réseau : rien n'est perdu.
+    await page.reload();
+    await page.locator(".copie-locale").waitFor();
+    await page.getByText("Horsligne").first().waitFor();
+    await page.locator(".onglets").getByRole("link", { name: "Écrire" }).click();
+    await editeur.getByText("Phrase écrite sans réseau.").waitFor();
+    await capture("13-hors-connexion-livre");
+    // La liste des livres vient elle aussi de l'appareil.
+    await page.goto(`${BASE}/app/`);
+    await page.getByText(/Hors connexion : cette liste vient de cet appareil/).waitFor();
+    await page.getByText(/Gardé sur cet appareil/).first().waitFor();
+    await capture("13-hors-connexion-liste");
+    // Retour du réseau : tout part, texte et fiche.
+    await page.goto(`${BASE}/app/livre/${idLivre}/ecrire`);
+    await editeur.getByText("Phrase écrite sans réseau.").waitFor();
+    await contexte.setOffline(false);
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await enregistre();
+    assert.equal(await page.locator(".copie-locale").isVisible(), false);
+    const surServeur = await page.evaluate(async (id) => JSON.stringify(await (await fetch(`/api/projets/${id}`, { headers: { Accept: "application/json" } })).json()), idLivre);
+    assert.ok(surServeur.includes("Phrase écrite sans réseau.") && surServeur.includes("Horsligne"), "le serveur a reçu le texte et la fiche");
+    // Sans copie ni session gardée, l'application dit simplement qu'elle attend le réseau.
+    await page.evaluate(() => new Promise((fin) => { const d = indexedDB.deleteDatabase("bookalvo-copies"); d.onsuccess = d.onerror = d.onblocked = () => fin(null); }));
     await contexte.setOffline(true);
     await page.reload();
     await page.getByRole("heading", { name: "Vous êtes hors connexion" }).waitFor();
-    assert.ok(await page.evaluate(() => getComputedStyle(document.body).fontFamily.length > 0 && document.styleSheets.length >= 2), "les styles viennent du cache");
-    await capture("13-hors-connexion");
     await contexte.setOffline(false);
     await bouton("Réessayer").click().catch(() => {});
-    await page.getByRole("link", { name: "Écrire" }).first().waitFor();
+    await page.locator(".onglets").getByRole("link", { name: "Écrire" }).waitFor();
 
     const profil = await page.evaluate(async () => {
       const jeton = decodeURIComponent(/XSRF-TOKEN=([^;]*)/.exec(document.cookie)[1]);

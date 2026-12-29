@@ -3,7 +3,9 @@
 /** @import { Bloc, Brouillon, Chapitre, EtatServeur, Lot, ResumeProjet, Sauvegarde, SourceLivre, TypeObjet } from "../types.d.ts" */
 import { ModeDocumentaire, ModeFiction, Moteur } from "../../src/index.js";
 import { api, ErreurApi } from "../api.js";
+import { canonique } from "../editeur/reconcilier.js";
 import { garder, lire, oublier, reserver } from "./brouillon.js";
+import { cleLivre, garderCopie, lireCopie } from "./copies.js";
 
 /** @typedef {Record<TypeObjet, Map<string, string>>} Photo */
 
@@ -15,6 +17,8 @@ const CARACTERES_MAX = 1_500_000;
 const DELAI = 3000;
 /** Délai avant de garder les dernières frappes sur l'appareil. */
 const DELAI_BROUILLON = 500;
+/** Champs du livre qui peuvent attendre le réseau : le serveur les garde tels qu'ils sont envoyés. */
+const CHAMPS_LOCAUX = new Set(["titre", "brief", "blocNotes", "personnages", "plansDetailles", "intensites", "interactions", "dictionnaire", "edition"]);
 
 export class Livre {
   /** @type {Moteur} */
@@ -49,6 +53,12 @@ export class Livre {
   #minuteurBrouillon;
   /** Rend le brouillon aux autres onglets. @type {(() => void) | undefined} */
   #liberer;
+  /** Ouvert sans réseau, depuis la copie gardée sur l'appareil à cette date. @type {number | undefined} */
+  depuisCopie;
+  /** Champs du livre modifiés sans réseau, à envoyer. @type {NonNullable<Brouillon["projet"]> | undefined} */
+  #champs;
+  /** Le livre tel que le serveur le connaît, sans les champs en attente. @type {ResumeProjet} */
+  #projetServeur;
 
   /** @type {Photo} */
   #photo;
@@ -76,13 +86,28 @@ export class Livre {
     // Rouvrir aussitôt un livre quitté : on attend la fin de son enregistrement.
     await Livre.#fermetures.get(id);
     /** @type {EtatServeur} */
-    const etat = await api("GET", `projets/${id}`);
+    let etat;
+    /** @type {number | undefined} */
+    let depuisCopie;
+    try {
+      etat = await api("GET", `projets/${id}`);
+      void garderCopie(cleLivre(id), JSON.stringify(etat));
+    } catch (e) {
+      // Sans réseau : la copie gardée sur l'appareil, si ce livre y a déjà été chargé.
+      if (!(e instanceof ErreurApi) || e.statut !== 0) throw e;
+      /** @type {{ valeur: EtatServeur, date: number } | undefined} */
+      const copie = await lireCopie(cleLivre(id));
+      if (!copie) throw new ErreurApi(0, "Vous êtes hors connexion et ce livre n'a pas encore été chargé sur cet appareil. Il s'ouvrira au retour du réseau.");
+      etat = copie.valeur;
+      depuisCopie = copie.date;
+    }
     // Un autre onglet ouvert sur ce livre garde la main sur son brouillon.
     const liberer = await reserver(id);
     const brouillon = liberer && (await lire(id));
-    const nombre = brouillon ? [...Object.values(brouillon.objets), ...Object.values(brouillon.supprimes)].reduce((n, l) => n + l.length, 0) : 0;
+    const nombre = brouillon ? [...Object.values(brouillon.objets), ...Object.values(brouillon.supprimes)].reduce((n, l) => n + l.length, 0) + Object.keys(brouillon.projet?.valeurs ?? {}).length : 0;
     const avec = (/** @type {Livre} */ livre) => {
       livre.#liberer = liberer;
+      livre.depuisCopie = depuisCopie;
       return livre;
     };
     if (!brouillon || !nombre) return avec(new Livre(etat));
@@ -94,6 +119,10 @@ export class Livre {
     // La photo reste celle du serveur : tout le brouillon part au prochain envoi.
     const photo = new Livre(structuredClone(etat)).#photo;
     const livre = new Livre(fusionner(etat, brouillon, ajour), photo);
+    if (brouillon.projet && Object.keys(brouillon.projet.valeurs).length) {
+      livre.#champs = brouillon.projet;
+      livre.projet = /** @type {ResumeProjet} */ ({ ...livre.projet, ...structuredClone(brouillon.projet.valeurs) });
+    }
     livre.retrouve = { date: brouillon.date, nombre };
     livre.change();
     return avec(livre);
@@ -103,6 +132,7 @@ export class Livre {
   constructor(etat, photo) {
     this.moteur = new Moteur({ documentaire: this.documentaire, fiction: new ModeFiction() });
     this.projet = etat.projet;
+    this.#projetServeur = etat.projet;
     this.chapitres = etat.chapitres;
     this.sources = etat.sources;
     this.#revision = etat.projet.revision;
@@ -148,7 +178,7 @@ export class Livre {
     this.vider();
     const contenu = this.#contenu();
     /** @type {Brouillon} */
-    const brouillon = { projetId: this.id, revision: this.#revision, date: Date.now(), objets: {}, supprimes: {} };
+    const brouillon = { projetId: this.id, revision: this.#revision, date: Date.now(), objets: {}, supprimes: {}, ...(this.#champs && { projet: this.#champs }) };
     for (const type of TYPES) {
       const presents = new Set(contenu[type].map((o) => o.id));
       const changes = contenu[type].filter((o) => this.#photo[type].get(o.id) !== JSON.stringify(o));
@@ -289,9 +319,67 @@ export class Livre {
 
   /** @param {Record<string, unknown>} champs */
   async modifierProjet(champs) {
-    this.projet = await api("PATCH", `projets/${this.id}`, champs);
-    this.contenu++;
-    this.#prevenir();
+    const locaux = Object.keys(champs).every((c) => CHAMPS_LOCAUX.has(c));
+    if (!this.#champs) {
+      try {
+        this.projet = this.#projetServeur = await api("PATCH", `projets/${this.id}`, champs);
+        this.#copier();
+        this.contenu++;
+        this.#prevenir();
+        return;
+      } catch (e) {
+        if (!(e instanceof ErreurApi) || e.statut !== 0 || !locaux) throw e;
+      }
+    } else if (!locaux) {
+      throw new ErreurApi(0, "Cette action attend le retour de la connexion.");
+    }
+    // Sans réseau : la modification s'applique ici, et part avec le reste dès que le serveur répond.
+    const attente = (this.#champs ??= { valeurs: {}, bases: {} });
+    const projet = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (this.projet));
+    for (const [champ, valeur] of Object.entries(structuredClone(champs))) {
+      attente.bases[champ] ??= canonique(projet[champ]);
+      attente.valeurs[champ] = valeur;
+      projet[champ] = structuredClone(valeur);
+    }
+    this.change();
+    this.garderBrouillon();
+  }
+
+  /** Envoie les champs du livre modifiés sans réseau, sauf si l'un d'eux a changé ailleurs entre-temps. */
+  async #envoyerChamps() {
+    const attente = this.#champs;
+    if (!attente) return;
+    /** @type {ResumeProjet[]} */
+    const liste = await api("GET", "projets");
+    const serveur = /** @type {Record<string, unknown> | undefined} */ (/** @type {unknown} */ (liste.find((p) => p.id === this.id)));
+    if (!serveur || Object.keys(attente.valeurs).some((c) => canonique(serveur[c]) !== attente.bases[c] && canonique(serveur[c]) !== canonique(attente.valeurs[c]))) {
+      throw new ErreurApi(409, "Le plan, la bible ou les notes de ce livre ont été modifiés ailleurs pendant que vous étiez hors connexion.", "conflit");
+    }
+    const envoyees = canonique(attente.valeurs);
+    /** @type {ResumeProjet} */
+    const projet = await api("PATCH", `projets/${this.id}`, attente.valeurs);
+    this.#projetServeur = projet;
+    // Une modification faite pendant l'envoi reste en attente, sur la base que le serveur vient de recevoir.
+    if (canonique(attente.valeurs) === envoyees) {
+      this.#champs = undefined;
+      this.projet = projet;
+    } else {
+      const recu = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (projet));
+      for (const c of Object.keys(attente.valeurs)) attente.bases[c] = canonique(recu[c]);
+    }
+    this.#copier();
+  }
+
+  /** Garde sur l'appareil le livre tel que le serveur le connaît : c'est lui qui s'ouvrira sans réseau. */
+  #copier() {
+    const contenu = this.#contenu();
+    const parties = TYPES.map((type) => {
+      const photo = this.#photo[type];
+      const presents = new Set(contenu[type].map((o) => o.id));
+      const jsons = [...contenu[type].flatMap((o) => photo.get(o.id) ?? []), ...[...photo].filter(([id]) => !presents.has(id)).map(([, json]) => json)];
+      return `${JSON.stringify(type)}:[${jsons.join(",")}]`;
+    });
+    void garderCopie(cleLivre(this.id), `{"projet":${JSON.stringify({ ...this.#projetServeur, revision: this.#revision })},${parties.join(",")}}`);
   }
 
   // --- Enregistrement ------------------------------------------------------
@@ -323,7 +411,13 @@ export class Livre {
   async #envoyer() {
     clearTimeout(this.#minuteur);
     if (this.sauvegarde.etat === "conflit") throw new Error(this.sauvegarde.message);
+    let recu = false;
     try {
+      if (this.#champs) {
+        this.#etat({ etat: "en_cours" });
+        await this.#envoyerChamps();
+        recu = true;
+      }
       while ((this.#lot ??= this.#preparer())) {
         this.#etat({ etat: "en_cours" });
         const lot = this.#lot;
@@ -333,8 +427,12 @@ export class Livre {
         for (const [type, id, json] of lot.envoyes) this.#photo[type].set(id, json);
         for (const [type, id] of lot.supprimes) this.#photo[type].delete(id);
         this.#lot = undefined;
+        this.#copier();
+        recu = true;
       }
-      this.#etat({ etat: "enregistre" });
+      // Le serveur a accepté un envoi fait sur cette base : la copie de l'appareil était donc à jour.
+      if (recu) this.depuisCopie = undefined;
+      this.#etat({ etat: this.#champs ? "en_attente" : "enregistre" });
     } catch (e) {
       const erreur = e instanceof ErreurApi ? e : new ErreurApi(-1, e instanceof Error ? e.message : String(e));
       if (erreur.passagere) {

@@ -225,6 +225,8 @@ export interface Brouillon {
   date: number;
   objets: Partial<Record<TypeObjet, { id: string }[]>>;
   supprimes: Partial<Record<TypeObjet, string[]>>;
+  /** Champs du livre (plan détaillé, bible, bloc-notes…) modifiés sans réseau, avec leur valeur d'avant pour repérer un changement fait ailleurs. */
+  projet?: { valeurs: Record<string, unknown>; bases: Record<string, string> };
 }
 
 export interface Lot {

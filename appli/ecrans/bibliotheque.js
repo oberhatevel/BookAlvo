@@ -1,10 +1,14 @@
 // Liste des livres : créer, reprendre, archiver, supprimer.
-/** @import { Profil, ResumeProjet } from "../types.d.ts" */
+/** @import { EtatServeur, Profil, ResumeProjet } from "../types.d.ts" */
+import { cleLivre, garderCopie, lireCopie, livresGardes } from "../livre/copies.js";
 import { installable, installer, surInstallable } from "../noyau/installation.js";
 import { boutonTheme } from "../noyau/theme.js";
-import { api } from "../api.js";
+import { api, ErreurApi } from "../api.js";
 import { champ, date, formulaire, h, ouvrirDialogue, pluriel, remplir, signaler } from "../noyau/dom.js";
 import { accueil, lien, naviguer } from "../noyau/routeur.js";
+
+/** Nombre de livres mis de côté d'avance pour le travail sans réseau. */
+const PREPARES_MAX = 12;
 
 /** Choix fait sur la page d'accueil du site. */
 function romanChoisi() {
@@ -28,7 +32,44 @@ export function bibliotheque({ profil }) {
     h("button", { class: "discret", onclick: () => void installer() }, "Installer l'application")]);
   proposer();
   const oublier = surInstallable(() => (zoneInstallation.isConnected ? proposer() : oublier()));
-  const charger = () => api("GET", "projets").then((/** @type {ResumeProjet[]} */ liste) => { projets = liste; rendre(); }, signaler);
+  /** Livres gardés sur cet appareil, et vrai si la liste affichée vient elle aussi de l'appareil. */
+  let gardes = new Set();
+  let horsLigne = false;
+  const charger = () => api("GET", "projets").then(async (/** @type {ResumeProjet[]} */ liste) => {
+    projets = liste;
+    horsLigne = false;
+    void garderCopie("liste", JSON.stringify(liste));
+    gardes = await livresGardes();
+    rendre();
+    void preparer(liste);
+  }, async (/** @type {ErreurApi} */ e) => {
+    /** @type {{ valeur: ResumeProjet[] } | undefined} */
+    const copie = e.statut === 0 ? await lireCopie("liste") : undefined;
+    if (!copie) return signaler(e);
+    projets = copie.valeur;
+    horsLigne = true;
+    gardes = await livresGardes();
+    rendre();
+    addEventListener("online", () => page.isConnected && void charger(), { once: true });
+  });
+
+  /** Met de côté, en arrière-plan, les livres pas encore gardés sur l'appareil ou dépassés : ils s'ouvriront sans réseau. */
+  const preparer = async (/** @type {ResumeProjet[]} */ liste) => {
+    if (/** @type {{ connection?: { saveData?: boolean } }} */ (navigator).connection?.saveData) return;
+    for (const p of liste.filter((x) => !x.archiveLe).slice(0, PREPARES_MAX)) {
+      if (!page.isConnected) return;
+      /** @type {{ valeur: EtatServeur } | undefined} */
+      const copie = await lireCopie(cleLivre(p.id));
+      if (copie?.valeur.projet.revision === p.revision && copie.valeur.projet.modifieLe === p.modifieLe) continue;
+      try {
+        await garderCopie(cleLivre(p.id), JSON.stringify(await api("GET", `projets/${p.id}`)));
+        gardes.add(p.id);
+      } catch {
+        return;
+      }
+    }
+    if (page.isConnected) rendre();
+  };
 
   const creer = () => ouvrirDialogue({ titre: "Créer un livre" }, (fermer) =>
     formulaire({
@@ -72,13 +113,14 @@ export function bibliotheque({ profil }) {
     remplir(page,
       h("div", { class: "entete" }, h("h1", null, archives ? "Livres archivés" : "Vos livres"), h("button", { onclick: creer }, "Créer un livre")),
       zoneInstallation,
+      horsLigne && h("p", { class: "info", role: "status" }, "Hors connexion : cette liste vient de cet appareil. Les livres marqués « sur cet appareil » s'ouvrent et se modifient ; vos changements partiront au retour du réseau."),
       projets && !visibles.length && h("div", { class: "vide" },
         h("p", null, archives ? "Aucun livre archivé." : "Aucun livre pour l'instant. Partez d'une idée, de vos documents ou d'un manuscrit existant.")),
       h("ul", { class: "livres" }, visibles.map((p, i) =>
         h("li", null,
           h("div", null,
             lien(`/livre/${p.id}`, null, p.titre),
-            h("p", null, `${p.type === "fiction" ? "Fiction" : "Documentaire"} · Modifié le ${date(p.modifieLe)} · ${p.planValideLe ? "Rédaction" : "Plan en préparation"}`),
+            h("p", null, `${p.type === "fiction" ? "Fiction" : "Documentaire"} · Modifié le ${date(p.modifieLe)} · ${p.planValideLe ? "Rédaction" : "Plan en préparation"}${gardes.has(p.id) ? " · Gardé sur cet appareil" : horsLigne ? " · Pas sur cet appareil" : ""}`),
           ),
           h("div", { class: "actions" },
             !archives && i === 0 && lien(`/livre/${p.id}`, { class: "bouton" }, "Reprendre"),
