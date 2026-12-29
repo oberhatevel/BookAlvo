@@ -13,16 +13,17 @@ const MARQUES = /** @type {const} */ ({ gras: "bold", italique: "italic", barre:
 const STYLES = { "": "Texte", titre: "Intertitre", citation: "Citation", puce: "Liste", scene: "Séparation de scène" };
 
 /**
- * @param {{ livre: Livre, chapitreId: string, selectionner: (s: Selection) => void, sections?: () => Map<string, number> }} o
+ * @param {{ livre: Livre, chapitreId: string, selectionner: (s: Selection) => void, sections?: () => Map<string, number>, separateur?: (passageId: string) => void }} o
  *   `sections` : pour chaque paragraphe rattaché, le numéro de couleur de sa section.
  */
-export function creerEditeur({ livre, chapitreId, selectionner, sections }) {
+export function creerEditeur({ livre, chapitreId, selectionner, sections, separateur }) {
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let attente;
   let vueTexte = livre.versionTexte;
   let cleAffichee = "";
   let cleSectionsAffichee = "";
   contexte.projetId = livre.id;
+  contexte.separateur = separateur;
   const montage = h("div");
   const contenu = () => versEditeur(livre.moteur.passagesDuChapitre(livre.id, chapitreId));
   const dansLeChapitre = (/** @type {string} */ id) => {

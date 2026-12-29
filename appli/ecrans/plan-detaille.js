@@ -4,7 +4,7 @@
 /** @import { PlanDetaille, SectionDetaillee } from "../types.d.ts" */
 /** @import { Livre } from "../livre/livre.js" */
 import { champ, dire, formulaire, h, ouvrirDialogue, pluriel, signaler } from "../noyau/dom.js";
-import { deplacerSection as rangerSections } from "../livre/sections.js";
+import { couperSection, deplacerSection as rangerSections } from "../livre/sections.js";
 import { lancerIa } from "./assistance.js";
 import { conseilsPourRedaction } from "./intensite.js";
 
@@ -144,6 +144,30 @@ export async function deplacerSection(livre, chapitreId, sectionId, versRang) {
   dire(`Section « ${titre} » déplacée en position ${range.sections.findIndex((s) => s.id === sectionId) + 1}${range.sections.find((s) => s.id === sectionId)?.passageIds?.length ? ", avec son texte" : ""}.`);
 }
 
+/**
+ * « *** » puis Entrée dans le texte : une section s'ouvre à ce paragraphe, à renommer ensuite dans le plan.
+ * @param {Livre} livre @param {string} chapitreId @param {string} passageId
+ */
+export async function sectionDepuis(livre, chapitreId, passageId) {
+  livre.vider();
+  const actuel = planDetaille(livre, chapitreId) ?? { creeLe: new Date().toISOString(), sections: [] };
+  const option = { id: crypto.randomUUID(), titre: "Votre idée", resume: "", elements: [] };
+  /** @type {SectionDetaillee} */
+  const nouvelle = { id: crypto.randomUUID(), titre: "Nouvelle section", options: [option], choix: option.id, fiches: [], passageIds: [] };
+  const sections = couperSection(actuel.sections, livre.moteur.passagesDuChapitre(livre.id, chapitreId).map((p) => p.id), passageId, nouvelle);
+  if (!sections) return;
+  await enregistrer(livre, chapitreId, { ...actuel, sections });
+  dire(`Section ${sections.findIndex((s) => s.id === nouvelle.id) + 1} créée ici. Son titre se change dans le plan détaillé, à droite.`);
+}
+
+/** @param {Livre} livre @param {string} chapitreId @param {string} sectionId @param {string} titre */
+export async function renommerSection(livre, chapitreId, sectionId, titre) {
+  const actuel = planDetaille(livre, chapitreId);
+  const propre = titre.trim().slice(0, 255);
+  if (!actuel || !propre || actuel.sections.find((s) => s.id === sectionId)?.titre === propre) return;
+  await enregistrer(livre, chapitreId, { ...actuel, sections: actuel.sections.map((s) => (s.id === sectionId ? { ...s, titre: propre } : s)) });
+}
+
 /** @param {Livre} livre @param {string} chapitreId @param {string | null} apresId la section après laquelle insérer ; à la fin sinon */
 export function insererSection(livre, chapitreId, apresId) {
   ouvrirDialogue({ titre: "Nouvelle section" }, (fermer) => formulaire({
@@ -214,6 +238,42 @@ export function blocPlanDetaille(livre, chapitreId, montrer) {
       const premier = passageIds[0];
       // Une section rédigée se replie : le travail est fait, il reste à le retrouver dans le texte.
       const rang = numero - 1;
+      // Le titre se modifie sur place : un clic sur le crayon, Entrée pour valider, Échap pour renoncer.
+      const titreSection = (/** @type {SectionDetaillee} */ section, /** @type {number} */ n) => {
+        let titre = section.titre;
+        const texte = h("span", { class: "titre-section" }, `${n}. ${titre}`);
+        const crayon = h("button", { class: "lien renommer", type: "button", "aria-label": `Renommer la section ${n}`, title: "Renommer la section", onclick: (/** @type {Event} */ e) => {
+          e.preventDefault();
+          const champ = /** @type {HTMLInputElement} */ (h("input", { type: "text", value: titre, maxlength: 255, "aria-label": `Titre de la section ${n}` }));
+          let fini = false;
+          const finir = (/** @type {boolean} */ garder) => {
+            if (fini) return;
+            fini = true;
+            const saisi = champ.value.trim();
+            if (garder && saisi && saisi !== titre) {
+              titre = saisi.slice(0, 255);
+              texte.textContent = `${n}. ${titre}`;
+              void renommerSection(livre, chapitreId, section.id, titre).catch(signaler);
+            }
+            zone.replaceChildren(texte, crayon);
+            if (garder) crayon.focus();
+          };
+          champ.onclick = (x) => x.preventDefault();
+          champ.onkeydown = (x) => {
+            // L'espace et Entrée ne doivent pas replier la section.
+            x.stopPropagation();
+            if (x.key === "Enter") { x.preventDefault(); finir(true); }
+            if (x.key === "Escape") { x.preventDefault(); finir(false); }
+          };
+          champ.onkeyup = (x) => x.preventDefault();
+          champ.onblur = () => finir(true);
+          zone.replaceChildren(champ);
+          champ.focus();
+          champ.select();
+        } }, "✎");
+        const zone = h("span", { class: "zone-titre" }, texte, crayon);
+        return zone;
+      };
       const li = h("li", {
         class: `couleur-${couleur}`,
         ondragstart: (/** @type {DragEvent} */ e) => {
@@ -244,7 +304,7 @@ export function blocPlanDetaille(livre, chapitreId, montrer) {
         h("summary", null,
           sections.length > 1 && h("span", { class: "poignee", title: "Glisser pour déplacer la section", "aria-hidden": "true",
             onpointerdown: () => { li.draggable = true; }, onpointerup: () => { li.draggable = false; }, onclick: (/** @type {Event} */ e) => e.preventDefault() }, "⠿"),
-          pastilleSection(couleur), h("span", null, `${numero}. ${s.titre}`), redigee && h("small", null, "Rédigée")),
+          pastilleSection(couleur), titreSection(s, numero), redigee && h("small", null, "Rédigée")),
         h("fieldset", { class: "cases options-section" },
           h("legend", { class: "masque" }, `Options de la section ${numero}`),
           s.options.map((o) => h("label", null,
