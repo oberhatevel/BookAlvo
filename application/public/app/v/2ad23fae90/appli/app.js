@@ -9,6 +9,7 @@ import { ecranLivre } from "./ecrans/livre.js";
 import { h, remplir } from "./noyau/dom.js";
 import { preparerHorsLigne } from "./noyau/installation.js";
 import { chemin, naviguer, surNavigation } from "./noyau/routeur.js";
+import { garderCopie, lireCopie, oublierCopies } from "./livre/copies.js";
 
 const racine = document.getElementById("racine") ?? document.body;
 /** @type {Profil | null | undefined} undefined tant que la session n'est pas connue */
@@ -25,10 +26,30 @@ function entrer(nouveau) {
   afficher();
 }
 
+/** Vrai quand la session affichée vient de la copie de l'appareil, faute de réseau. */
+let sansReseau = false;
+
 const actualiser = () =>
-  api("GET", "moi").then((/** @type {Profil} */ p) => (profil = p), (/** @type {ErreurApi} */ e) => {
-    if (e.statut === 401) profil = null;
-    else throw e;
+  api("GET", "moi").then(async (/** @type {Profil} */ p) => {
+    // Un autre compte sur cet appareil : les copies du précédent ne doivent pas lui apparaître.
+    /** @type {{ valeur: Profil } | undefined} */
+    const garde = await lireCopie("profil");
+    if (garde && garde.valeur.email !== p.email) await oublierCopies();
+    void garderCopie("profil", JSON.stringify(p));
+    sansReseau = false;
+    profil = p;
+  }, async (/** @type {ErreurApi} */ e) => {
+    if (e.statut === 401) {
+      profil = null;
+      void oublierCopies();
+      return;
+    }
+    // Sans réseau : la dernière session connue de cet appareil, pour atteindre les livres qui y sont gardés.
+    /** @type {{ valeur: Profil } | undefined} */
+    const garde = e.statut === 0 ? await lireCopie("profil") : undefined;
+    if (!garde) throw e;
+    sansReseau = true;
+    profil ??= garde.valeur;
   });
 
 function afficher() {
@@ -63,6 +84,7 @@ function afficher() {
 }
 
 function quitter() {
+  void oublierCopies();
   profil = null;
   affiche = "";
   naviguer("/");
@@ -88,5 +110,9 @@ function demarrer() {
 }
 
 surNavigation(afficher);
+// Au retour du réseau, la session est revérifiée : expirée, elle renvoie à la connexion.
+window.addEventListener("online", () => {
+  if (sansReseau) void actualiser().then(() => { if (!profil) { affiche = ""; afficher(); } }, () => {});
+});
 preparerHorsLigne();
 demarrer();

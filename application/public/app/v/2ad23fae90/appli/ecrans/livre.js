@@ -69,16 +69,26 @@ export function ecranLivre({ id, racine }) {
   const CHAMPS = /** @type {const} */ (["titre", "brief", "blocNotes", "personnages", "plansDetailles", "intensites", "interactions", "dictionnaire", "couverture", "edition", "planValideLe"]);
   const revenir = () => {
     const l = livre;
-    if (document.hidden || !l || l.enAttente || Date.now() - verifieLe < 15_000) return;
+    if (document.hidden || !l || l.enAttente || Date.now() - verifieLe < (l.depuisCopie ? 0 : 15_000)) return;
     verifieLe = Date.now();
     void api("GET", "projets").then((/** @type {import("../types.d.ts").ResumeProjet[]} */ liste) => {
       const serveur = liste.find((p) => p.id === l.id);
       if (!serveur || livre !== l || l.enAttente || document.querySelector("dialog[open]")) return;
-      if (serveur.revision === l.revision && CHAMPS.every((c) => canonique(serveur[c]) === canonique(l.projet[c]))) return;
-      dire("Ce livre a été modifié sur un autre appareil : il vient d'être rechargé.");
+      if (serveur.revision === l.revision && CHAMPS.every((c) => canonique(serveur[c]) === canonique(l.projet[c]))) {
+        // La copie de l'appareil était à jour : le livre continue, en ligne.
+        if (l.depuisCopie) { l.depuisCopie = undefined; actualiserCadre?.(); }
+        return;
+      }
+      dire(l.depuisCopie ? "La connexion est revenue : ce livre avait changé ailleurs, il vient d'être rechargé." : "Ce livre a été modifié sur un autre appareil : il vient d'être rechargé.");
       recharger();
     }, () => {});
   };
+  // Retour du réseau : ce qui attend part aussitôt ; sinon on vérifie que la copie ouverte est toujours la bonne.
+  const reseau = () => {
+    if (livre?.enAttente) void livre.enregistrer().catch(() => {});
+    else revenir();
+  };
+  addEventListener("online", reseau);
   const fermerPage = () => livre?.garderBrouillon();
   addEventListener("pagehide", fermerPage);
   addEventListener("beforeunload", quitter);
@@ -117,6 +127,7 @@ export function ecranLivre({ id, racine }) {
     const sauvegarde = h("p", { class: "sauvegarde", role: "status" });
     const alerte = h("div", { style: "display: contents" });
     const retrouve = h("p", { class: "info retrouve", role: "status", hidden: true });
+    const copie = h("p", { class: "info copie-locale", role: "status", hidden: true });
     const zoneVue = h("div", { style: "display: contents" });
     let heure = "";
     let etatVu = l.sauvegarde.etat;
@@ -167,7 +178,9 @@ export function ecranLivre({ id, racine }) {
         ));
       }
       if (l.retrouve && etat === "enregistre") l.retrouve = undefined;
-      retrouve.hidden = !l.retrouve || "message" in s;
+      copie.hidden = !l.depuisCopie;
+      if (l.depuisCopie) copie.textContent = `Hors connexion : vous travaillez sur la copie de ce livre gardée sur cet appareil le ${quand(l.depuisCopie)}. Vos modifications y restent et partiront au retour du réseau. L'IA, l'orthographe, les images et les sources attendent la connexion.`;
+      retrouve.hidden = !l.retrouve || "message" in s || !!l.depuisCopie;
       if (l.retrouve) retrouve.textContent = `Des modifications du ${quand(l.retrouve.date)}, gardées sur cet appareil, ont été retrouvées. Elles sont en cours d'enregistrement.`;
     };
     actualiserCadre = actualiser;
@@ -187,7 +200,7 @@ export function ecranLivre({ id, racine }) {
         boutonTheme(),
         h("button", { class: "discret", onclick: () => exporter(l) }, "Exporter"),
       ),
-      alerte, retrouve, zoneVue,
+      alerte, copie, retrouve, zoneVue,
     ));
     montrer = (v) => remplir(zoneVue, v);
     actualiser();
@@ -236,6 +249,7 @@ export function ecranLivre({ id, racine }) {
       ferme = true;
       removeEventListener("beforeunload", quitter);
       removeEventListener("pagehide", fermerPage);
+      removeEventListener("online", reseau);
       document.removeEventListener("visibilitychange", masquer);
       document.removeEventListener("visibilitychange", revenir);
       removeEventListener("focus", revenir);
