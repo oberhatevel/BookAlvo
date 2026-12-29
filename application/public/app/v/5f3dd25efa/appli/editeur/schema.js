@@ -5,8 +5,8 @@
 import { occurrences } from "../livre/recherche.js";
 import { Bold, Decoration, DecorationSet, Extension, Italic, Mark, Node, Placeholder, Plugin, PluginKey, Text, UndoRedo } from "../bibliotheques/tiptap.js";
 
-/** Le livre affiché : sert à former l'adresse de ses images. */
-export const contexte = { projetId: "" };
+/** Le livre affiché : sert à former l'adresse de ses images. `separateur` est appelé quand l'auteur valide un paragraphe « *** ». */
+export const contexte = { projetId: "", separateur: /** @type {((passageId: string) => void) | undefined} */ (undefined) };
 
 const Doc = Node.create({ name: "doc", topNode: true, content: "passage+" });
 
@@ -51,6 +51,14 @@ const NoeudPassage = Node.create({
       Enter: () => {
         const { $from, empty } = this.editor.state.selection;
         const style = $from.parent.attrs["style"];
+        // « *** » puis Entrée : le paragraphe se vide et ouvre une nouvelle section du plan détaillé.
+        const id = $from.parent.attrs["id"];
+        const separateur = contexte.separateur;
+        if (empty && id && separateur && !style && $from.parent.textContent.trim() === "***") {
+          this.editor.chain().deleteRange({ from: $from.start(), to: $from.end() }).run();
+          queueMicrotask(() => separateur(id));
+          return true;
+        }
         if (style && empty && !$from.parent.textContent) return retirerStyle();
         if (style === "image" || ((style === "titre" || style === "scene") && $from.parentOffset === $from.parent.content.size)) {
           return this.editor.chain().splitBlock().updateAttributes("passage", { style: null }).run();

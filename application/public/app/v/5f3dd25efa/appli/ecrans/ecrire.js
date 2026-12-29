@@ -12,7 +12,7 @@ import { affirmation } from "./affirmation.js";
 import { lancerIa } from "./assistance.js";
 import { champsFait, lireFait } from "./champs-fait.js";
 import { ETATS } from "./plan.js";
-import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattacher, sectionsDuChapitre } from "./plan-detaille.js";
+import { blocPlanDetaille, clePlan, couleursDesPassages, pastilleSection, rattacher, sectionDepuis, sectionsDuChapitre } from "./plan-detaille.js";
 import { ouvrirRoue, pictoAlvo } from "./roue.js";
 import { conseilsPourRedaction, panneauIntensite } from "./intensite.js";
 import { envoyerImage, reduire } from "../livre/images.js";
@@ -274,6 +274,7 @@ export function ecrire(livre) {
       livre,
       chapitreId,
       sections: () => couleursDesPassages(livre, chapitreId),
+      separateur: (id) => void sectionDepuis(livre, chapitreId, id).catch(signaler),
       selectionner(s) {
         if (selection.passageId === s.passageId && selection.texte === s.texte && selection.debut === s.debut) return;
         selection = s;

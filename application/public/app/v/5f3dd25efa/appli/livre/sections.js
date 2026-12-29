@@ -57,3 +57,27 @@ export function deplacerSection(sections, ids, sectionId, versRang) {
     ordre: [...enTete, ...rangees.flatMap((s) => groupes.get(s.id) ?? [])],
   };
 }
+
+/**
+ * Ouvre une nouvelle section à partir d'un paragraphe : elle prend ce paragraphe et ceux qui le suivaient dans sa section.
+ * @template {{ id: string, passageIds?: string[] }} S
+ * @param {S[]} sections @param {string[]} ids les paragraphes du chapitre, dans l'ordre
+ * @param {string} passageId @param {S} nouvelle la section à insérer, sans paragraphes
+ * @returns {S[] | null} null si le paragraphe n'est pas dans le chapitre
+ */
+export function couperSection(sections, ids, passageId, nouvelle) {
+  const depart = ids.indexOf(passageId);
+  if (depart < 0) return null;
+  /** @type {Map<string, number>} */
+  const de = new Map();
+  sections.forEach((s, i) => (s.passageIds ?? []).forEach((id) => de.set(id, i)));
+  /** La section où se trouve le paragraphe : celle du dernier paragraphe rattaché avant lui, lui compris. @type {number | undefined} */
+  let courante;
+  for (const id of ids.slice(0, depart + 1)) courante = de.get(id) ?? courante;
+  // Les paragraphes suivants rattachés à cette même section passent à la nouvelle ; les non rattachés suivent d'eux-mêmes.
+  const suivants = courante === undefined ? [] : ids.slice(depart + 1).filter((id) => de.get(id) === courante);
+  const pris = new Set([passageId, ...suivants]);
+  const rangees = sections.map((s) => ({ ...s, passageIds: (s.passageIds ?? []).filter((id) => !pris.has(id)) }));
+  rangees.splice(courante === undefined ? 0 : courante + 1, 0, { ...nouvelle, passageIds: [passageId, ...suivants] });
+  return rangees;
+}
