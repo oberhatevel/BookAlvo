@@ -1394,6 +1394,7 @@ mkdirSync(DOSSIER, { recursive: true });
     await page.setViewportSize({ width: 390, height: 844 });
     for (const nom of ["Intensité", "Orthographe", "Chapitres et sections"]) assert.equal(await bouton(nom).isVisible(), false, nom);
     assert.equal(await bouton("Quitter la concentration").isVisible(), true);
+    assert.equal(await page.locator(".compteur-mots").isVisible(), false, "pas de compteur de mots en concentration sur téléphone");
     await capture("11-concentration-mobile");
     await bouton("Outils d'écriture").click();
     for (const nom of ["Intensité", "Orthographe", "Chapitres et sections"]) assert.equal(await bouton(nom).isVisible(), true, nom);
@@ -1401,7 +1402,13 @@ mkdirSync(DOSSIER, { recursive: true });
     await bouton("Chapitres et sections").click();
     await page.keyboard.press("Escape");
     assert.equal(await bouton("Intensité").isVisible(), false, "un outil choisi referme le groupe");
+    // Téléphone en paysage : large mais bas, les outils restent rangés.
+    await page.setViewportSize({ width: 844, height: 390 });
+    assert.equal(await bouton("Intensité").isVisible(), false, "paysage");
+    assert.equal(await bouton("Outils d'écriture").isVisible(), true, "paysage");
+    assert.equal(await page.locator(".compteur-mots").isVisible(), false, "paysage");
     await page.setViewportSize({ width: 1440, height: 900 });
+    assert.equal(await page.locator(".compteur-mots").isVisible(), true, "le compteur reste sur grand écran");
     await page.keyboard.press("Escape");
     assert.equal(await page.getByRole("complementary").count(), 2);
     // Mode sombre : choisi par un bouton, gardé au rechargement, lisible.

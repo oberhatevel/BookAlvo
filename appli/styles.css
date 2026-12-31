@@ -690,10 +690,12 @@ body.en-concentration[data-teinte="contraste"] { --ba-paper: #FFFFFF; --ba-surfa
 .sections-detaillees .zone-titre { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1 1 auto; }
 .sections-detaillees .zone-titre input { flex: 1 1 auto; min-width: 0; min-height: var(--ba-target); font: inherit; font-weight: 600; }
 .sections-detaillees .renommer { min-width: var(--ba-target); min-height: var(--ba-target); text-decoration: none; font-size: 1rem; }
-/* Concentration sur petit écran : un seul bouton « outils » à côté de la croix ; les autres ne paraissent qu'à la demande. */
+/* Concentration sur petit écran, en paysage ou au doigt : un seul bouton « outils » à côté de la croix ; les autres ne paraissent qu'à la demande. */
 .pour-outils { display: none; }
-@media (max-width: 719px) {
+@media (max-width: 719px), (max-height: 520px), (pointer: coarse) {
   .atelier.concentration .commandes > .pour-outils { display: inline-flex; position: fixed; top: 12px; right: 68px; z-index: 5; width: var(--ba-target); padding: 0; justify-content: center; font-size: 1.25rem; line-height: 1; border-radius: 50%; border-color: var(--ba-line); background: var(--ba-surface); color: var(--ba-ink); }
   .atelier.concentration:not(.outils-ouverts) .commandes > :is(.pour-intensite, .pour-voix, .pour-reglages, .pour-orthographe, .pour-plan) { display: none !important; }  /* Une bande libre en haut : la croix et le bouton d'outils ne recouvrent plus la première ligne. */
   .atelier.concentration .feuille { padding-top: 64px; }
 }
+/* Concentration sur petit écran : le compteur de mots s'efface, il recouvrait le bas du texte. */
+@media (max-width: 719px), (max-height: 520px), (pointer: coarse) { body.en-concentration .compteur-mots { display: none; } }
