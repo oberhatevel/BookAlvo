@@ -283,7 +283,7 @@ class GenerationTest extends TestCase
         $this->suivante($this->demarrer('extrait')->json('id'))->assertStatus(402)->assertJsonPath('code', 'plafond_mensuel');
         $this->assertDatabaseCount('appels_ia', $faits);
         // La dépense du mois dernier ne compte plus.
-        AppelIa::query()->update(['created_at' => now()->subMonth()]);
+        AppelIa::query()->update(['created_at' => now()->startOfMonth()->subDay()]);
         $this->assertSame(0, app(Budget::class)->depenseDuMois());
     }
 
