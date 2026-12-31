@@ -1388,6 +1388,20 @@ mkdirSync(DOSSIER, { recursive: true });
     assert.ok(parseFloat(await page.locator(".manuscrit").evaluate((e) => getComputedStyle(e).fontSize)) >= 22);
     assert.ok((await page.locator(".manuscrit").boundingBox()).width > 800);
     await capture("11-concentration");
+    // Sur téléphone, les outils se rangent derrière un seul bouton, pour laisser le texte lisible.
+    assert.equal(await bouton("Outils d'écriture").isVisible(), false);
+    assert.equal(await bouton("Intensité").isVisible(), true);
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const nom of ["Intensité", "Orthographe", "Chapitres et sections"]) assert.equal(await bouton(nom).isVisible(), false, nom);
+    assert.equal(await bouton("Quitter la concentration").isVisible(), true);
+    await capture("11-concentration-mobile");
+    await bouton("Outils d'écriture").click();
+    for (const nom of ["Intensité", "Orthographe", "Chapitres et sections"]) assert.equal(await bouton(nom).isVisible(), true, nom);
+    await capture("11-concentration-mobile-outils");
+    await bouton("Chapitres et sections").click();
+    await page.keyboard.press("Escape");
+    assert.equal(await bouton("Intensité").isVisible(), false, "un outil choisi referme le groupe");
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.keyboard.press("Escape");
     assert.equal(await page.getByRole("complementary").count(), 2);
     // Mode sombre : choisi par un bouton, gardé au rechargement, lisible.

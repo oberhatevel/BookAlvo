@@ -158,6 +158,14 @@ export function ecrire(livre) {
     const pourPlan = h("button", { class: "discret pour-plan", "aria-expanded": "false", title: "Chapitres et sections (Alt+M)" }, "Chapitres");
     const pourContexte = h("button", { class: "discret pour-contexte", "aria-expanded": "false" }, nomContexte);
     const pourConcentration = h("button", { class: "discret pour-concentration", onclick: () => concentrer(!concentration) });
+    // Sur petit écran, en concentration, les outils se rangent derrière un seul bouton : ouverts, ils masquaient le texte.
+    const pourOutils = h("button", { class: "discret pour-outils", "aria-label": "Outils d'écriture", "aria-expanded": "false", title: "Outils d'écriture",
+      onclick: () => ouvrirOutils(!element.classList.contains("outils-ouverts")) }, "⋯");
+    const ouvrirOutils = (/** @type {boolean} */ ouverts) => {
+      element.classList.toggle("outils-ouverts", ouverts);
+      pourOutils.setAttribute("aria-expanded", String(ouverts));
+      pourOutils.textContent = ouverts ? "⌃" : "⋯";
+    };
     const meta = h("p", { class: "ba-meta" });
     const titre = h("h1", { class: "ba-title" });
     const menu = h("ol", { class: "menu" });
@@ -251,6 +259,7 @@ export function ecrire(livre) {
       concentration = actif;
       document.body.classList.toggle("en-concentration", actif);
       element.className = `atelier ${concentration ? "concentration" : ""}`;
+      ouvrirOutils(false);
       pourConcentration.setAttribute("aria-pressed", String(concentration));
       pourConcentration.textContent = concentration ? "✕" : "Se concentrer";
       if (concentration) pourConcentration.setAttribute("aria-label", "Quitter la concentration");
@@ -780,8 +789,8 @@ export function ecrire(livre) {
     remplir(element,
       gauche.aside,
       h("section", { class: "feuille" },
-        h("div", { class: "commandes" },
-          pourPlan, pourContexte, pourConcentration, pourIntensite, voix.declencheur, reglages.declencheur, pourActions,
+        h("div", { class: "commandes", onclick: (/** @type {Event} */ e) => { if (e.target !== pourOutils && /** @type {Element} */ (e.target).closest("button")) ouvrirOutils(false); } },
+          pourPlan, pourContexte, pourConcentration, pourOutils, pourIntensite, voix.declencheur, reglages.declencheur, pourActions,
           pourOrthographe,
           h("button", { class: "discret", onclick: () => void livre.toutControler().then(() => naviguer(`/livre/${livre.id}/verifier`), signaler) }, "Relire"),
         ),
