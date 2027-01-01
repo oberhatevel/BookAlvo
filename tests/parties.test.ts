@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { nomChapitre, numeroChapitre, rangDePartie, titreNumerote } from "../appli/livre/parties.js";
+
+const c = (id: string, role: string | null = null) => ({ id, position: 0, titre: id.toUpperCase(), objectif: null, resume: null, etat: "a_rediger" as const, role });
+
+test("les parties hors numérotation ne décalent pas les numéros des chapitres", () => {
+  const livre = [c("pre", "preface"), c("pro", "prologue"), c("a"), c("b"), c("fin", "conclusion")];
+  assert.deepEqual(livre.map((x) => numeroChapitre(livre, x.id)), [null, null, 1, 2, null]);
+  assert.deepEqual(livre.map((x) => nomChapitre(livre, x)), ["Préface", "Prologue", "Chapitre 1", "Chapitre 2", "Conclusion"]);
+  assert.deepEqual([titreNumerote(livre, livre[0]!), titreNumerote(livre, livre[3]!)], ["PRE", "2. B"]);
+});
+
+test("une partie s'insère à sa place d'usage", () => {
+  const livre = [c("pre", "preface"), c("pro", "prologue"), c("a"), c("b")];
+  assert.equal(rangDePartie(livre, "avant-propos"), 1);
+  assert.equal(rangDePartie(livre, "conclusion"), 4);
+  assert.equal(rangDePartie([c("a")], "prologue"), 0);
+  assert.equal(rangDePartie([c("fin", "conclusion")], "preface"), 0);
+  assert.equal(rangDePartie([], "preface"), 0);
+});

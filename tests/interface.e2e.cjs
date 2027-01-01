@@ -1486,6 +1486,23 @@ mkdirSync(DOSSIER, { recursive: true });
     await bouton("Réessayer").click().catch(() => {});
     await page.locator(".onglets").getByRole("link", { name: "Écrire" }).waitFor();
 
+    // Parties facultatives : un prologue et une conclusion, hors numérotation, rangés à leur place et gardés par le serveur.
+    etape("préface, prologue, conclusion : ajout au plan, sans décaler les numéros");
+    await page.locator(".onglets").getByRole("link", { name: "Plan" }).click();
+    await bouton("Préface, prologue, conclusion…").click();
+    await bouton("Ajouter : Conclusion").click();
+    await bouton("Préface, prologue, conclusion…").click();
+    assert.equal(await bouton("Ajouter : Conclusion").isDisabled(), true);
+    await bouton("Ajouter : Prologue").click();
+    await enregistre();
+    await page.reload();
+    await page.locator("ol.chapitres > li a").first().waitFor();
+    const auPlan = await page.locator("ol.chapitres > li a").allInnerTexts();
+    assert.deepEqual([auPlan[0], auPlan[1], auPlan.at(-1)], ["Prologue", "1. Le départ", "Conclusion"]);
+    await capture("14-parties");
+    await page.locator("ol.chapitres > li a").first().click();
+    await page.locator(".feuille .ba-meta", { hasText: /^Prologue · / }).waitFor();
+
     const profil = await page.evaluate(async () => {
       const jeton = decodeURIComponent(/XSRF-TOKEN=([^;]*)/.exec(document.cookie)[1]);
       return (await fetch("/api/moi", { method: "DELETE", headers: { "X-XSRF-TOKEN": jeton, "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ password: "mot-de-passe-de-test" }) })).status;

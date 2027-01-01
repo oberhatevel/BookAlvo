@@ -1,6 +1,8 @@
 // Plan : chapitres, import d'un manuscrit, intention du livre.
 /** @import { Chapitre, Vue } from "../types.d.ts" */
 /** @import { Livre } from "../livre/livre.js" */
+import { PARTIES, roleDe, titreNumerote } from "../livre/parties.js";
+/** @import { Role } from "../livre/parties.js" */
 import { lireManuscrit } from "../livre/importer.js";
 import { champ, dire, fichier, formulaire, h, ouvrirDialogue, pluriel, signaler, zone } from "../noyau/dom.js";
 import { lien } from "../noyau/routeur.js";
@@ -53,6 +55,21 @@ export function plan(livre) {
   };
 
   const section = h("section");
+  // Parties facultatives, hors numérotation des chapitres : chacune une seule fois, rangée à sa place d'usage.
+  const parties = () => ouvrirDialogue({ titre: "Ajouter une partie au livre" }, (fermer) => [
+    h("p", null, "Ces parties sont facultatives. Elles s'écrivent comme un chapitre, ne sont pas numérotées et paraissent dans les exports sous leur titre."),
+    h("ul", { class: "parties-du-livre" }, /** @type {Role[]} */ (Object.keys(PARTIES)).map((role) => {
+      const presente = livre.chapitres.some((c) => roleDe(c) === role);
+      return h("li", null,
+        h("div", null, h("strong", null, PARTIES[role].nom), h("p", null, PARTIES[role].aide, " ", PARTIES[role].fin ? "Placée après le dernier chapitre." : "Placée avant le premier chapitre.")),
+        h("button", { class: "discret", disabled: presente, "aria-label": `Ajouter : ${PARTIES[role].nom}`, onclick: () => {
+          livre.ajouterPartie(role);
+          dire(`${PARTIES[role].nom} ajoutée au plan. Vous pouvez la renommer, la déplacer ou la supprimer comme un chapitre.`);
+          fermer();
+        } }, presente ? "Déjà dans le livre" : "Ajouter"));
+    })),
+  ]);
+
   const actualiser = zone(section, () => {
     const total = livre.chapitres.reduce((n, c) => n + livre.mots(c.id), 0);
     const valide = !!livre.projet.planValideLe;
@@ -63,7 +80,8 @@ export function plan(livre) {
       h("ol", { class: "chapitres" }, livre.chapitres.map((c, i) =>
         h("li", null,
           h("div", null,
-            lien(`/livre/${livre.id}/ecrire/${c.id}`, null, c.titre),
+            lien(`/livre/${livre.id}/ecrire/${c.id}`, null, titreNumerote(livre.chapitres, c)),
+            roleDe(c) && h("small", { class: "partie" }, `${PARTIES[/** @type {Role} */ (roleDe(c))].nom} · hors numérotation`),
             c.objectif && h("p", null, c.objectif),
             h("small", null, `${ETATS[c.etat]}, ${pluriel(livre.mots(c.id), "mot")}`),
           ),
@@ -75,6 +93,7 @@ export function plan(livre) {
         ))),
       h("div", { class: "actions" },
         h("button", { class: "discret", onclick: () => editer() }, "Ajouter un chapitre"),
+        h("button", { class: "discret", onclick: parties }, "Préface, prologue, conclusion…"),
         fichier({ libelle: "Importer un manuscrit", accepte: ".docx,.txt,.md", choisir: importer }),
         h("button", { class: "discret", onclick: () => lancerIa(livre, { type: "plan" }) }, "Proposer un plan avec l'IA"),
       ),

@@ -3,6 +3,7 @@
 /** @import { Enfant, Ton } from "../noyau/dom.js" */
 /** @import { Generation, Resultats } from "../types.d.ts" */
 /** @import { Livre } from "../livre/livre.js" */
+import { nomChapitre } from "../livre/parties.js";
 import { rapportChangement } from "./changement.js";
 import { trouverCitation } from "../../src/index.js";
 import { decrireFait } from "../livre/etat.js";
@@ -247,7 +248,7 @@ function interactions(livre, g, fermer) {
     h("ul", { class: "fiches" }, releves.filter((r) => r.releve.relations.length > 0).map(({ chapitreId, releve }) => {
       const chapitre = livre.chapitres.find((c) => c.id === chapitreId);
       return h("li", null,
-        h("h3", null, chapitre ? `Chapitre ${livre.chapitres.indexOf(chapitre) + 1} « ${chapitre.titre} »` : "Chapitre retiré"),
+        h("h3", null, chapitre ? `${nomChapitre(livre.chapitres, chapitre)} « ${chapitre.titre} »` : "Chapitre retiré"),
         releve.relations.map((r) => h("p", null, h("strong", null, `${nom(r.a)} ↔ ${nom(r.b)} : `), r.resume)));
     })),
     h("p", { class: "note" }, "L'IA peut se tromper sur qui parle à qui. Le relevé remplace celui de ces chapitres dans la bible ; il ne change rien à votre texte."),

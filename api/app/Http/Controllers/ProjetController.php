@@ -220,6 +220,7 @@ class ProjetController extends Controller
             'chapitres.*.resume' => 'nullable|string|max:50000',
             'chapitres.*.citation' => 'sometimes|nullable|string|max:2000',
             'chapitres.*.citationAuteur' => 'sometimes|nullable|string|max:300',
+            'chapitres.*.role' => 'sometimes|nullable|in:preface,avant-propos,prologue,conclusion',
             'chapitres.*.etat' => 'required|in:a_rediger,brouillon,en_revision,valide',
 
             'sources' => 'sometimes|list|max:50',

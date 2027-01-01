@@ -68,6 +68,7 @@ class Synchronisation
             'resume' => $c['resume'] ?? null,
             'citation' => $c['citation'] ?? null,
             'citation_auteur' => $c['citationAuteur'] ?? null,
+            'role' => $c['role'] ?? null,
             'etat' => $c['etat'],
         ], $chapitres));
     }
