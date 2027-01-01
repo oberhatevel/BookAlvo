@@ -9,7 +9,7 @@ Lancé par GitHub Actions, avec les secrets du dépôt en variables d'environnem
 - Écrit application/.env à partir des secrets, puis demande au site de mettre sa base à jour.
 Python standard et lftp, sans autre dépendance.
 """
-import base64, hashlib, hmac, json, os, re, shutil, subprocess, sys, tempfile, urllib.error, urllib.request
+import base64, hashlib, hmac, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.request
 from pathlib import Path
 
 MANIFESTE = '.manifeste-deploiement'
@@ -232,6 +232,26 @@ def main() -> None:
     code, _ = appeler(f'{url}/up')
     if code != 200:
         sys.exit(f'Le site répond {code} à {url}/up après la mise en ligne.')
+    # La page d'entrée en ligne doit être celle qui vient d'être assemblée. Chez l'hébergeur, son remplacement a déjà
+    # été sans effet alors que l'envoi se terminait sans erreur : on le constate, et on la renvoie une fois.
+    attendue = re.search(r'v/([0-9a-f]+)/', contenus[ENTREE].decode('utf8', 'replace'))
+
+    def servie() -> str | None:
+        _, page = appeler(f'{url}/app/index.html?controle={time.time_ns()}')
+        trouvee = re.search(r'v/([0-9a-f]+)/', page)
+        return trouvee.group(1) if trouvee else None
+
+    if attendue and servie() != attendue.group(1):
+        print("La page d'entrée en ligne désigne encore une ancienne version : elle est renvoyée.")
+        with tempfile.TemporaryDirectory() as reprise:
+            copie = Path(reprise) / 'entree.html'
+            copie.write_bytes(contenus[ENTREE])
+            cible = cite(f'{dossier}/{ENTREE}')
+            lftp([f'rm -f {cible}', f'put {cite(str(copie))} -o {cible}'])
+        time.sleep(3)
+        if servie() != attendue.group(1):
+            sys.exit("La page d'entrée de l'application n'a pas pu être remplacée : le site sert encore l'ancienne version.")
+        print("Page d'entrée remplacée au second envoi.")
     # L'application : sa page d'entrée doit désigner un module qui existe bien sur le serveur.
     code, entree = appeler(f'{url}/app/')
     module = re.search(r'src="(v/[0-9a-f]+/appli/app\.js)"', entree)
