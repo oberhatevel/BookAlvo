@@ -28,7 +28,7 @@ class EtatProjet
                 'chapitres' => $lire('chapitres', 'position', 'id')->map(fn ($c) => [
                     'id' => $c->id, 'position' => $c->position, 'titre' => $c->titre,
                     'objectif' => $c->objectif, 'resume' => $c->resume, 'etat' => $c->etat,
-                    'citation' => $c->citation, 'citationAuteur' => $c->citation_auteur,
+                    'citation' => $c->citation, 'citationAuteur' => $c->citation_auteur, 'role' => $c->role,
                 ]),
                 'sources' => $lire('sources', 'nom', 'id')->map(fn ($s) => self::sansNull([
                     'id' => $s->id, 'projetId' => $s->projet_id, 'nom' => $s->nom, 'texte' => $s->texte,

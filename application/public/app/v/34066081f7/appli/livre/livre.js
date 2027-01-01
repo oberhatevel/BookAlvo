@@ -6,6 +6,8 @@ import { api, ErreurApi } from "../api.js";
 import { canonique } from "../editeur/reconcilier.js";
 import { garder, lire, oublier, reserver } from "./brouillon.js";
 import { cleLivre, garderCopie, lireCopie } from "./copies.js";
+import { PARTIES, rangDePartie } from "./parties.js";
+/** @import { Role } from "./parties.js" */
 
 /** @typedef {Record<TypeObjet, Map<string, string>>} Photo */
 
@@ -198,6 +200,17 @@ export class Livre {
     this.chapitres = [...this.chapitres, chapitre];
     this.change();
     return chapitre;
+  }
+
+  /** Ajoute une préface, un avant-propos, un prologue ou une conclusion, à sa place d'usage. @param {Role} role @returns {Chapitre} */
+  ajouterPartie(role) {
+    /** @type {Chapitre} */
+    const partie = { id: crypto.randomUUID(), position: 0, titre: PARTIES[role].nom, objectif: null, resume: null, etat: "a_rediger", role };
+    const ordre = [...this.chapitres];
+    ordre.splice(rangDePartie(ordre, role), 0, partie);
+    this.chapitres = ordre.map((c, position) => (c.position === position ? c : { ...c, position }));
+    this.change();
+    return partie;
   }
 
   /** @param {string} id @param {Partial<Omit<Chapitre, "id" | "position">>} champs */

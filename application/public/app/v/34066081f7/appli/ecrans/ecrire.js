@@ -3,6 +3,7 @@
 /** @import { Enfant } from "../noyau/dom.js" */
 /** @import { Selection, VersionPassage, Vue } from "../types.d.ts" */
 /** @import { Livre } from "../livre/livre.js" */
+import { nomChapitre, titreNumerote } from "../livre/parties.js";
 import { api } from "../api.js";
 import { creerEditeur } from "../editeur/editeur.js";
 import { decrireFait } from "../livre/etat.js";
@@ -357,14 +358,14 @@ export function ecrire(livre) {
     function enTete() {
       const chapitre = livre.chapitres.find((c) => c.id === chapitreId);
       if (!chapitre) return;
-      meta.textContent = `Chapitre ${livre.chapitres.indexOf(chapitre) + 1} · ${ETATS[chapitre.etat]} · ${pluriel(livre.mots(chapitreId), "mot")}`;
+      meta.textContent = `${nomChapitre(livre.chapitres, chapitre)} · ${ETATS[chapitre.etat]} · ${pluriel(livre.mots(chapitreId), "mot")}`;
       titre.textContent = chapitre.titre;
       const sections = sectionsDuChapitre(livre, chapitreId);
       const cle = JSON.stringify([livre.chapitres.map((c) => [c.id, c.titre]), sections.map((s) => [s.section.id, s.section.titre, s.passageIds[0] ?? null])]);
       if (menu.dataset["cle"] === cle) return;
       menu.dataset["cle"] = cle;
-      remplir(menu, livre.chapitres.map((c, i) => {
-        const a = lien(`/livre/${livre.id}/ecrire/${c.id}`, { "aria-current": c.id === chapitreId && "page" }, `${i + 1}. ${c.titre}`);
+      remplir(menu, livre.chapitres.map((c) => {
+        const a = lien(`/livre/${livre.id}/ecrire/${c.id}`, { "aria-current": c.id === chapitreId && "page" }, titreNumerote(livre.chapitres, c));
         a.addEventListener("click", () => gauche.basculer(false));
         // Les sections du chapitre ouvert, aux couleurs du texte.
         return h("li", null, a, c.id === chapitreId && sections.length > 0 && h("ol", { class: "sections-du-chapitre" }, sections.map((s) =>
