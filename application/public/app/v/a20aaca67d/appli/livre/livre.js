@@ -237,8 +237,24 @@ export class Livre {
 
   /** @param {string} id */
   supprimerChapitre(id) {
+    this.vider();
+    const passages = this.moteur.etat(this.id).passages.filter((p) => p.chapitreId === id);
+    if (passages.length) {
+      // Le texte n'est pas détruit : ses paragraphes sont retirés, puis confiés au chapitre voisin, d'où ils se restaurent.
+      const hote = this.chapitreHote(id);
+      if (!hote) throw new Error("C'est le seul chapitre du livre : ajoutez-en un autre d'abord, pour que son texte reste récupérable.");
+      for (const p of passages) if (!p.archive) this.moteur.archiverPassage(p.id);
+      this.moteur.transfererArchives(this.id, id, hote.id);
+      this.texteModifie();
+    }
     this.chapitres = this.chapitres.filter((c) => c.id !== id).map((c, position) => ({ ...c, position }));
     this.change();
+  }
+
+  /** Le chapitre qui recueille les paragraphes d'un chapitre supprimé : le précédent, sinon le suivant. @param {string} id */
+  chapitreHote(id) {
+    const rang = this.chapitres.findIndex((c) => c.id === id);
+    return this.chapitres[rang - 1] ?? this.chapitres[rang + 1];
   }
 
   /**

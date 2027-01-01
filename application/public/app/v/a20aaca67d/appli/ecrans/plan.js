@@ -1,7 +1,7 @@
 // Plan : chapitres, import d'un manuscrit, intention du livre.
 /** @import { Chapitre, Vue } from "../types.d.ts" */
 /** @import { Livre } from "../livre/livre.js" */
-import { PARTIES, roleDe, titreNumerote } from "../livre/parties.js";
+import { PARTIES, roleDe } from "../livre/parties.js";
 /** @import { Role } from "../livre/parties.js" */
 import { lireManuscrit } from "../livre/importer.js";
 import { champ, dire, fichier, formulaire, h, ouvrirDialogue, pluriel, signaler, zone } from "../noyau/dom.js";
@@ -44,10 +44,38 @@ export function plan(livre) {
         h("select", { id: "etat-chapitre", name: "etat" }, Object.entries(ETATS).map(([v, l]) => h("option", { value: v, selected: v === edite.etat }, l))),
       ),
     ),
-    edite && (livre.chapitreVide(edite.id)
-      ? h("button", { class: "lien danger", onclick: () => { livre.supprimerChapitre(edite.id); fermer(); } }, "Supprimer ce chapitre")
-      : h("p", { class: "note" }, "Un chapitre qui contient ou a contenu du texte ne peut pas être supprimé, pour préserver son historique.")),
+    edite && h("button", { class: "lien danger", onclick: () => { fermer(); supprimer(edite); } }, "Supprimer ce chapitre"),
   ]);
+
+  /** Un chapitre vide disparaît ; s'il a du texte, ses paragraphes passent dans les « paragraphes supprimés » du chapitre voisin. @param {Chapitre} c */
+  const supprimer = (c) => {
+    const mots = livre.mots(c.id);
+    const hote = livre.chapitreHote(c.id);
+    const aDuTexte = !livre.chapitreVide(c.id);
+    ouvrirDialogue({ titre: `Supprimer « ${c.titre} » ?` }, (fermer) => [
+      !aDuTexte && h("p", null, "Ce chapitre est vide : il quitte simplement le plan."),
+      aDuTexte && !hote && h("p", { class: "attention" }, "C'est le seul chapitre du livre. Ajoutez-en un autre d'abord : son texte y restera récupérable."),
+      aDuTexte && hote && h("p", null, `Ce chapitre et son texte (${pluriel(mots, "mot")}) quittent le livre et ses exports. Son plan détaillé, ses mesures d'intensité et son relevé d'interactions sont effacés.`),
+      aDuTexte && hote && h("p", null, `Le texte n'est pas détruit : ses paragraphes se retrouvent dans l'historique du chapitre « ${hote.titre} », parmi les paragraphes supprimés, d'où vous pouvez les restaurer un par un.`),
+      h("p", { class: "actions" },
+        h("button", { class: "detruire", disabled: aDuTexte && !hote, onclick: () => {
+          try {
+            livre.supprimerChapitre(c.id);
+          } catch (e) {
+            return signaler(e);
+          }
+          fermer();
+          dire(`Chapitre « ${c.titre} » supprimé.`);
+          // Ce qui n'appartenait qu'à ce chapitre ne doit pas rester dans le livre.
+          const sans = (/** @type {Record<string, unknown>} */ o) => Object.fromEntries(Object.entries(o ?? {}).filter(([id]) => id !== c.id));
+          const p = livre.projet;
+          if ([p.plansDetailles, p.intensites, p.interactions].some((o) => o && c.id in o)) {
+            void livre.modifierProjet({ plansDetailles: sans(p.plansDetailles), intensites: sans(p.intensites), interactions: sans(p.interactions) }).catch(signaler);
+          }
+        } }, "Supprimer le chapitre"),
+        h("button", { class: "discret", onclick: () => fermer() }, "Annuler")),
+    ]);
+  };
 
   const basculer = async () => {
     await livre.enregistrer();
@@ -78,9 +106,9 @@ export function plan(livre) {
       !livre.chapitres.length && h("div", { class: "vide" },
         h("p", null, "Commencez par un premier chapitre, importez un manuscrit, ou complétez l'intention puis demandez une proposition de plan.")),
       h("ol", { class: "chapitres" }, livre.chapitres.map((c, i) =>
-        h("li", null,
+        h("li", { class: roleDe(c) && "hors-numero" },
           h("div", null,
-            lien(`/livre/${livre.id}/ecrire/${c.id}`, null, titreNumerote(livre.chapitres, c)),
+            lien(`/livre/${livre.id}/ecrire/${c.id}`, null, c.titre),
             roleDe(c) && h("small", { class: "partie" }, `${PARTIES[/** @type {Role} */ (roleDe(c))].nom} · hors numérotation`),
             c.objectif && h("p", null, c.objectif),
             h("small", null, `${ETATS[c.etat]}, ${pluriel(livre.mots(c.id), "mot")}`),
@@ -89,6 +117,7 @@ export function plan(livre) {
             h("button", { class: "lien", disabled: i === 0, "aria-label": `Monter ${c.titre}`, onclick: () => livre.deplacerChapitre(c.id, -1) }, "Monter"),
             h("button", { class: "lien", disabled: i === livre.chapitres.length - 1, "aria-label": `Descendre ${c.titre}`, onclick: () => livre.deplacerChapitre(c.id, 1) }, "Descendre"),
             h("button", { class: "lien", "aria-label": `Modifier ${c.titre}`, onclick: () => editer(c) }, "Modifier"),
+            h("button", { class: "lien danger", "aria-label": `Supprimer ${c.titre}`, onclick: () => supprimer(c) }, "Supprimer"),
           ),
         ))),
       h("div", { class: "actions" },
