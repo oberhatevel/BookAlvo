@@ -176,6 +176,21 @@ export class Moteur {
   }
 
   /**
+   * Rattache à un autre chapitre les passages archivés d'un chapitre, sans toucher à leur texte ni à leur version :
+   * le premier chapitre peut alors être supprimé, et ses passages restent récupérables.
+   * @param {string} projetId
+   * @param {string} de
+   * @param {string} vers
+   * @returns {number} le nombre de passages rattachés
+   */
+  transfererArchives(projetId, de, vers) {
+    const concernes = [...this.#passages.values()].filter((p) => p.projetId === projetId && p.chapitreId === de);
+    if (concernes.some((p) => !p.archive)) throw new ErreurMoteur("Ce chapitre contient encore du texte.");
+    for (const passage of concernes) this.#passages.set(passage.id, { ...passage, chapitreId: vers });
+    return concernes.length;
+  }
+
+  /**
    * @param {string} id
    * @param {string} chapitreId
    * @param {number} position

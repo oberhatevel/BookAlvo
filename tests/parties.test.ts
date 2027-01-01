@@ -19,3 +19,15 @@ test("une partie s'insère à sa place d'usage", () => {
   assert.equal(rangDePartie([c("fin", "conclusion")], "preface"), 0);
   assert.equal(rangDePartie([], "preface"), 0);
 });
+
+test("les passages archivés d'un chapitre se confient à un autre, sans changer de version", async () => {
+  const { Moteur, ModeDocumentaire, ModeFiction } = await import("../src/index.js");
+  const moteur = new Moteur({ documentaire: new ModeDocumentaire(), fiction: new ModeFiction() });
+  const projet = moteur.creerProjet("fiction", "Essai");
+  const p = moteur.ajouterPassage(projet.id, "ch-a", "Un paragraphe.");
+  assert.throws(() => moteur.transfererArchives(projet.id, "ch-a", "ch-b"), /contient encore du texte/);
+  moteur.archiverPassage(p.id);
+  const version = moteur.passage(p.id).version;
+  assert.equal(moteur.transfererArchives(projet.id, "ch-a", "ch-b"), 1);
+  assert.deepEqual([moteur.passage(p.id).chapitreId, moteur.passage(p.id).version, moteur.passage(p.id).archive], ["ch-b", version, true]);
+});

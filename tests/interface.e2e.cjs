@@ -1498,10 +1498,35 @@ mkdirSync(DOSSIER, { recursive: true });
     await page.reload();
     await page.locator("ol.chapitres > li a").first().waitFor();
     const auPlan = await page.locator("ol.chapitres > li a").allInnerTexts();
-    assert.deepEqual([auPlan[0], auPlan[1], auPlan.at(-1)], ["Prologue", "1. Le départ", "Conclusion"]);
+    assert.deepEqual([auPlan[0], auPlan[1], auPlan.at(-1)], ["Prologue", "Le départ", "Conclusion"]);
+    // Le numéro affiché devant chaque ligne : aucun pour le prologue, 1 pour le premier chapitre.
+    const numeros = await page.locator("ol.chapitres > li").evaluateAll((lis) => lis.map((li) => getComputedStyle(li, "::before").content));
+    assert.deepEqual([numeros[0], numeros[1]], ['""', 'counter(c) "."']);
+    assert.equal(await page.locator("ol.chapitres > li").nth(1).evaluate((li) => getComputedStyle(li).counterIncrement), "c 1");
+    assert.equal(await page.locator("ol.chapitres > li").nth(0).evaluate((li) => getComputedStyle(li).counterIncrement), "none");
     await capture("14-parties");
     await page.locator("ol.chapitres > li a").first().click();
     await page.locator(".feuille .ba-meta", { hasText: /^Prologue · / }).waitFor();
+    // Supprimer un chapitre : vide, il quitte le plan ; avec du texte, ses paragraphes restent récupérables chez le voisin.
+    etape("suppression d'un chapitre, vide puis avec du texte");
+    await editeur.click();
+    await page.keyboard.type("Texte du prologue, à retrouver.");
+    await enregistre();
+    await page.locator(".onglets").getByRole("link", { name: "Plan" }).click();
+    await bouton("Supprimer Conclusion").click();
+    await dialogue.getByText("Ce chapitre est vide").waitFor();
+    await bouton("Supprimer le chapitre").click();
+    await bouton("Supprimer Prologue").click();
+    await dialogue.getByText(/parmi les paragraphes supprimés/).waitFor();
+    await capture("14-suppression-chapitre");
+    await bouton("Supprimer le chapitre").click();
+    await enregistre();
+    await page.reload();
+    await page.locator("ol.chapitres > li a").first().waitFor();
+    const apres = await page.locator("ol.chapitres > li a").allInnerTexts();
+    assert.ok(apres[0] === "Le départ" && !apres.includes("Conclusion") && !apres.includes("Prologue"), apres.join(" | "));
+    const garde = await page.evaluate(async () => JSON.stringify((await (await fetch(`/api/projets/${/livre\/([0-9a-f-]+)/.exec(location.href)[1]}`, { headers: { Accept: "application/json" } })).json()).passages.filter((p) => p.texte.includes("Texte du prologue"))));
+    assert.match(garde, /"archive":true/, "le texte du chapitre supprimé reste dans le livre, archivé");
 
     const profil = await page.evaluate(async () => {
       const jeton = decodeURIComponent(/XSRF-TOKEN=([^;]*)/.exec(document.cookie)[1]);

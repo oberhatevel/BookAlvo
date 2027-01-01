@@ -115,10 +115,13 @@ p.erreur { color: var(--ba-danger); font-weight: 600; }
 /* Plan */
 .deux-colonnes { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 24px 48px; }
 .chapitres { counter-reset: c; display: grid; }
-.chapitres li { counter-increment: c; display: grid; grid-template-columns: 2em minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--ba-line); }
+.chapitres li { counter-increment: c; display: grid; grid-template-columns: 2em minmax(0, 1fr); gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--ba-line); }
 .chapitres li::before { content: counter(c) "."; font: 400 1.25rem/2.75rem var(--ba-serif); color: var(--ba-muted); }
 .chapitres li > div > a { font: 400 1.25rem/1.4 var(--ba-serif); display: inline-flex; align-items: center; min-height: var(--ba-target); }
-.chapitres .actions { align-self: start; gap: 0 8px; }
+.chapitres .actions { grid-column: 2; align-self: start; gap: 0 8px; }
+/* Préface, prologue, conclusion : pas de numéro, et les chapitres qui suivent ne sont pas décalés. */
+.chapitres li.hors-numero { counter-increment: none; }
+.chapitres li.hors-numero::before { content: ""; }
 .intention { display: grid; gap: 16px; align-content: start; }
 .validation { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; background: var(--ba-surface); border: 1px solid var(--ba-line); border-radius: 12px; padding: 16px 24px; }
 .validation p { flex: 1 1 260px; }
