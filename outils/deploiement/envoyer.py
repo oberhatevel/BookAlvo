@@ -237,21 +237,27 @@ def main() -> None:
     attendue = re.search(r'v/([0-9a-f]+)/', contenus[ENTREE].decode('utf8', 'replace'))
 
     def servie() -> str | None:
-        _, page = appeler(f'{url}/app/index.html?controle={time.time_ns()}')
+        _, page = appeler(f'{url}/app/')
         trouvee = re.search(r'v/([0-9a-f]+)/', page)
         return trouvee.group(1) if trouvee else None
 
-    if attendue and servie() != attendue.group(1):
+    vue = servie()
+    print(f"Page d'entrée : version assemblée {attendue.group(1) if attendue else 'inconnue'}, version servie {vue or 'illisible'}.")
+    if attendue and vue != attendue.group(1):
         print("La page d'entrée en ligne désigne encore une ancienne version : elle est renvoyée.")
         with tempfile.TemporaryDirectory() as reprise:
             copie = Path(reprise) / 'entree.html'
             copie.write_bytes(contenus[ENTREE])
             cible = cite(f'{dossier}/{ENTREE}')
             lftp([f'rm -f {cible}', f'put {cite(str(copie))} -o {cible}'])
-        time.sleep(3)
-        if servie() != attendue.group(1):
+        for _ in range(6):
+            time.sleep(5)
+            vue = servie()
+            if vue == attendue.group(1):
+                break
+        print(f"Après le second envoi : version servie {vue or 'illisible'}.")
+        if vue != attendue.group(1):
             sys.exit("La page d'entrée de l'application n'a pas pu être remplacée : le site sert encore l'ancienne version.")
-        print("Page d'entrée remplacée au second envoi.")
     # L'application : sa page d'entrée doit désigner un module qui existe bien sur le serveur.
     code, entree = appeler(f'{url}/app/')
     module = re.search(r'src="(v/[0-9a-f]+/appli/app\.js)"', entree)
