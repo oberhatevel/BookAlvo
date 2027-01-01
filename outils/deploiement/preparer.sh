@@ -37,5 +37,7 @@ if [ -n "${DB_DATABASE:-}" ]; then
 fi
 
 mkdir -p "$sortie"
-rsync -a --delete --exclude=/.git "$travail/" "$sortie/"
+# Comparaison par contenu : la page d'entrée de l'application garde la même taille d'une version à l'autre, et une copie
+# faite dans la même seconde que l'extraction de la branche la laissait à l'ancienne version.
+rsync -a --checksum --delete --exclude=/.git "$travail/" "$sortie/"
 echo "Site assemblé : $(find "$sortie" -type f -not -path '*/.git/*' | wc -l) fichiers, $(du -sm --exclude=.git "$sortie" | cut -f1) Mo."
